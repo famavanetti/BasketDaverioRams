@@ -18,7 +18,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 <nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button></nav>
 <main><div id="login"><div id="g"></div></div><div id="msg"></div><div id="out"></div></main>
 <script>
-const API='INCOLLA_QUI_URL_APPS_SCRIPT', CLIENT_ID='INCOLLA_QUI_CLIENT_ID.apps.googleusercontent.com';
+const API='https://script.google.com/macros/s/AKfycbzjyBLxmZXuSsTC1hZfrlhPIO_QWhihDDmbbbKj73pL4HmO59HqQLpBpAa6xDeQpjU7Gg/exec', CLIENT_ID='288437901799-fe31bm47e8arp74u1if1hk4vrh1s57mm.apps.googleusercontent.com';
 let token=null; const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fd=d=>d?new Date(d).toLocaleDateString('it-IT'):'';
