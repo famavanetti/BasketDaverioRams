@@ -1,0 +1,59 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gestionale Rams</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#222d57"><link rel="icon" href="icon-192.png">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--navy:#222d57;--yel:#ffe100}*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 Arial,sans-serif;background:#f4f5f9;color:#1a1f36}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+header img{height:44px}header h1{font-size:18px;margin:0;flex:1}header small{color:var(--yel)}
+nav{display:flex;gap:8px;padding:12px 16px;max-width:1000px;margin:auto}
+nav button{border:0;border-radius:20px;padding:8px 16px;background:#fff;font:inherit;cursor:pointer}nav .on{background:var(--yel);font-weight:700}
+main{padding:0 16px 24px;max-width:1000px;margin:auto}.card{background:#fff;border-radius:10px;padding:4px 12px;overflow-x:auto}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #e6e8f0}
+.cl{cursor:pointer}.cl:hover{background:#fffbe0}h3{margin:18px 0 6px}.k{background:#c6e0b4}.back{border:0;background:none;font:inherit;cursor:pointer;padding:8px 0;font-weight:700}.b{padding:2px 9px;border-radius:10px;font-size:12px;font-weight:700}.r{background:#f8cbad}.o{background:#ffe699}
+#login,#msg{padding:24px 16px;text-align:center}
+</style></head><body>
+<header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1></header>
+<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button></nav>
+<main><div id="login"><div id="g"></div></div><div id="msg"></div><div id="out"></div></main>
+<script>
+const API='INCOLLA_QUI_URL_APPS_SCRIPT', CLIENT_ID='INCOLLA_QUI_CLIENT_ID.apps.googleusercontent.com';
+let token=null; const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fd=d=>d?new Date(d).toLocaleDateString('it-IT'):'';
+window.onload=()=>google.accounts.id.initialize({client_id:CLIENT_ID,callback:r=>{token=r.credential;$('#login').hidden=true;$('#nav').hidden=false;load('scadenze')}})||google.accounts.id.renderButton($('#g'),{theme:'filled_blue',size:'large',text:'signin_with',locale:'it'});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
+async function load(a){
+  $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
+  try{
+    const r=await(await fetch(API,{method:'POST',body:JSON.stringify({token,action:a})})).json();
+    if(r.error)throw new Error(r.error);
+    $('#who').textContent=r.user.nome+' · '+r.user.ruolo+(r.user.gruppo?' · '+r.user.gruppo:'');$('#msg').textContent='';
+    const d=r.data; if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
+    $('#out').innerHTML='<div class="card"><table>'+(a==='scadenze'
+      ?'<tr><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Scadenza</th><th>Stato</th></tr>'+d.map(i=>`<tr><td>${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${fd(i.data)}</td><td><span class="b ${i.giorni<0?'r':'o'}">${i.giorni<0?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`).join('')
+      :'<tr><th>Nome</th><th>Nascita</th><th>Gruppo</th><th>Ruolo</th></tr>'+d.map(p=>`<tr class="cl" data-id="${esc(p.id)}"><td>${esc(p.nome)}${p.minorenne?' <small>(minorenne)</small>':''}</td><td>${fd(p.nascita)}</td><td>${esc(p.gruppo)}</td><td>${esc(p.ruolo)}</td></tr>`).join(''))+'</table></div>';
+    document.querySelectorAll('tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
+  }catch(e){$('#msg').textContent='Errore: '+e.message}
+}
+async function scheda(id){
+  $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
+  try{
+    const r=await(await fetch(API,{method:'POST',body:JSON.stringify({token,action:'scheda',id})})).json();
+    if(r.error)throw new Error(r.error);
+    $('#msg').textContent='';const s=r.data,p=s.persona;
+    const bd=(g,d)=>g===''||g==null?fd(d):`${fd(d)} <span class="b ${g<0?'r':g<=s.soglia?'o':'k'}">${g<0?'SCADUTO':'tra '+g+' gg'}</span>`;
+    const yn=x=>x==='Sì'?'✓':x==='No'?'✗':'';
+    const lk=l=>/^https:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">apri</a>`:'';
+    const sec=(t,h,rows)=>`<h3>${t}</h3><div class="card">`+(rows.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`:'<p>Nessun dato.</p>')+'</div>';
+    $('#out').innerHTML=`<button class="back" onclick="load('persone')">← Persone</button><h2 style="margin:0">${esc(p.nome)}</h2>
+      <p>${p.eta!==''?esc(p.eta)+' anni · ':''}nato/a il ${fd(p.nascita)} · CF ${esc(p.cf)}<br>${esc(p.email)} ${esc(p.cellulare)}<br>${esc(p.indirizzo)}</p>`
+      +sec('Legami',['Relazione','Nome','Email','Cellulare','Referente avvisi'],s.legami.map(l=>[esc(l.ruolo),esc(l.nome),esc(l.email),esc(l.cellulare),esc(l.referente)]))
+      +sec('Tesseramenti e gruppo',['Stagione','Ruolo','Gruppo','Maglia','Matricola','Scadenza'],s.tesseramenti.map(t=>[esc(t.stagione),esc(t.ruolo),esc(t.gruppo),esc(t.maglia),esc(t.matricola),bd(t.giorni,t.scadenza)]))
+      +sec('Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]))
+      +sec('Consensi',['Stagione','Privacy','Foto/video','Safeguarding','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.safeguarding),fd(x.data),esc(x.esito)]));
+  }catch(e){$('#msg').textContent='Errore: '+e.message}
+}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
