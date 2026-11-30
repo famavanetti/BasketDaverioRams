@@ -35,7 +35,7 @@ async function load(a){
       ?'<tr><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Scadenza</th><th>Stato</th></tr>'+d.map(i=>`<tr><td>${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${fd(i.data)}</td><td><span class="b ${i.giorni<0?'r':'o'}">${i.giorni<0?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`).join('')
       :'<tr><th>Nome</th><th>Nascita</th><th>Gruppo</th><th>Ruolo</th></tr>'+d.map(p=>`<tr class="cl" data-id="${esc(p.id)}"><td>${esc(p.nome)}${p.minorenne?' <small>(minorenne)</small>':''}</td><td>${fd(p.nascita)}</td><td>${esc(p.gruppo)}</td><td>${esc(p.ruolo)}</td></tr>`).join(''))+'</table></div>';
     document.querySelectorAll('tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
-  }catch(e){$('#msg').textContent='Errore: '+e.message}
+  }catch(e){err(e)}
 }
 async function scheda(id){
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
@@ -53,7 +53,8 @@ async function scheda(id){
       +sec('Tesseramenti e gruppo',['Stagione','Ruolo','Gruppo','Maglia','Matricola','Scadenza'],s.tesseramenti.map(t=>[esc(t.stagione),esc(t.ruolo),esc(t.gruppo),esc(t.maglia),esc(t.matricola),bd(t.giorni,t.scadenza)]))
       +sec('Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]))
       +sec('Consensi',['Stagione','Privacy','Foto/video','Safeguarding','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.safeguarding),fd(x.data),esc(x.esito)]));
-  }catch(e){$('#msg').textContent='Errore: '+e.message}
+  }catch(e){err(e)}
 }
+function err(e){const m=String(e.message);$('#msg').textContent=/invalid_token|Accesso non valido/.test(m)?'Accesso non riuscito o sessione scaduta (codice di accesso: '+(token?token.length+' caratteri':'assente')+'). Ricarica la pagina e accedi di nuovo.':'Errore: '+m}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
