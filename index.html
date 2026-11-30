@@ -1,7 +1,6 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gestionale Rams</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#222d57"><link rel="icon" href="icon-192.png">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--navy:#222d57;--yel:#ffe100}*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font:15px/1.4 Arial,sans-serif;background:#f4f5f9;color:#1a1f36}
@@ -11,32 +10,54 @@ nav{display:flex;gap:8px;padding:12px 16px;max-width:1000px;margin:auto}
 nav button{border:0;border-radius:20px;padding:8px 16px;background:#fff;font:inherit;cursor:pointer}nav .on{background:var(--yel);font-weight:700}
 main{padding:0 16px 24px;max-width:1000px;margin:auto}.card{background:#fff;border-radius:10px;padding:4px 12px;overflow-x:auto}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #e6e8f0}
-.cl{cursor:pointer}.cl:hover{background:#fffbe0}h3{margin:18px 0 6px}.k{background:#c6e0b4}.back{border:0;background:none;font:inherit;cursor:pointer;padding:8px 0;font-weight:700}.b{padding:2px 9px;border-radius:10px;font-size:12px;font-weight:700}.r{background:#f8cbad}.o{background:#ffe699}
+.cl{cursor:pointer}.cl:hover{background:#fffbe0}h3{margin:18px 0 6px}.k{background:#c6e0b4}.back{border:0;background:none;font:inherit;cursor:pointer;padding:8px 0;font-weight:700}#login h2{margin:0 0 8px}#dots{font-size:28px;letter-spacing:6px;min-height:44px;color:var(--navy)}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:10px;justify-content:center;margin-top:8px}
+.pad button{height:64px;border:0;border-radius:14px;background:#fff;font-size:24px;box-shadow:0 1px 3px #0003;cursor:pointer}.pad button:active{background:var(--yel)}
+.pad button:last-child{background:var(--yel);font-weight:700;font-size:18px}
+.b{padding:2px 9px;border-radius:10px;font-size:12px;font-weight:700}.r{background:#f8cbad}.o{background:#ffe699}
 #login,#msg{padding:24px 16px;text-align:center}
 </style></head><body>
-<header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1></header>
-<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button></nav>
-<main><div id="login"><div id="g"></div></div><div id="msg"></div><div id="out"></div></main>
+<header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
+<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="registro" hidden>Registro</button></nav>
+<main><div id="login"></div><div id="msg"></div><div id="out"></div></main>
 <script>
-const API='https://script.google.com/macros/s/AKfycbzjyBLxmZXuSsTC1hZfrlhPIO_QWhihDDmbbbKj73pL4HmO59HqQLpBpAa6xDeQpjU7Gg/exec', CLIENT_ID='288437901799-fe31bm47e8arp74u1if1hk4vrh1s57mm.apps.googleusercontent.com';
-let token=null; const $=s=>document.querySelector(s);
+const API='https://script.google.com/macros/s/AKfycbzjyBLxmZXuSsTC1hZfrlhPIO_QWhihDDmbbbKj73pL4HmO59HqQLpBpAa6xDeQpjU7Gg/exec';
+let token=sessionStorage.getItem('s'); const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fd=d=>d?new Date(d).toLocaleDateString('it-IT'):'';
-window.onload=()=>{
-  if(typeof google==='undefined'){$('#msg').textContent='Impossibile caricare il login Google: disattiva eventuali blocchi (adblock, privacy) per questo sito e ricarica la pagina.';return}
-  google.accounts.id.initialize({client_id:CLIENT_ID,callback:r=>{if(!r.credential){$('#msg').textContent='Accesso Google non completato, riprova.';return}token=r.credential;$('#login').hidden=true;$('#nav').hidden=false;load('scadenze')}});
-  google.accounts.id.renderButton($('#g'),{theme:'filled_blue',size:'large',text:'signin_with',locale:'it'});
-  $('#msg').textContent='Accedi con Google per iniziare.';
-  setTimeout(()=>{if(!token&&!$('#g').childElementCount)$('#msg').textContent='Il pulsante di accesso Google non è comparso: controlla che l’origine https://famavanetti.github.io sia autorizzata nel Client ID (può servire qualche minuto) e che nessuna estensione blocchi accounts.google.com.'},3000);
-};
+let code='';
+function keypad(){
+  $('#login').hidden=false;$('#nav').hidden=true;$('#exit').hidden=true;
+  $('#login').innerHTML=`<h2>Inserisci il tuo codice</h2><div id="dots"></div><div class="pad">${[1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div>`;
+  paint();document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>press(b.dataset.k));
+}
+const paint=()=>$('#dots').textContent=code?'●'.repeat(code.length):'—';
+function press(k){if(k==='⌫')code=code.slice(0,-1);else if(k==='OK')return enter();else if(code.length<10)code+=k;paint()}
+document.addEventListener('keydown',e=>{if($('#login').hidden)return;if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('⌫');else if(e.key==='Enter')press('OK')});
+async function post(b){
+  const r=await(await fetch(API,{method:'POST',body:JSON.stringify({session:token,...b})})).json();
+  if(r.error){if(r.error==='SESSIONE_SCADUTA'){logout(true);throw new Error('Sessione scaduta: inserisci di nuovo il codice.')}throw new Error(r.error)}
+  return r;
+}
+async function enter(){
+  $('#msg').textContent='Verifica…';
+  try{const r=await post({action:'login',codice:code});code='';token=r.session;sessionStorage.setItem('s',token);start()}
+  catch(e){code='';paint();$('#msg').textContent=e.message}
+}
+function start(){$('#login').hidden=true;$('#nav').hidden=false;load('scadenze')}
+function logout(silent){if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
+$('#exit').onclick=()=>logout();
+window.onload=()=>token?start():keypad();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
 async function load(a){
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
   try{
-    const r=await(await fetch(API,{method:'POST',body:JSON.stringify({token,action:a})})).json();
-    if(r.error)throw new Error(r.error);
+    const r=await post({action:a});
     $('#who').textContent=r.user.nome+' · '+r.user.ruolo+(r.user.gruppo?' · '+r.user.gruppo:'');$('#msg').textContent='';
-    const d=r.data; if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
+    const d=r.data;$('#nav [data-a=registro]').hidden=r.user.ruolo!=='Admin';$('#exit').hidden=false;
+    if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda'};
+      $('#out').innerHTML='<div class="card"><table><tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Dettaglio</th><th>Esito</th></tr>'+d.map(x=>`<tr><td>${new Date(x.data).toLocaleString('it-IT')}</td><td>${esc(x.utente)}</td><td>${esc(L[x.azione]||x.azione)}</td><td>${esc(x.dettaglio)}</td><td>${x.esito==='OK'?'OK':'<span class="b r">'+esc(x.esito)+'</span>'}</td></tr>`).join('')+'</table></div>';return}
+    if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
     $('#out').innerHTML='<div class="card"><table>'+(a==='scadenze'
       ?'<tr><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Scadenza</th><th>Stato</th></tr>'+d.map(i=>`<tr><td>${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${fd(i.data)}</td><td><span class="b ${i.giorni<0?'r':'o'}">${i.giorni<0?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`).join('')
       :'<tr><th>Nome</th><th>Nascita</th><th>Gruppo</th><th>Ruolo</th></tr>'+d.map(p=>`<tr class="cl" data-id="${esc(p.id)}"><td>${esc(p.nome)}${p.minorenne?' <small>(minorenne)</small>':''}</td><td>${fd(p.nascita)}</td><td>${esc(p.gruppo)}</td><td>${esc(p.ruolo)}</td></tr>`).join(''))+'</table></div>';
@@ -46,8 +67,7 @@ async function load(a){
 async function scheda(id){
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
   try{
-    const r=await(await fetch(API,{method:'POST',body:JSON.stringify({token,action:'scheda',id})})).json();
-    if(r.error)throw new Error(r.error);
+    const r=await post({action:'scheda',id});
     $('#msg').textContent='';const s=r.data,p=s.persona;
     const bd=(g,d)=>g===''||g==null?fd(d):`${fd(d)} <span class="b ${g<0?'r':g<=s.soglia?'o':'k'}">${g<0?'SCADUTO':'tra '+g+' gg'}</span>`;
     const yn=x=>x==='Sì'?'✓':x==='No'?'✗':'';
@@ -61,6 +81,6 @@ async function scheda(id){
       +sec('Consensi',['Stagione','Privacy','Foto/video','Safeguarding','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.safeguarding),fd(x.data),esc(x.esito)]));
   }catch(e){err(e)}
 }
-function err(e){const m=String(e.message);$('#msg').textContent=/invalid_token|Accesso non valido/.test(m)?'Accesso non riuscito o sessione scaduta (codice di accesso: '+(token?token.length+' caratteri':'assente')+'). Ricarica la pagina e accedi di nuovo.':'Errore: '+m}
+function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
