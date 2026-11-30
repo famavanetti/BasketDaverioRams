@@ -16,12 +16,26 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 .pad button:last-child{background:var(--yel);font-weight:700;font-size:18px}
 .b{padding:2px 9px;border-radius:10px;font-size:12px;font-weight:700}.r{background:#f8cbad}.o{background:#ffe699}
 #login,#msg{padding:24px 16px;text-align:center}
+/* ricerca e filtri */
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.tools input[type=search],.tools select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:inherit}
+.tools input[type=search]{flex:1 1 220px}
+.chk{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #d5d8e6;border-radius:10px;padding:8px 10px;cursor:pointer}
+.rst{border:0;border-radius:10px;padding:8px 12px;background:#e6e8f0;font:inherit;cursor:pointer}
+#cnt{color:#5b6280;font-size:13px;margin:0 2px 6px}
+/* gruppi */
+.grp{margin:10px 0}
+.grp summary{cursor:pointer;font-weight:700;padding:8px 4px;color:var(--navy)}
+.n{background:var(--yel);color:var(--navy);border-radius:10px;padding:1px 8px;font-size:12px;margin-left:6px}
+/* anagrafica */
+.an{display:flex;gap:10px;align-items:flex-start;padding:3px 0}.ic{width:24px;text-align:center;flex:none}
+.an a{color:inherit}
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
 <nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="registro" hidden>Registro</button></nav>
 <main><div id="login"></div><div id="msg"></div><div id="out"></div></main>
 <script>
-const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
+const API='https://script.google.com/macros/s/AKfycbzjyBLxmZXuSsTC1hZfrlhPIO_QWhihDDmbbbKj73pL4HmO59HqQLpBpAa6xDeQpjU7Gg/exec';
 let token=sessionStorage.getItem('s'); const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fd=d=>d?new Date(d).toLocaleDateString('it-IT'):'';
@@ -45,10 +59,51 @@ async function enter(){
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
 function start(){$('#login').hidden=true;$('#nav').hidden=false;load('scadenze')}
-function logout(silent){if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
+function logout(silent){if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;PEOPLE=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
 window.onload=()=>token?start():keypad();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
+
+/* ---------- Persone: gruppi, ricerca, filtri ---------- */
+let PEOPLE=null;const F={q:'',g:'',r:'',m:false};
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const ORD=['Pulcini','Aquilotti','Esordienti','Under 13','Under 14','Under 15','Under 16','Under 17','Under 18','Under 19'];
+const gk=g=>!g?1e3:(ORD.indexOf(g)<0?500:ORD.indexOf(g));
+const byG=(a,b)=>gk(a)-gk(b)||a.localeCompare(b,'it');
+function renderPersone(){
+  const d=PEOPLE,gs=[...new Set(d.map(p=>p.gruppo).filter(Boolean))].sort(byG),rs=[...new Set(d.map(p=>p.ruolo).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+  const o=(v,t,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(t)}</option>`;
+  $('#out').innerHTML=`<div class="tools"><input id="q" type="search" placeholder="🔍 Cerca per nome, gruppo o ruolo…" value="${esc(F.q)}" autocomplete="off">
+    <select id="fg">${o('','Tutti i gruppi',!F.g)}${gs.map(g=>o(g,g,F.g===g)).join('')}${d.some(p=>!p.gruppo)?o('__none','Senza gruppo',F.g==='__none'):''}</select>
+    <select id="fr">${o('','Tutti i ruoli',!F.r)}${rs.map(r=>o(r,r,F.r===r)).join('')}</select>
+    <label class="chk"><input type="checkbox" id="fm"${F.m?' checked':''}> Solo minorenni</label>
+    <button id="fx" class="rst">Azzera</button></div><div id="cnt"></div><div id="plist"></div>`;
+  $('#q').oninput=e=>{F.q=e.target.value;paintList()};
+  $('#fg').onchange=e=>{F.g=e.target.value;paintList()};
+  $('#fr').onchange=e=>{F.r=e.target.value;paintList()};
+  $('#fm').onchange=e=>{F.m=e.target.checked;paintList()};
+  $('#fx').onclick=()=>{F.q=F.g=F.r='';F.m=false;renderPersone()};
+  paintList();
+}
+function paintList(){
+  const q=norm(F.q).split(/\s+/).filter(Boolean);
+  const L=PEOPLE.filter(p=>{
+    if(F.g&&(F.g==='__none'?p.gruppo:p.gruppo!==F.g))return false;
+    if(F.r&&p.ruolo!==F.r)return false;
+    if(F.m&&!p.minorenne)return false;
+    const h=norm(p.nome+' '+p.gruppo+' '+p.ruolo);
+    return q.every(w=>h.includes(w));
+  });
+  const G={};L.forEach(p=>(G[p.gruppo||'']=G[p.gruppo||'']||[]).push(p));
+  const keys=Object.keys(G).sort(byG);
+  $('#cnt').textContent=L.length+(L.length===1?' persona':' persone')+(L.length!==PEOPLE.length?' su '+PEOPLE.length:'');
+  $('#plist').innerHTML=L.length?keys.map(k=>`<details class="grp" open><summary>${esc(k||'Senza gruppo')}<span class="n">${G[k].length}</span></summary><div class="card"><table><tr><th>Nome</th><th>Nascita</th><th>Ruolo</th></tr>`
+    +G[k].sort((a,b)=>a.nome.localeCompare(b.nome,'it')).map(p=>`<tr class="cl" data-id="${esc(p.id)}"><td>${esc(p.nome)}${p.minorenne?' <small>(minorenne)</small>':''}</td><td>${fd(p.nascita)}</td><td>${esc(p.ruolo)}</td></tr>`).join('')
+    +'</table></div></details>').join(''):'<p style="text-align:center">Nessun risultato.</p>';
+  document.querySelectorAll('tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
+}
+const backPersone=()=>PEOPLE?renderPersone():load('persone');
+
 async function load(a){
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
   try{
@@ -58,10 +113,8 @@ async function load(a){
     if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda'};
       $('#out').innerHTML='<div class="card"><table><tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Dettaglio</th><th>Esito</th></tr>'+d.map(x=>`<tr><td>${new Date(x.data).toLocaleString('it-IT')}</td><td>${esc(x.utente)}</td><td>${esc(L[x.azione]||x.azione)}</td><td>${esc(x.dettaglio)}</td><td>${x.esito==='OK'?'OK':'<span class="b r">'+esc(x.esito)+'</span>'}</td></tr>`).join('')+'</table></div>';return}
     if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
-    $('#out').innerHTML='<div class="card"><table>'+(a==='scadenze'
-      ?'<tr><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Scadenza</th><th>Stato</th></tr>'+d.map(i=>`<tr><td>${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${fd(i.data)}</td><td><span class="b ${i.giorni<0?'r':'o'}">${i.giorni<0?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`).join('')
-      :'<tr><th>Nome</th><th>Nascita</th><th>Gruppo</th><th>Ruolo</th></tr>'+d.map(p=>`<tr class="cl" data-id="${esc(p.id)}"><td>${esc(p.nome)}${p.minorenne?' <small>(minorenne)</small>':''}</td><td>${fd(p.nascita)}</td><td>${esc(p.gruppo)}</td><td>${esc(p.ruolo)}</td></tr>`).join(''))+'</table></div>';
-    document.querySelectorAll('tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
+    if(a==='persone'){PEOPLE=d;renderPersone();return}
+    $('#out').innerHTML='<div class="card"><table><tr><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Scadenza</th><th>Stato</th></tr>'+d.map(i=>`<tr><td>${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${fd(i.data)}</td><td><span class="b ${i.giorni<0?'r':'o'}">${i.giorni<0?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`).join('')+'</table></div>';
   }catch(e){err(e)}
 }
 async function scheda(id){
@@ -73,12 +126,18 @@ async function scheda(id){
     const yn=x=>x==='Sì'?'✓':x==='No'?'✗':'';
     const lk=l=>/^https:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">apri</a>`:'';
     const sec=(t,h,rows)=>`<h3>${t}</h3><div class="card">`+(rows.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`:'<p>Nessun dato.</p>')+'</div>';
-    $('#out').innerHTML=`<button class="back" onclick="load('persone')">← Persone</button><h2 style="margin:0">${esc(p.nome)}</h2>
-      <p>${p.eta!==''?esc(p.eta)+' anni · ':''}nato/a il ${fd(p.nascita)} · CF ${esc(p.cf)}<br>${esc(p.email)} ${esc(p.cellulare)}<br>${esc(p.indirizzo)}</p>`
-      +sec('Legami',['Relazione','Nome','Email','Cellulare','Referente avvisi'],s.legami.map(l=>[esc(l.ruolo),esc(l.nome),esc(l.email),esc(l.cellulare),esc(l.referente)]))
-      +sec('Tesseramenti e gruppo',['Stagione','Ruolo','Gruppo','Maglia','Matricola','Scadenza'],s.tesseramenti.map(t=>[esc(t.stagione),esc(t.ruolo),esc(t.gruppo),esc(t.maglia),esc(t.matricola),bd(t.giorni,t.scadenza)]))
-      +sec('Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]))
-      +sec('Consensi',['Stagione','Privacy','Foto/video','Safeguarding','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.safeguarding),fd(x.data),esc(x.esito)]));
+    const ln=(i,t)=>t?`<div class="an"><span class="ic">${i}</span><span>${t}</span></div>`:'';
+    const nascita=(p.eta!==''&&p.eta!=null?esc(p.eta)+' anni · ':'')+(p.nascita?'nato/a il '+fd(p.nascita):'');
+    const tel=p.cellulare?`<a href="tel:${esc(String(p.cellulare).replace(/[^\d+]/g,''))}">${esc(p.cellulare)}</a>`:'';
+    const mail=p.email?`<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`:'';
+    const ind=p.indirizzo?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.indirizzo)}" target="_blank" rel="noopener">${esc(p.indirizzo)}</a>`:'';
+    $('#out').innerHTML=`<button class="back" id="bk">← Persone</button><h2 style="margin:0 0 6px">${esc(p.nome)}</h2>
+      <div class="card" style="padding:10px 14px">${ln('🎂',nascita)}${ln('🪪','CF '+esc(p.cf))}${ln('📞',tel)}${ln('✉️',mail)}${ln('📍',ind)}</div>`
+      +sec('👪 Legami',['Relazione','Nome','Email','Cellulare','Referente avvisi'],s.legami.map(l=>[esc(l.ruolo),esc(l.nome),esc(l.email),esc(l.cellulare),esc(l.referente)]))
+      +sec('🏀 Tesseramenti e gruppo',['Stagione','Ruolo','Gruppo','Maglia','Matricola','Scadenza'],s.tesseramenti.map(t=>[esc(t.stagione),esc(t.ruolo),esc(t.gruppo),esc(t.maglia),esc(t.matricola),bd(t.giorni,t.scadenza)]))
+      +sec('🩺 Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]))
+      +sec('✅ Consensi',['Stagione','Privacy','Foto/video','Safeguarding','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.safeguarding),fd(x.data),esc(x.esito)]));
+    $('#bk').onclick=backPersone;
   }catch(e){err(e)}
 }
 function err(e){$('#msg').textContent='Errore: '+e.message}
