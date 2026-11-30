@@ -3,7 +3,7 @@
 <title>Gestionale Rams</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#222d57"><link rel="icon" href="icon-192.png">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-:root{--navy:#222d57;--yel:#ffe100}*{box-sizing:border-box}
+:root{--navy:#222d57;--yel:#ffe100}*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font:15px/1.4 Arial,sans-serif;background:#f4f5f9;color:#1a1f36}
 header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
 header img{height:44px}header h1{font-size:18px;margin:0;flex:1}header small{color:var(--yel)}
@@ -22,7 +22,13 @@ const API='https://script.google.com/macros/s/AKfycbzjyBLxmZXuSsTC1hZfrlhPIO_QWh
 let token=null; const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fd=d=>d?new Date(d).toLocaleDateString('it-IT'):'';
-window.onload=()=>google.accounts.id.initialize({client_id:CLIENT_ID,callback:r=>{token=r.credential;$('#login').hidden=true;$('#nav').hidden=false;load('scadenze')}})||google.accounts.id.renderButton($('#g'),{theme:'filled_blue',size:'large',text:'signin_with',locale:'it'});
+window.onload=()=>{
+  if(typeof google==='undefined'){$('#msg').textContent='Impossibile caricare il login Google: disattiva eventuali blocchi (adblock, privacy) per questo sito e ricarica la pagina.';return}
+  google.accounts.id.initialize({client_id:CLIENT_ID,callback:r=>{if(!r.credential){$('#msg').textContent='Accesso Google non completato, riprova.';return}token=r.credential;$('#login').hidden=true;$('#nav').hidden=false;load('scadenze')}});
+  google.accounts.id.renderButton($('#g'),{theme:'filled_blue',size:'large',text:'signin_with',locale:'it'});
+  $('#msg').textContent='Accedi con Google per iniziare.';
+  setTimeout(()=>{if(!token&&!$('#g').childElementCount)$('#msg').textContent='Il pulsante di accesso Google non è comparso: controlla che l’origine https://famavanetti.github.io sia autorizzata nel Client ID (può servire qualche minuto) e che nessuna estensione blocchi accounts.google.com.'},3000);
+};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
 async function load(a){
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
