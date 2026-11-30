@@ -30,6 +30,10 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 /* anagrafica */
 .an{display:flex;gap:10px;align-items:flex-start;padding:3px 0}.ic{width:24px;text-align:center;flex:none}
 .an a{color:inherit}
+.mini{border:0;border-radius:8px;padding:4px 8px;background:#e6e8f0;font:inherit;font-size:13px;cursor:pointer;margin-left:6px}.mini.d{background:#f8cbad}
+#md{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:9;padding:12px}
+#md .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
+#md label{display:block;font-size:13px;color:#5b6280;margin-top:8px}#md input,#md select{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff}
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
 <nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="registro" hidden>Registro</button></nav>
@@ -77,12 +81,13 @@ function renderPersone(){
     <select id="fg">${o('','Tutti i gruppi',!F.g)}${gs.map(g=>o(g,g,F.g===g)).join('')}${d.some(p=>!p.gruppo)?o('__none','Senza gruppo',F.g==='__none'):''}</select>
     <select id="fr">${o('','Tutti i ruoli',!F.r)}${rs.map(r=>o(r,r,F.r===r)).join('')}</select>
     <label class="chk"><input type="checkbox" id="fm"${F.m?' checked':''}> Solo minorenni</label>
-    <button id="fx" class="rst">Azzera</button></div><div id="cnt"></div><div id="plist"></div>`;
+    <button id="fx" class="rst">Azzera</button>${CAN?'<button id="fn" class="rst" style="background:var(--yel);font-weight:700">+ Nuova persona</button>':''}</div><div id="cnt"></div><div id="plist"></div>`;
   $('#q').oninput=e=>{F.q=e.target.value;paintList()};
   $('#fg').onchange=e=>{F.g=e.target.value;paintList()};
   $('#fr').onchange=e=>{F.r=e.target.value;paintList()};
   $('#fm').onchange=e=>{F.m=e.target.checked;paintList()};
   $('#fx').onclick=()=>{F.q=F.g=F.r='';F.m=false;renderPersone()};
+  if($('#fn'))$('#fn').onclick=()=>form('persona',null);
   paintList();
 }
 function paintList(){
@@ -109,8 +114,8 @@ async function load(a){
   try{
     const r=await post({action:a});
     $('#who').textContent=r.user.nome+' · '+r.user.ruolo+(r.user.gruppo?' · '+r.user.gruppo:'');$('#msg').textContent='';
-    const d=r.data;$('#nav [data-a=registro]').hidden=r.user.ruolo!=='Admin';$('#exit').hidden=false;
-    if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda'};
+    CAN=!!r.user.edit;const d=r.data;$('#nav [data-a=registro]').hidden=r.user.ruolo!=='Admin';$('#exit').hidden=false;
+    if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione'};
       $('#out').innerHTML='<div class="card"><table><tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Dettaglio</th><th>Esito</th></tr>'+d.map(x=>`<tr><td>${new Date(x.data).toLocaleString('it-IT')}</td><td>${esc(x.utente)}</td><td>${esc(L[x.azione]||x.azione)}</td><td>${esc(x.dettaglio)}</td><td>${x.esito==='OK'?'OK':'<span class="b r">'+esc(x.esito)+'</span>'}</td></tr>`).join('')+'</table></div>';return}
     if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
     if(a==='persone'){PEOPLE=d;renderPersone();return}
@@ -121,24 +126,59 @@ async function scheda(id){
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
   try{
     const r=await post({action:'scheda',id});
-    $('#msg').textContent='';const s=r.data,p=s.persona;
+    $('#msg').textContent='';CAN=!!r.user.edit;const s=r.data,p=s.persona;S=s;
     const bd=(g,d)=>g===''||g==null?fd(d):`${fd(d)} <span class="b ${g<0?'r':g<=s.soglia?'o':'k'}">${g<0?'SCADUTO':'tra '+g+' gg'}</span>`;
     const yn=x=>x==='Sì'?'✓':x==='No'?'✗':'';
     const lk=l=>/^https:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">apri</a>`:'';
-    const sec=(t,h,rows)=>`<h3>${t}</h3><div class="card">`+(rows.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`:'<p>Nessun dato.</p>')+'</div>';
+    const act=(t,i)=>`<button class="mini" data-ed="${t}:${i}">✏️</button><button class="mini d" data-del="${t}:${i}">🗑</button>`;
+    const sec=(t,h,rows,tp)=>{const E=CAN&&tp;return `<h3>${t}${E?`<button class="mini" data-add="${tp}">+ Aggiungi</button>`:''}</h3><div class="card">`+(rows.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}${E?'<th></th>':''}</tr>${rows.map((r,i)=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}${E?`<td style="white-space:nowrap">${act(tp,i)}</td>`:''}</tr>`).join('')}</table>`:'<p>Nessun dato.</p>')+'</div>'};
     const ln=(i,t)=>t?`<div class="an"><span class="ic">${i}</span><span>${t}</span></div>`:'';
     const nascita=(p.eta!==''&&p.eta!=null?esc(p.eta)+' anni · ':'')+(p.nascita?'nato/a il '+fd(p.nascita):'');
     const tel=p.cellulare?`<a href="tel:${esc(String(p.cellulare).replace(/[^\d+]/g,''))}">${esc(p.cellulare)}</a>`:'';
     const mail=p.email?`<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`:'';
     const ind=p.indirizzo?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.indirizzo)}" target="_blank" rel="noopener">${esc(p.indirizzo)}</a>`:'';
-    $('#out').innerHTML=`<button class="back" id="bk">← Persone</button><h2 style="margin:0 0 6px">${esc(p.nome)}</h2>
+    $('#out').innerHTML=`<button class="back" id="bk">← Persone</button><h2 style="margin:0 0 6px">${esc(p.nome)}${CAN?'<button class="mini" id="pe">✏️ Modifica</button><button class="mini d" id="pd">🗑 Elimina</button>':''}</h2>
       <div class="card" style="padding:10px 14px">${ln('🎂',nascita)}${ln('🪪','CF '+esc(p.cf))}${ln('📞',tel)}${ln('✉️',mail)}${ln('📍',ind)}</div>`
       +sec('👪 Legami',['Relazione','Nome','Email','Cellulare','Referente avvisi'],s.legami.map(l=>[esc(l.ruolo),esc(l.nome),esc(l.email),esc(l.cellulare),esc(l.referente)]))
-      +sec('🏀 Tesseramenti e gruppo',['Stagione','Ruolo','Gruppo','Maglia','Matricola','Scadenza'],s.tesseramenti.map(t=>[esc(t.stagione),esc(t.ruolo),esc(t.gruppo),esc(t.maglia),esc(t.matricola),bd(t.giorni,t.scadenza)]))
-      +sec('🩺 Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]))
-      +sec('✅ Consensi',['Stagione','Privacy','Foto/video','Safeguarding','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.safeguarding),fd(x.data),esc(x.esito)]));
+      +sec('🏀 Tesseramenti e gruppo',['Stagione','Ruolo','Gruppo','Maglia','Matricola','Scadenza'],s.tesseramenti.map(t=>[esc(t.stagione),esc(t.ruolo),esc(t.gruppo),esc(t.maglia),esc(t.matricola),bd(t.giorni,t.scadenza)]),'tesseramento')
+      +sec('🩺 Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]),'certificato')
+      +sec('✅ Consensi',['Stagione','Privacy','Foto/video','Safeguarding','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.safeguarding),fd(x.data),esc(x.esito)]),'consenso');
     $('#bk').onclick=backPersone;
+    if(CAN){document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>form(b.dataset.add,null));
+      document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.ed.split(':');form(t,s[AR[t]][i])});
+      document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.del.split(':');del(t,s[AR[t]][i])});
+      $('#pe').onclick=()=>form('persona',p);$('#pd').onclick=()=>del('persona',p)}
   }catch(e){err(e)}
+}
+/* ---------- Aggiungi / modifica / elimina ---------- */
+let CAN=false,S=null;const AR={tesseramento:'tesseramenti',certificato:'certificati',consenso:'consensi'};
+const FM={
+ persona:{n:'persona',f:[['Cognome','cog'],['Nome','nm'],['Data di nascita','nascita','date'],['Codice fiscale','cf'],['Email','email','email'],['Cellulare','cellulare','tel'],['Indirizzo','via'],['CAP','cap'],['Comune','comune']]},
+ tesseramento:{n:'tesseramento',f:[['Stagione','stagione'],['Ruolo','ruolo','list'],['Gruppo','gruppo','list'],['N° maglia','maglia'],['Matricola/Tessera','matricola'],['Scadenza tesseramento','scadenza','date']]},
+ certificato:{n:'certificato',f:[['Tipo','tipo'],['Data visita/rilascio','data','date'],['Scadenza','scadenza','date'],['Link file (Drive)','link','url']]},
+ consenso:{n:'consenso',f:[['Stagione','stagione'],['Privacy e dati','privacy','yn'],['Liberatoria foto/video','foto','yn'],['Safeguarding','safeguarding','yn'],['Data raccolta','data','date'],['Esito','esito']]}};
+const dv=d=>{if(!d)return'';const x=new Date(d);return isNaN(x)?'':x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function form(tp,it){
+  it=it||{};const F=FM[tp],pid=tp==='persona'?(it.id||null):S.persona.id,P=PEOPLE||[];
+  const uq=a=>[...new Set(a.filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+  const fld=([l,k,t])=>{let v=it[k]??'';if(!it.r&&k==='stagione'&&!v)v=S.stagione||'';
+    const i=t==='yn'?`<select data-f="${k}">${['','Sì','No'].map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}</select>`
+      :`<input data-f="${k}" type="${t==='date'?'date':t==='list'?'text':t||'text'}" value="${esc(t==='date'?dv(v):v)}"${t==='list'?` list="${k==='gruppo'?'dg':'dr'}"`:''}>`;
+    return `<label>${l}${i}</label>`};
+  const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">${it.r?'Modifica':'Aggiungi'} ${F.n}</h2>${F.f.map(fld).join('')}
+    <datalist id="dg">${uq([...ORD,...P.map(p=>p.gruppo)])}</datalist><datalist id="dr">${uq(P.map(p=>p.ruolo))}</datalist>
+    <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  $('#ms').onclick=async()=>{const dati={};F.f.forEach(([l,k])=>dati[l]=md.querySelector(`[data-f="${k}"]`).value);
+    $('#ms').disabled=true;
+    try{const r=await post({action:'salva',tipo:tp,id:pid,r:it.r||null,dati});md.remove();PEOPLE=null;scheda(tp==='persona'?r.data.id:pid)}
+    catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}}
+}
+async function del(tp,it){
+  const pid=tp==='persona'?it.id:S.persona.id;
+  if(!confirm(tp==='persona'?'Eliminare DEFINITIVAMENTE '+it.nome+' con tutti i suoi tesseramenti, certificati, consensi e legami?':'Eliminare questa riga ('+FM[tp].n+')?'))return;
+  try{await post({action:'elimina',tipo:tp,id:pid,r:it.r});PEOPLE=null;tp==='persona'?load('persone'):scheda(pid)}catch(e){err(e)}
 }
 function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
