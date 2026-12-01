@@ -34,6 +34,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 #md{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:9;padding:12px}
 #md .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
 #md label{display:block;font-size:13px;color:#5b6280;margin-top:8px}#md input,#md select{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff}
+.card tr.df td{background:#e3efff}.card tr.df td:first-child{box-shadow:inset 4px 0 #3b82f6}
 .rst.on{background:var(--yel);font-weight:700}
 .fl{display:block;font-size:13px;color:#5b6280;margin-top:10px}.fl input,.fl select,.fl textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:#1a1f36}
 #md .sub{margin:16px 0 0;padding-top:10px;border-top:1px solid #e6e8f0;font-size:15px}#md .hint{margin:2px 0 0;font-size:13px;color:#5b6280}
@@ -123,8 +124,28 @@ async function load(a){
       $('#out').innerHTML='<div class="card"><table><tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Dettaglio</th><th>Esito</th></tr>'+d.map(x=>`<tr><td>${new Date(x.data).toLocaleString('it-IT')}</td><td>${esc(x.utente)}</td><td>${esc(L[x.azione]||x.azione)}</td><td>${esc(x.dettaglio)}</td><td>${x.esito==='OK'?'OK':'<span class="b r">'+esc(x.esito)+'</span>'}</td></tr>`).join('')+'</table></div>';return}
     if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
     if(a==='persone'){PEOPLE=d;renderPersone();return}
-    $('#out').innerHTML='<div class="card"><table><tr><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Scadenza</th><th>Stato</th></tr>'+d.map(i=>`<tr><td>${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${fd(i.data)}</td><td><span class="b ${i.giorni<0?'r':'o'}">${i.giorni<0?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`).join('')+'</table></div>';
+    SCD=d;renderScad();
   }catch(e){err(e)}
+}
+/* ---------- Scadenze: filtri, ordine per tipo e data ---------- */
+let SCD=[];const SF={t:'',p:'a',q:''};
+function renderScad(){
+  const o=(v,t,s)=>`<option value="${v}"${s?' selected':''}>${t}</option>`;
+  $('#out').innerHTML=`<div class="tools"><input id="sq" type="search" placeholder="🔍 Cerca per nome, tipo o gruppo…" value="${esc(SF.q)}" autocomplete="off">
+    <select id="st">${o('','Tutti i tipi',!SF.t)}${['Certificato','Tesseramento','Defibrillatore'].map(x=>o(x,x,SF.t===x)).join('')}</select>
+    <select id="sp">${o('a','Scaduti e in scadenza',SF.p==='a')}${o('s','Solo scaduti',SF.p==='s')}${o('t','Tutte le scadenze',SF.p==='t')}</select></div><div id="cnt"></div><div id="sl"></div>`;
+  $('#sq').oninput=e=>{SF.q=e.target.value;paintScad()};
+  $('#st').onchange=e=>{SF.t=e.target.value;paintScad()};
+  $('#sp').onchange=e=>{SF.p=e.target.value;paintScad()};
+  paintScad();
+}
+function paintScad(){
+  const q=norm(SF.q).split(/\s+/).filter(Boolean);
+  const L=SCD.filter(i=>(!SF.t||i.tipo===SF.t)&&(SF.p==='t'||(SF.p==='s'?i.st==='s':i.st!=='k'))&&q.every(w=>norm(i.chi+' '+i.cosa+' '+i.tipo+' '+(i.gruppo||'')).includes(w)));
+  $('#cnt').textContent=L.length+(L.length===1?' scadenza':' scadenze');
+  $('#sl').innerHTML=L.length?`<div class="card"><table><tr><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Gruppo</th><th>Scadenza</th><th>Stato</th></tr>`
+    +L.map(i=>`<tr class="${i.tipo==='Defibrillatore'?'df':''}"><td>${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${esc(i.gruppo)}</td><td>${fd(i.data)}</td><td><span class="b ${i.st==='s'?'r':i.st==='o'?'o':'k'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`).join('')
+    +'</table></div>':'<p style="text-align:center">Nessuna scadenza.</p>';
 }
 async function scheda(id){
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
