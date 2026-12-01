@@ -37,6 +37,10 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 .card tr.gh td{background:#eef0f7;color:#222d57;font-weight:700;padding:6px}
 .card td.tp{color:#fff;font-weight:700}.card td.tp-d{background:#d93636}.card td.tp-c{background:#2f9e5b}.card td.tp-t{background:#e8710a}
 .rst.on{background:var(--yel);font-weight:700}
+.card tr.al-s td{background:#fdeae0}.card tr.al-o td{background:#fff6cc}
+.card tr.al-s td:first-child{box-shadow:inset 5px 0 #d93636}.card tr.al-o td:first-child{box-shadow:inset 5px 0 #e8b400}
+.card td.alb .b{display:inline-block;margin:1px 6px 1px 0;white-space:nowrap}
+.n.w{background:#f8cbad}
 .fl{display:block;font-size:13px;color:#5b6280;margin-top:10px}.fl input,.fl select,.fl textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:#1a1f36}
 #md .sub{margin:16px 0 0;padding-top:10px;border-top:1px solid #e6e8f0;font-size:15px}#md .hint{margin:2px 0 0;font-size:13px;color:#5b6280}
 </style></head><body>
@@ -68,30 +72,32 @@ async function enter(){
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
 function start(){$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('scadenze')}
-function logout(silent){if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;PEOPLE=null;LISTE=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
+function logout(silent){if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;PEOPLE=null;LISTE=null;SCL=false;SCD=[];sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
 window.onload=()=>token?start():keypad();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
 
 /* ---------- Persone: gruppi, ricerca, filtri ---------- */
-let PEOPLE=null;const F={q:'',g:'',r:'',m:false};
+let PEOPLE=null;const F={q:'',g:'',r:'',m:false,s:false};let SCL=false,FLG={};
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const ORD=['Pulcini','Aquilotti','Esordienti','Under 13','Under 14','Under 15','Under 16','Under 17','Under 18','Under 19'];
 const gk=g=>!g?1e3:(ORD.indexOf(g)<0?500:ORD.indexOf(g));
 const byG=(a,b)=>gk(a)-gk(b)||a.localeCompare(b,'it');
 function renderPersone(){
-  const d=PEOPLE,gs=[...new Set(d.map(p=>p.gruppo).filter(Boolean))].sort(byG),rs=[...new Set(d.map(p=>p.ruolo).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+  FLG=flagMap();const d=PEOPLE,gs=[...new Set(d.map(p=>p.gruppo).filter(Boolean))].sort(byG),rs=[...new Set(d.map(p=>p.ruolo).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
   const o=(v,t,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(t)}</option>`;
   $('#out').innerHTML=`<div class="tools"><input id="q" type="search" placeholder="🔍 Cerca per nome, gruppo o ruolo…" value="${esc(F.q)}" autocomplete="off">
     <select id="fg">${o('','Tutti i gruppi',!F.g)}${gs.map(g=>o(g,g,F.g===g)).join('')}${d.some(p=>!p.gruppo)?o('__none','Senza gruppo',F.g==='__none'):''}</select>
     <select id="fr">${o('','Tutti i ruoli',!F.r)}${rs.map(r=>o(r,r,F.r===r)).join('')}</select>
     <label class="chk"><input type="checkbox" id="fm"${F.m?' checked':''}> Solo minorenni</label>
+    <label class="chk"><input type="checkbox" id="fs"${F.s?' checked':''}> Solo con scadenze</label>
     <button id="fx" class="rst">Azzera</button>${NEW?'<button id="fn" class="rst" style="background:var(--yel);font-weight:700">+ Nuova persona</button>':''}</div><div id="cnt"></div><div id="plist"></div>`;
   $('#q').oninput=e=>{F.q=e.target.value;paintList()};
   $('#fg').onchange=e=>{F.g=e.target.value;paintList()};
   $('#fr').onchange=e=>{F.r=e.target.value;paintList()};
   $('#fm').onchange=e=>{F.m=e.target.checked;paintList()};
-  $('#fx').onclick=()=>{F.q=F.g=F.r='';F.m=false;renderPersone()};
+  $('#fs').onchange=e=>{F.s=e.target.checked;paintList()};
+  $('#fx').onclick=()=>{F.q=F.g=F.r='';F.m=F.s=false;renderPersone()};
   if($('#fn'))$('#fn').onclick=()=>form('persona',null);
   paintList();
 }
@@ -101,17 +107,24 @@ function paintList(){
     if(F.g&&(F.g==='__none'?p.gruppo:p.gruppo!==F.g))return false;
     if(F.r&&p.ruolo!==F.r)return false;
     if(F.m&&!p.minorenne)return false;
+    if(F.s&&!fl(p).length)return false;
     const h=norm(p.nome+' '+p.gruppo+' '+p.ruolo);
     return q.every(w=>h.includes(w));
   });
   const G={};L.forEach(p=>(G[p.gruppo||'']=G[p.gruppo||'']||[]).push(p));
   const keys=Object.keys(G).sort(byG);
   $('#cnt').textContent=L.length+(L.length===1?' persona':' persone')+(L.length!==PEOPLE.length?' su '+PEOPLE.length:'');
-  $('#plist').innerHTML=L.length?keys.map(k=>`<details class="grp" open><summary>${esc(k||'Senza gruppo')}<span class="n">${G[k].length}</span></summary><div class="card"><table><tr><th>Nome</th><th>Nascita</th><th>Ruolo</th></tr>`
-    +G[k].sort((a,b)=>a.nome.localeCompare(b.nome,'it')).map(p=>`<tr class="cl" data-id="${esc(p.id)}"><td>${esc(p.nome)}${p.minorenne?' <small>(minorenne)</small>':''}</td><td>${fd(p.nascita)}</td><td>${esc(p.ruolo)}</td></tr>`).join('')
+  $('#plist').innerHTML=L.length?keys.map(k=>`<details class="grp" open><summary>${esc(k||'Senza gruppo')}<span class="n">${G[k].length}</span>${(w=>w?`<span class="n w" title="Persone con scadenze">⚠ ${w}</span>`:'')(G[k].filter(p=>fl(p).length).length)}</summary><div class="card"><table><tr><th>Nome</th><th>Nascita</th><th>Ruolo</th><th>Scadenze</th></tr>`
+    +G[k].sort((a,b)=>a.nome.localeCompare(b.nome,'it')).map(p=>{const f=fl(p),w=f.length?(f.some(i=>i.st==='s')?' al-s':' al-o'):'';return `<tr class="cl${w}" data-id="${esc(p.id)}"><td>${esc(p.nome)}${p.minorenne?' <small>(minorenne)</small>':''}</td><td>${fd(p.nascita)}</td><td>${esc(p.ruolo)}</td><td class="alb">${f.map(i=>`<span class="b ${i.st==='s'?'r':'o'}">${esc(i.tipo==='Tesseramento'?'Tesseramento':i.cosa)} · ${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span>`).join('')}</td></tr>`}).join('')
     +'</table></div></details>').join(''):'<p style="text-align:center">Nessun risultato.</p>';
   document.querySelectorAll('tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
 }
+async function ensureScd(){if(SCL)return;try{SCD=(await post({action:'scadenze'})).data||[];SCL=true}catch(e){}}
+function flagMap(){const M={};
+  SCD.forEach(i=>{if(i.tipo==='Defibrillatore'||(i.st!=='s'&&i.st!=='o'))return;
+    const k=i.id?'i:'+i.id:'n:'+norm(i.chi)+'|'+norm(i.gruppo);(M[k]=M[k]||[]).push(i)});return M}
+function fl(p){const a=[...new Set([...(FLG['i:'+p.id]||[]),...(FLG['n:'+norm(p.nome)+'|'+norm(p.gruppo)]||[])])];
+  return a.sort((x,y)=>(x.st==='s'?0:1)-(y.st==='s'?0:1)||x.giorni-y.giorni)}
 const backPersone=()=>PEOPLE?renderPersone():load('persone');
 
 async function load(a){
@@ -123,8 +136,9 @@ async function load(a){
     setU(r.user);const d=r.data;$('#nav [data-a=registro]').hidden=!ADM;$('#nav [data-a=admin]').hidden=!ADM;$('#exit').hidden=false;
     if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',admin:'Gestione admin'};
       $('#out').innerHTML='<div class="card"><table><tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Dettaglio</th><th>Esito</th></tr>'+d.map(x=>`<tr><td>${new Date(x.data).toLocaleString('it-IT')}</td><td>${esc(x.utente)}</td><td>${esc(L[x.azione]||x.azione)}</td><td>${esc(x.dettaglio)}</td><td>${x.esito==='OK'?'OK':'<span class="b r">'+esc(x.esito)+'</span>'}</td></tr>`).join('')+'</table></div>';return}
+    if(a==='scadenze'){SCD=d;SCL=true}
     if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
-    if(a==='persone'){PEOPLE=d;renderPersone();return}
+    if(a==='persone'){PEOPLE=d;await ensureScd();renderPersone();return}
     SCD=d;renderScad();
   }catch(e){err(e)}
 }
@@ -217,7 +231,7 @@ function form(tp,it){
   $('#ms').onclick=async()=>{const dati={};F.f.forEach(([l,k])=>dati[l]=md.querySelector(`[data-f="${k}"]`).value);
     const extra={};md.querySelectorAll('[data-x]').forEach(i=>extra[i.dataset.x]=i.value);
     $('#ms').disabled=true;
-    try{const r=await post({action:'salva',tipo:tp,id:pid,r:it.r||null,dati,extra});md.remove();PEOPLE=null;scheda(tp==='persona'?r.data.id:pid)}
+    try{const r=await post({action:'salva',tipo:tp,id:pid,r:it.r||null,dati,extra});md.remove();PEOPLE=null;SCL=false;scheda(tp==='persona'?r.data.id:pid)}
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}}
 }
 async function formLegame(it){
@@ -240,13 +254,13 @@ async function formLegame(it){
     const o=resolve($('#la').value);if(!o){$('#me').textContent='Scegli la persona dai suggerimenti dell’elenco.';return}
     const m=$('#lc').value==='minore',dati={'ID minore':m?pid:o,'ID genitore/tutore':m?o:pid,'Parentela':$('#lp').value,'Referente per gli avvisi':$('#lr').value};
     $('#ms').disabled=true;
-    try{await post({action:'salva',tipo:'legame',id:pid,r:it.r||null,dati});md.remove();scheda(pid)}
+    try{await post({action:'salva',tipo:'legame',id:pid,r:it.r||null,dati});md.remove();SCL=false;scheda(pid)}
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}}
 }
 async function del(tp,it){
   const pid=tp==='persona'?it.id:S.persona.id;
   if(!confirm(tp==='persona'?'Eliminare DEFINITIVAMENTE '+it.nome+' con tutti i suoi tesseramenti, certificati, consensi e legami?':'Eliminare questa riga ('+FM[tp].n+')?'))return;
-  try{await post({action:'elimina',tipo:tp,id:pid,r:it.r});PEOPLE=null;tp==='persona'?load('persone'):scheda(pid)}catch(e){err(e)}
+  try{await post({action:'elimina',tipo:tp,id:pid,r:it.r});PEOPLE=null;SCL=false;tp==='persona'?load('persone'):scheda(pid)}catch(e){err(e)}
 }
 
 /* ---------- Pagina Admin ---------- */
