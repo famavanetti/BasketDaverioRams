@@ -34,6 +34,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 #md{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:9;padding:12px}
 #md .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
 #md label{display:block;font-size:13px;color:#5b6280;margin-top:8px}#md input,#md select{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff}
+.wide{max-width:1700px!important}
 .rst.on{background:var(--yel);font-weight:700}
 .fl{display:block;font-size:13px;color:#5b6280;margin-top:10px}.fl input,.fl select,.fl textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:#1a1f36}
 #md .sub{margin:16px 0 0;padding-top:10px;border-top:1px solid #e6e8f0;font-size:15px}#md .hint{margin:2px 0 0;font-size:13px;color:#5b6280}
@@ -112,7 +113,9 @@ function paintList(){
 }
 const backPersone=()=>PEOPLE?renderPersone():load('persone');
 
+function setWide(b){$('main').classList.toggle('wide',b);$('#nav').classList.toggle('wide',b)}
 async function load(a){
+  setWide(a==='admin'||a==='registro');
   if(a==='admin')return adminPage();
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
   try{
@@ -127,6 +130,7 @@ async function load(a){
   }catch(e){err(e)}
 }
 async function scheda(id){
+  setWide(false);
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
   try{
     const r=await post({action:'scheda',id});
