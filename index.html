@@ -34,6 +34,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 #md{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:9;padding:12px}
 #md .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
 #md label{display:block;font-size:13px;color:#5b6280;margin-top:8px}#md input,#md select{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff}
+.card tr.gh td{background:#eef0f7;color:#222d57;font-weight:700;padding:6px}
 .card td.tp{color:#fff;font-weight:700}.card td.tp-d{background:#d93636}.card td.tp-c{background:#2f9e5b}.card td.tp-t{background:#e8710a}
 .rst.on{background:var(--yel);font-weight:700}
 .fl{display:block;font-size:13px;color:#5b6280;margin-top:10px}.fl input,.fl select,.fl textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:#1a1f36}
@@ -142,12 +143,14 @@ function renderScad(){
 function paintScad(){
   const q=norm(SF.q).split(/\s+/).filter(Boolean);
   const L=SCD.filter(i=>(!SF.t||i.tipo===SF.t)&&(SF.p==='t'||(SF.p==='s'?i.st==='s':i.st!=='k'))&&q.every(w=>norm(i.chi+' '+i.cosa+' '+i.tipo+' '+(i.gruppo||'')).includes(w)));
-  // defibrillatori in scadenza/scaduti per primi, poi certificati, tesseramenti e defibrillatori non ancora in scadenza; dentro: data, poi gruppo
+  // defibrillatori in scadenza/scaduti per primi, poi certificati, tesseramenti e defibrillatori non ancora in scadenza; dentro: gruppo (raggruppati), poi data
   const rk=i=>i.tipo==='Defibrillatore'?(i.st==='k'?3:0):(i.tipo==='Certificato'?1:2);
-  L.sort((a,b)=>rk(a)-rk(b)||a.giorni-b.giorni||byG(a.gruppo||'',b.gruppo||'')||String(a.chi).localeCompare(String(b.chi),'it'));
+  L.sort((a,b)=>rk(a)-rk(b)||byG(a.gruppo||'',b.gruppo||'')||a.giorni-b.giorni||String(a.chi).localeCompare(String(b.chi),'it'));
+  const cn={};L.forEach(i=>{const k=i.tipo+'|'+(i.gruppo||'');cn[k]=(cn[k]||0)+1});
+  let pk='';
   $('#cnt').textContent=L.length+(L.length===1?' scadenza':' scadenze');
   $('#sl').innerHTML=L.length?`<div class="card"><table><tr><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Gruppo</th><th>Scadenza</th><th>Stato</th></tr>`
-    +L.map(i=>`<tr><td class="tp ${i.tipo==='Defibrillatore'?'tp-d':i.tipo==='Certificato'?'tp-c':'tp-t'}">${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${esc(i.gruppo)}</td><td>${fd(i.data)}</td><td><span class="b ${i.st==='s'?'r':i.st==='o'?'o':'k'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`).join('')
+    +L.map(i=>{const k=i.tipo+'|'+(i.gruppo||''),gh=k!==pk&&i.tipo!=='Defibrillatore'?`<tr class="gh"><td colspan="6">${esc(i.tipo)} · ${esc(i.gruppo||'Senza gruppo')}<span class="n">${cn[k]}</span></td></tr>`:'';pk=k;return gh+`<tr><td class="tp ${i.tipo==='Defibrillatore'?'tp-d':i.tipo==='Certificato'?'tp-c':'tp-t'}">${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${esc(i.gruppo)}</td><td>${fd(i.data)}</td><td><span class="b ${i.st==='s'?'r':i.st==='o'?'o':'k'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`}).join('')
     +'</table></div>':'<p style="text-align:center">Nessuna scadenza.</p>';
 }
 async function scheda(id){
