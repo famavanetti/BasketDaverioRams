@@ -34,6 +34,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 #md{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:9;padding:12px}
 #md .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
 #md label{display:block;font-size:13px;color:#5b6280;margin-top:8px}#md input,#md select{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff}
+#md .sub{margin:16px 0 0;padding-top:10px;border-top:1px solid #e6e8f0;font-size:15px}#md .hint{margin:2px 0 0;font-size:13px;color:#5b6280}
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
 <nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="registro" hidden>Registro</button></nav>
@@ -137,13 +138,15 @@ async function scheda(id){
     const tel=p.cellulare?`<a href="tel:${esc(String(p.cellulare).replace(/[^\d+]/g,''))}">${esc(p.cellulare)}</a>`:'';
     const mail=p.email?`<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`:'';
     const ind=p.indirizzo?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.indirizzo)}" target="_blank" rel="noopener">${esc(p.indirizzo)}</a>`:'';
+    const nl=l=>CAN&&l.altro?`<a href="#" data-go="${esc(l.altro)}">${esc(l.nome)}</a>`:esc(l.nome);
     $('#out').innerHTML=`<button class="back" id="bk">← Persone</button><h2 style="margin:0 0 6px">${esc(p.nome)}${CAN?'<button class="mini" id="pe">✏️ Modifica</button><button class="mini d" id="pd">🗑 Elimina</button>':''}</h2>
       <div class="card" style="padding:10px 14px">${ln('🎂',nascita)}${ln('🪪','CF '+esc(p.cf))}${ln('📞',tel)}${ln('✉️',mail)}${ln('📍',ind)}</div>`
-      +sec('👪 Legami',['Relazione','Nome','Email','Cellulare','Referente avvisi'],s.legami.map(l=>[esc(l.ruolo),esc(l.nome),esc(l.email),esc(l.cellulare),esc(l.referente)]))
+      +sec('👪 Legami',['Relazione','Nome','Email','Cellulare','Referente avvisi'],s.legami.map(l=>[esc(l.ruolo),nl(l),esc(l.email),esc(l.cellulare),esc(l.referente)]),'legame')
       +sec('🏀 Tesseramenti e gruppo',['Stagione','Ruolo','Gruppo','Maglia','Matricola','Scadenza'],s.tesseramenti.map(t=>[esc(t.stagione),esc(t.ruolo),esc(t.gruppo),esc(t.maglia),esc(t.matricola),bd(t.giorni,t.scadenza)]),'tesseramento')
       +sec('🩺 Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]),'certificato')
       +sec('✅ Consensi',['Stagione','Privacy','Foto/video','Safeguarding','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.safeguarding),fd(x.data),esc(x.esito)]),'consenso');
     $('#bk').onclick=backPersone;
+    document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();scheda(a.dataset.go)});
     if(CAN){document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>form(b.dataset.add,null));
       document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.ed.split(':');form(t,s[AR[t]][i])});
       document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.del.split(':');del(t,s[AR[t]][i])});
@@ -151,28 +154,60 @@ async function scheda(id){
   }catch(e){err(e)}
 }
 /* ---------- Aggiungi / modifica / elimina ---------- */
-let CAN=false,S=null;const AR={tesseramento:'tesseramenti',certificato:'certificati',consenso:'consensi'};
+let CAN=false,S=null;const AR={tesseramento:'tesseramenti',certificato:'certificati',consenso:'consensi',legame:'legami'};
 const FM={
  persona:{n:'persona',f:[['Cognome','cog'],['Nome','nm'],['Data di nascita','nascita','date'],['Codice fiscale','cf'],['Email','email','email'],['Cellulare','cellulare','tel'],['Indirizzo','via'],['CAP','cap'],['Comune','comune']]},
  tesseramento:{n:'tesseramento',f:[['Stagione','stagione'],['Ruolo','ruolo','list'],['Gruppo','gruppo','list'],['N° maglia','maglia'],['Matricola/Tessera','matricola'],['Scadenza tesseramento','scadenza','date']]},
  certificato:{n:'certificato',f:[['Tipo','tipo'],['Data visita/rilascio','data','date'],['Scadenza','scadenza','date'],['Link file (Drive)','link','url']]},
- consenso:{n:'consenso',f:[['Stagione','stagione'],['Privacy e dati','privacy','yn'],['Liberatoria foto/video','foto','yn'],['Safeguarding','safeguarding','yn'],['Data raccolta','data','date'],['Esito','esito']]}};
+ consenso:{n:'consenso',f:[['Stagione','stagione'],['Privacy e dati','privacy','yn'],['Liberatoria foto/video','foto','yn'],['Safeguarding','safeguarding','yn'],['Data raccolta','data','date'],['Esito','esito']]},
+ legame:{n:'legame',f:[]}};
 const dv=d=>{if(!d)return'';const x=new Date(d);return isNaN(x)?'':x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 function form(tp,it){
-  it=it||{};const F=FM[tp],pid=tp==='persona'?(it.id||null):S.persona.id,P=PEOPLE||[];
+  it=it||{};if(tp==='legame')return formLegame(it);
+  const F=FM[tp],pid=tp==='persona'?(it.id||null):S.persona.id,P=PEOPLE||[];
   const uq=a=>[...new Set(a.filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
   const fld=([l,k,t])=>{let v=it[k]??'';if(!it.r&&k==='stagione'&&!v)v=S.stagione||'';
     const i=t==='yn'?`<select data-f="${k}">${['','Sì','No'].map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}</select>`
       :`<input data-f="${k}" type="${t==='date'?'date':t==='list'?'text':t||'text'}" value="${esc(t==='date'?dv(v):v)}"${t==='list'?` list="${k==='gruppo'?'dg':'dr'}"`:''}>`;
     return `<label>${l}${i}</label>`};
+  const ext=tp==='persona'&&!it.r?`<h3 class="sub">Tesseramento (stagione corrente)</h3><p class="hint">Scegli il ruolo (es. Atleta) e il gruppo. Lascia vuoto se la persona non è tesserata.</p>
+    <label>Ruolo<input data-x="Ruolo" list="dr" placeholder="Atleta, Allenatore, Dirigente…"></label>
+    <label>Gruppo<input data-x="Gruppo" list="dg" placeholder="es. Pulcini"></label>
+    <label>N° maglia<input data-x="N° maglia"></label>
+    <label>Matricola/Tessera<input data-x="Matricola/Tessera"></label>
+    <label>Scadenza tesseramento<input data-x="Scadenza tesseramento" type="date"></label>`:'';
   const md=document.createElement('div');md.id='md';
-  md.innerHTML=`<div class="box"><h2 style="margin:0">${it.r?'Modifica':'Aggiungi'} ${F.n}</h2>${F.f.map(fld).join('')}
-    <datalist id="dg">${uq([...ORD,...P.map(p=>p.gruppo)])}</datalist><datalist id="dr">${uq(P.map(p=>p.ruolo))}</datalist>
+  md.innerHTML=`<div class="box"><h2 style="margin:0">${it.r?'Modifica':'Aggiungi'} ${F.n}</h2>${F.f.map(fld).join('')}${ext}
+    <datalist id="dg">${uq([...ORD,...P.map(p=>p.gruppo)])}</datalist><datalist id="dr">${uq(['Atleta','Allenatore','Dirigente',...P.map(p=>p.ruolo)])}</datalist>
     <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
   $('#ms').onclick=async()=>{const dati={};F.f.forEach(([l,k])=>dati[l]=md.querySelector(`[data-f="${k}"]`).value);
+    const extra={};md.querySelectorAll('[data-x]').forEach(i=>extra[i.dataset.x]=i.value);
     $('#ms').disabled=true;
-    try{const r=await post({action:'salva',tipo:tp,id:pid,r:it.r||null,dati});md.remove();PEOPLE=null;scheda(tp==='persona'?r.data.id:pid)}
+    try{const r=await post({action:'salva',tipo:tp,id:pid,r:it.r||null,dati,extra});md.remove();PEOPLE=null;scheda(tp==='persona'?r.data.id:pid)}
+    catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}}
+}
+async function formLegame(it){
+  const pid=S.persona.id,edit=!!it.r;
+  if(!PEOPLE){try{PEOPLE=(await post({action:'persone'})).data}catch(e){return err(e)}}
+  const P=PEOPLE,cur=it.altro?it.nome+' ['+it.altro+']':'';
+  const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`;
+  const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">${edit?'Modifica':'Aggiungi'} legame</h2>
+    <label>${esc(S.persona.nome)} è…${sel('lc',[['minore','figlio/a (minore) di…'],['genitore','genitore o tutore di…']],it.come||'minore')}</label>
+    <label>Altra persona (scrivi il cognome e scegli dall’elenco)<input id="la" list="dla" value="${esc(cur)}" autocomplete="off"></label>
+    <datalist id="dla">${P.filter(p=>p.id!==pid).map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist>
+    <label>Parentela del genitore/tutore<input id="lp" list="dlp" value="${esc(it.parentela||'')}" placeholder="Madre, Padre, Tutore…"></label>
+    <datalist id="dlp"><option value="Madre"><option value="Padre"><option value="Tutore"><option value="Nonno"><option value="Nonna"></datalist>
+    <label>Referente per gli avvisi${sel('lr',[['Sì','Sì'],['No','No']],it.referente||'No')}</label>
+    <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  const resolve=v=>{const m=/\[([^\]]+)\]\s*$/.exec(v);if(m)return m[1];const n=norm(v).trim(),f=P.filter(p=>p.id!==pid&&norm(p.nome)===n);return f.length===1?f[0].id:''};
+  $('#ms').onclick=async()=>{
+    const o=resolve($('#la').value);if(!o){$('#me').textContent='Scegli la persona dai suggerimenti dell’elenco.';return}
+    const m=$('#lc').value==='minore',dati={'ID minore':m?pid:o,'ID genitore/tutore':m?o:pid,'Parentela':$('#lp').value,'Referente per gli avvisi':$('#lr').value};
+    $('#ms').disabled=true;
+    try{await post({action:'salva',tipo:'legame',id:pid,r:it.r||null,dati});md.remove();scheda(pid)}
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}}
 }
 async function del(tp,it){
