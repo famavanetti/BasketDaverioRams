@@ -6,9 +6,9 @@
 body{margin:0;font:15px/1.4 Arial,sans-serif;background:#f4f5f9;color:#1a1f36}
 header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
 header img{height:44px}header h1{font-size:18px;margin:0;flex:1}header small{color:var(--yel)}
-nav{display:flex;gap:8px;padding:12px 16px;max-width:1000px;margin:auto}
+nav{display:flex;gap:8px;padding:12px 16px;max-width:1700px;margin:auto}
 nav button{border:0;border-radius:20px;padding:8px 16px;background:#fff;font:inherit;cursor:pointer}nav .on{background:var(--yel);font-weight:700}
-main{padding:0 16px 24px;max-width:1000px;margin:auto}.card{background:#fff;border-radius:10px;padding:4px 12px;overflow-x:auto}
+main{padding:0 16px 24px;max-width:1700px;margin:auto}.card{background:#fff;border-radius:10px;padding:4px 12px;overflow-x:auto}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #e6e8f0}
 .cl{cursor:pointer}.cl:hover{background:#fffbe0}h3{margin:18px 0 6px}.k{background:#c6e0b4}.back{border:0;background:none;font:inherit;cursor:pointer;padding:8px 0;font-weight:700}#login h2{margin:0 0 8px}#dots{font-size:28px;letter-spacing:6px;min-height:44px;color:var(--navy)}
 .pad{display:grid;grid-template-columns:repeat(3,76px);gap:10px;justify-content:center;margin-top:8px}
@@ -34,7 +34,6 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 #md{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:9;padding:12px}
 #md .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
 #md label{display:block;font-size:13px;color:#5b6280;margin-top:8px}#md input,#md select{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff}
-.wide{max-width:1700px!important}
 .rst.on{background:var(--yel);font-weight:700}
 .fl{display:block;font-size:13px;color:#5b6280;margin-top:10px}.fl input,.fl select,.fl textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:#1a1f36}
 #md .sub{margin:16px 0 0;padding-top:10px;border-top:1px solid #e6e8f0;font-size:15px}#md .hint{margin:2px 0 0;font-size:13px;color:#5b6280}
@@ -113,9 +112,7 @@ function paintList(){
 }
 const backPersone=()=>PEOPLE?renderPersone():load('persone');
 
-function setWide(b){$('main').classList.toggle('wide',b);$('#nav').classList.toggle('wide',b)}
 async function load(a){
-  setWide(a==='admin'||a==='registro');
   if(a==='admin')return adminPage();
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
   try{
@@ -130,7 +127,6 @@ async function load(a){
   }catch(e){err(e)}
 }
 async function scheda(id){
-  setWide(false);
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
   try{
     const r=await post({action:'scheda',id});
