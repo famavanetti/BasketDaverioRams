@@ -151,8 +151,9 @@ function paintScad(){
   let pk='';
   $('#cnt').textContent=L.length+(L.length===1?' scadenza':' scadenze');
   $('#sl').innerHTML=L.length?`<div class="card"><table><tr><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Gruppo</th><th>Scadenza</th><th>Stato</th></tr>`
-    +L.map(i=>{const k=i.tipo+'|'+(i.gruppo||''),gh=k!==pk&&i.tipo!=='Defibrillatore'?`<tr class="gh"><td colspan="6">${esc(i.tipo)} · ${esc(i.gruppo||'Senza gruppo')}<span class="n">${cn[k]}</span></td></tr>`:'';pk=k;return gh+`<tr><td class="tp ${i.tipo==='Defibrillatore'?'tp-d':i.tipo==='Certificato'?'tp-c':'tp-t'}">${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${esc(i.gruppo)}</td><td>${fd(i.data)}</td><td><span class="b ${i.st==='s'?'r':i.st==='o'?'o':'k'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`}).join('')
+    +L.map(i=>{const k=i.tipo+'|'+(i.gruppo||''),gh=k!==pk&&i.tipo!=='Defibrillatore'?`<tr class="gh"><td colspan="6">${esc(i.tipo)} · ${esc(i.gruppo||'Senza gruppo')}<span class="n">${cn[k]}</span></td></tr>`:'';pk=k;return gh+`<tr${canOpen()&&i.id?` class="cl" data-id="${esc(i.id)}"`:''}><td class="tp ${i.tipo==='Defibrillatore'?'tp-d':i.tipo==='Certificato'?'tp-c':'tp-t'}">${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${esc(i.gruppo)}</td><td>${fd(i.data)}</td><td><span class="b ${i.st==='s'?'r':i.st==='o'?'o':'k'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`}).join('')
     +'</table></div>':'<p style="text-align:center">Nessuna scadenza.</p>';
+  document.querySelectorAll('#sl tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
 }
 async function scheda(id){
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
@@ -191,6 +192,7 @@ async function scheda(id){
 /* ---------- Aggiungi / modifica / elimina ---------- */
 let CAN=false,ADM=false,NEW=false,ROLE='',S=null,LISTE=null,AD=null;
 const setU=u=>{CAN=!!u.edit;ADM=!!u.admin;NEW=!!u.nuova;ROLE=u.ruolo};
+  const canOpen=()=>ROLE==='Admin'||ROLE==='Segreteria';
 function refreshL(){post({action:'liste'}).then(r=>LISTE=r.data).catch(()=>{})}const AR={tesseramento:'tesseramenti',certificato:'certificati',consenso:'consensi',legame:'legami',iscrizione:'iscrizioni',pagamento:'pagamenti',materiale:'materiale'};
 /* Elenchi per i menu a tendina: vengono dal foglio Impostazioni (LISTE); se mancano si usano questi valori di partenza */
 const DEF={'Ruoli tesserato':['Atleta','Tecnico','Dirigente','Arbitro/Ufficiale di campo'],
