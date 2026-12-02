@@ -18,7 +18,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 #login,#msg{padding:24px 16px;text-align:center}
 /* ricerca e filtri */
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
-.tools input[type=search],.tools select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:inherit}
+.tools input[type=search],.tools input[type=date],.tools select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:inherit}
 .tools input[type=search]{flex:1 1 220px}
 .chk{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #d5d8e6;border-radius:10px;padding:8px 10px;cursor:pointer}
 .rst{border:0;border-radius:10px;padding:8px 12px;background:#e6e8f0;font:inherit;cursor:pointer}
@@ -41,9 +41,27 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 .fl{display:block;font-size:13px;color:#5b6280;margin-top:10px}.fl input,.fl select,.fl textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:#1a1f36}
 #md .box.w{max-width:860px}
 #md .sub{margin:16px 0 0;padding-top:10px;border-top:1px solid #e6e8f0;font-size:15px}#md .hint{margin:2px 0 0;font-size:13px;color:#5b6280}
+/* presenze */
+.hint{font-size:13px;color:#5b6280}
+.ok{background:#d9f2e0;color:#1a7a2e;font-weight:700;padding:14px;border-radius:10px;margin:10px 0;font-size:17px;text-align:center}
+.ko{background:#fde2e2;color:#b00;padding:10px 12px;border-radius:10px;margin:10px 0}
+.pr-r{display:flex;align-items:center;gap:14px;padding:12px 8px;border-bottom:1px solid #e6e8f0;font-size:17px;cursor:pointer}
+.pr-r input{width:26px;height:26px;flex:none;accent-color:var(--navy)}
+.pr-f{position:sticky;bottom:0;background:#f4f5f9;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pr-f b{flex:1 1 100%;font-size:16px}
+.pr-f .rst{padding:12px 16px}
+#pres .card{padding:12px 14px;margin-top:10px}
+.pbig{font-size:34px;font-weight:700;color:var(--navy);line-height:1}
+.pl{display:flex;align-items:center;gap:8px;margin:6px 0}.pl>span{width:96px;flex:none}.pl b{width:44px;text-align:right}.pl small{color:#5b6280;width:44px}
+.pbar{flex:1;height:10px;background:#e6e8f0;border-radius:6px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--navy)}
+.mcs{display:flex;gap:8px;overflow-x:auto;padding-top:6px}
+.mc{flex:0 0 46px;text-align:center;font-size:12px}.mc b,.mc small{display:block}
+.mcb{position:relative;height:80px;background:#eef0f7;border-radius:6px;overflow:hidden}
+.mcb i{position:absolute;left:0;right:0;bottom:0;background:var(--navy)}
+.mcb u{position:absolute;left:0;right:0;height:3px;background:var(--yel);z-index:1;text-decoration:none}
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
-<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="registro" hidden>Registro</button><button data-a="admin" hidden>Admin</button></nav>
+<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="presenze" hidden>Presenze</button><button data-a="registro" hidden>Registro</button><button data-a="admin" hidden>Admin</button></nav>
 <main><div id="login"></div><div id="msg"></div><div id="out"></div></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
@@ -83,7 +101,7 @@ async function enter(){
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
 function start(){viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('scadenze')}
-function logout(silent){viewSeq++;listSeq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;PEOPLE=null;LISTE=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
+function logout(silent){viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
 window.onload=()=>token?start():keypad();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
@@ -132,13 +150,14 @@ const backPersone=()=>{viewSeq++;if(PEOPLE)renderPersone();else load('persone')}
 async function load(a){
   const seq=++viewSeq;
   if(a==='admin')return adminPage(undefined,seq);
+  if(a==='presenze')return presenzePage(seq);
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
   try{
     const r=await post({action:a});
     if(seq!==viewSeq)return; // ignora risposte di schermate ormai superate
     $('#who').textContent=r.user.nome+' · '+r.user.ruolo+(r.user.gruppo?' · '+r.user.gruppo:'');$('#msg').textContent='';
-    setU(r.user);const d=r.data;$('#nav [data-a=registro]').hidden=!ADM;$('#nav [data-a=admin]').hidden=!ADM;$('#exit').hidden=false;
-    if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',ricevuta:'Ricevuta 730',admin:'Gestione admin'};
+    setU(r.user);const d=r.data;$('#nav [data-a=registro]').hidden=!ADM;$('#nav [data-a=admin]').hidden=!ADM;$('#nav [data-a=presenze]').hidden=!(ROLE==='Allenatore'||ROLE==='Admin'||(ROLE==='Segreteria'&&CAN));$('#exit').hidden=false;
+    if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',ricevuta:'Ricevuta 730',admin:'Gestione admin',appello:'Appello presenze'};
       $('#out').innerHTML='<div class="card"><table><tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Dettaglio</th><th>Esito</th></tr>'+d.map(x=>`<tr><td>${new Date(x.data).toLocaleString('it-IT')}</td><td>${esc(x.utente)}</td><td>${esc(L[x.azione]||x.azione)}</td><td>${esc(x.dettaglio)}</td><td>${x.esito==='OK'?'OK':'<span class="b r">'+esc(x.esito)+'</span>'}</td></tr>`).join('')+'</table></div>';return}
     if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
     if(a==='persone'){PEOPLE=d;renderPersone();return}
@@ -191,7 +210,7 @@ async function scheda(id){
     const ind=p.indirizzo?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.indirizzo)}" target="_blank" rel="noopener">${esc(p.indirizzo)}</a>`:'';
     const nl=l=>CAN&&l.altro?`<a href="#" data-go="${esc(l.altro)}">${esc(l.nome)}</a>`:esc(l.nome);
     $('#out').innerHTML=`<button class="back" id="bk">← Persone</button><h2 style="margin:0 0 6px">${esc(p.nome)}${CAN?'<button class="mini" id="pe">✏️ Modifica</button>':''}${ADM?'<button class="mini d" id="pd">🗑 Elimina</button>':''}</h2>
-      <div class="card" style="padding:10px 14px">${ln('🎂',nascita)}${ln('🪪','CF '+esc(p.cf))}${ln('📞',tel)}${ln('✉️',mail)}${ln('📍',ind)}</div>`
+      <div class="card" style="padding:10px 14px">${ln('🎂',nascita)}${ln('🪪','CF '+esc(p.cf))}${ln('📞',tel)}${ln('✉️',mail)}${ln('📍',ind)}</div><div id="pres"></div>`
       +sec('👪 Legami',['Relazione','Nome','Email','Cellulare','Referente avvisi'],s.legami.map(l=>[esc(l.ruolo),nl(l),esc(l.email),esc(l.cellulare),esc(l.referente)]),ROLE==='Allenatore'?'':'legame')
       +sec('🏀 Tesseramenti e gruppo',['Stagione','Ruolo','Gruppo','Maglia','Matricola','Scadenza'],s.tesseramenti.map(t=>[esc(t.stagione),esc(t.ruolo),esc(t.gruppo),esc(t.maglia),esc(t.matricola),bd(t.giorni,t.scadenza)]),'tesseramento')
       +sec('🩺 Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]),'certificato')
@@ -200,12 +219,103 @@ async function scheda(id){
            +(s.pagamenti?sec('💶 Pagamenti',['Stagione','Causale','Tipo','Importo','Pagato','Residuo','Data pag.','Modalità','Scadenza'],s.pagamenti.map(x=>{const rs=num(x['Importo'])-num(x['Importo pagato']);return [esc(x['Stagione']),esc(x['Causale']),esc(x['Tipo quota']),eur(x['Importo']),eur(x['Importo pagato']),rs>0.005?`<span class="b o">${eur(rs)}</span>`:'<span class="b k">✓ Saldato</span>',fd(x['Data pagamento']),esc(x['Modalità']),fd(x['Scadenza'])]}),'pagamento',CAN?'<button class="mini" id="rc">🧾 Ricevuta 730</button>':''):'')
       +(s.materiale?sec('👕 Materiale sportivo',['Stagione','Materiale','Taglia','Consegnato','Data consegna','Restituito','Data rest.','Note'],s.materiale.map(x=>[esc(x['Stagione']),esc(x['Materiale']),esc(x['Taglia']),yn(x['Consegnato']),fd(x['Data consegna']),yn(x['Restituito']),fd(x['Data restituzione']),esc(x['Note'])]),'materiale'):'');
     $('#bk').onclick=backPersone;if($('#rc'))$('#rc').onclick=ricevutaForm;
+    if((s.tesseramenti||[]).some(t=>t.ruolo==='Atleta'))presScheda(p.id,seq);
     document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();scheda(a.dataset.go)});
     if(CAN){document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>form(b.dataset.add,null));
       document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.ed.split(':');form(t,s[AR[t]][i])});
       document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.del.split(':');del(t,s[AR[t]][i])});
       if($('#pe'))$('#pe').onclick=()=>form('persona',p);if($('#pd'))$('#pd').onclick=()=>del('persona',p)}
   }catch(e){if(seq===viewSeq)err(e)}
+}
+/* ---------- Presenze: appello dell'allenatore e statistiche ---------- */
+const PA={g:'',d:'',t:'Allenamento',tab:'a'};let PI=null,PD=null,pseq=0;
+const pc=s=>s&&s.n?Math.round(s.p*100/s.n):null;
+const pcs=s=>{const v=pc(s);return v==null?'—':v+'%'};
+async function presenzePage(seq){
+  $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
+  try{
+    const r=await post({action:'appello',op:'info'});
+    if(seq!==viewSeq)return;
+    $('#msg').textContent='';PI=r.data;
+    if(!PA.d)PA.d=PI.oggi;
+    if(!PI.gruppi.includes(PA.g))PA.g=PI.gruppi[0]||'';
+    renderPres();
+  }catch(e){if(seq===viewSeq)err(e)}
+}
+function renderPres(){
+  if(!PI.gruppi.length){$('#out').innerHTML='<p style="text-align:center">Nessun gruppo disponibile.</p>';return}
+  $('#out').innerHTML=`<div class="tools"><button class="rst${PA.tab==='a'?' on':''}" data-pt="a">Appello</button><button class="rst${PA.tab==='s'?' on':''}" data-pt="s">Statistiche gruppo</button>
+    <select id="pg">${PI.gruppi.map(g=>`<option${g===PA.g?' selected':''}>${esc(g)}</option>`).join('')}</select></div><div id="pb"></div>`;
+  document.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{PA.tab=b.dataset.pt;renderPres()});
+  $('#pg').onchange=e=>{PA.g=e.target.value;PA.tab==='a'?appelloRosa():statGruppo()};
+  if(PA.tab==='a'){
+    $('#pb').innerHTML=`<div class="tools"><input id="pdt" type="date" value="${esc(PA.d)}" max="${esc(PI.oggi)}">
+      <button class="rst${PA.t==='Allenamento'?' on':''}" data-tp="Allenamento">Allenamento</button><button class="rst${PA.t==='Partita'?' on':''}" data-tp="Partita">Partita</button></div><div id="pr"></div>`;
+    $('#pdt').onchange=e=>{PA.d=e.target.value||PI.oggi;appelloRosa()};
+    document.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{PA.t=b.dataset.tp;document.querySelectorAll('[data-tp]').forEach(x=>x.classList.toggle('on',x===b));appelloRosa()});
+    appelloRosa();
+  }else statGruppo();
+}
+async function appelloRosa(){
+  const n=++pseq;$('#pr').innerHTML='<p style="text-align:center">Caricamento…</p>';
+  try{
+    const r=(await post({action:'appello',op:'rosa',data:PA.d,tipo:PA.t,gruppo:PA.g})).data;
+    if(n!==pseq||!$('#pr'))return;
+    PD=r;drawRosa();
+  }catch(e){if(n===pseq&&$('#pr'))$('#pr').innerHTML='<div class="ko">'+esc(e.message)+'</div>'}
+}
+function drawRosa(){
+  const r=PD,box=$('#pr'),ed=r.modificabile;
+  if(!r.atleti.length){box.innerHTML='<p style="text-align:center">Nessun atleta in questo gruppo.</p>';return}
+  const nota=ed?(r.esiste?'<p class="hint">Appello già salvato: puoi correggerlo e salvare di nuovo.</p>':'<p class="hint">Tutti segnati presenti: togli la spunta a chi è assente.</p>')
+    :`<div class="ko">${PA.d>PI.oggi?'Non puoi registrare presenze future.':'Puoi correggere solo gli ultimi '+r.giorni+' giorni: chiedi alla segreteria.'}</div>`;
+  box.innerHTML=`<div id="pm"></div>${nota}<div class="card">${r.atleti.map(a=>`<label class="pr-r"><input type="checkbox" data-id="${esc(a.id)}"${a.p?' checked':''}${ed?'':' disabled'}><span>${esc(a.nome)}</span></label>`).join('')}</div>
+    <div class="pr-f"><b id="pcnt"></b>${ed?'<button class="rst" id="pall">Tutti presenti</button><button class="rst" id="pnon">Nessuno</button><button class="rst" id="ps" style="background:var(--yel);font-weight:700">Salva appello</button>':''}</div>`;
+  const ch=()=>[...box.querySelectorAll('input[data-id]')];
+  const cnt=()=>{$('#pcnt').textContent=ch().filter(i=>i.checked).length+' presenti su '+ch().length};
+  cnt();ch().forEach(i=>i.onchange=cnt);
+  if(!ed)return;
+  $('#pall').onclick=()=>{ch().forEach(i=>i.checked=true);cnt()};
+  $('#pnon').onclick=()=>{ch().forEach(i=>i.checked=false);cnt()};
+  $('#ps').onclick=async()=>{
+    const ids=ch().filter(i=>i.checked).map(i=>i.dataset.id);
+    $('#ps').disabled=true;$('#pm').innerHTML='';
+    try{
+      const x=(await post({action:'appello',op:'salva',data:PA.d,tipo:PA.t,gruppo:PA.g,presenti:ids})).data;
+      PD.esiste=true;PD.atleti.forEach(a=>a.p=ids.includes(a.id));
+      $('#pm').innerHTML='<div class="ok">✓ Appello salvato: '+x.presenti+' presenti su '+x.totale+'</div>';
+      $('#pm').scrollIntoView({behavior:'smooth',block:'center'});
+    }catch(e){$('#pm').innerHTML='<div class="ko">'+esc(e.message)+'</div>';$('#pm').scrollIntoView({behavior:'smooth',block:'center'})}
+    if($('#ps'))$('#ps').disabled=false;
+  };
+}
+async function statGruppo(){
+  const n=++pseq;$('#pb').innerHTML='<p style="text-align:center">Caricamento…</p>';
+  try{
+    const d=(await post({action:'presenze',gruppo:PA.g})).data;
+    if(n!==pseq||!$('#pb'))return;
+    $('#pb').innerHTML=`<p class="hint" style="margin:0 2px 6px">${esc(d.gruppo)} · ${d.eventi} ${d.eventi===1?'appello registrato':'appelli registrati'} · in giallo chi è sotto il ${d.soglia}%</p>`
+      +(d.atleti.length?`<div class="card"><table><tr><th>Atleta</th><th>Presenze</th><th>%</th><th>Assenze di fila</th></tr>`
+      +d.atleti.map(a=>{const v=a.n?Math.round(a.p*100/a.n):null;return `<tr class="cl" data-id="${esc(a.id)}"><td>${esc(a.nome)}</td><td>${a.p}/${a.n}</td><td>${v==null?'—':`<span class="b ${v<d.soglia?'o':'k'}">${v}%</span>`}</td><td>${a.serie>=2?`<span class="b r">${a.serie}</span>`:(a.serie||'')}</td></tr>`}).join('')
+      +'</table></div>':'<p style="text-align:center">Nessun atleta.</p>');
+    document.querySelectorAll('#pb tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
+  }catch(e){if(n===pseq&&$('#pb'))$('#pb').innerHTML='<div class="ko">'+esc(e.message)+'</div>'}
+}
+async function presScheda(id,seq){
+  try{
+    const d=(await post({action:'presenze',id})).data;
+    if(seq!==viewSeq||!$('#pres'))return;
+    const t=d.totale;
+    if(!t.n){$('#pres').innerHTML=`<div class="card"><h3 style="margin:4px 0">📊 Presenze · ${esc(d.stagione)}</h3><p class="hint">Nessun appello registrato in questa stagione.</p></div>`;return}
+    const bar=(l,s)=>`<div class="pl"><span>${l}</span><div class="pbar"><i style="width:${pc(s)||0}%"></i></div><b>${pcs(s)}</b><small>${s.p}/${s.n}</small></div>`;
+    const mesi=d.mesi.map(m=>{const v=pc(m),g=m.gn?Math.round(m.gp*100/m.gn):null;return `<div class="mc"><div class="mcb">${g==null?'':`<u style="bottom:${g}%"></u>`}<i style="height:${v||0}%"></i></div><b>${v==null?'':v+'%'}</b><small>${esc(m.lab)}</small></div>`}).join('');
+    $('#pres').innerHTML=`<div class="card"><h3 style="margin:4px 0 8px">📊 Presenze · ${esc(d.stagione)}</h3>
+      <div style="display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap"><div><div class="pbig">${pcs(t)}</div><div class="hint">${t.p} presenze su ${t.n}</div></div>
+      ${d.gm&&d.gm.n?`<div><div style="font-size:20px;font-weight:700">${pcs(d.gm)}</div><div class="hint">media del gruppo${d.gruppo?' ('+esc(d.gruppo)+')':''}</div></div>`:''}
+      ${d.serie>=2?`<span class="b r">${d.serie} assenze consecutive</span>`:''}</div>
+      <div style="margin-top:10px">${bar('Allenamenti',d.allenamenti)}${bar('Partite',d.partite)}</div>
+      ${d.mesi.length?`<div class="mcs">${mesi}</div><p class="hint" style="margin:6px 0 0">Barra blu = atleta · linea gialla = media del gruppo</p>`:''}</div>`;
+  }catch(e){/* il riquadro presenze è accessorio: se manca, la scheda resta utilizzabile */}
 }
 /* ---------- Aggiungi / modifica / elimina ---------- */
 let CAN=false,ADM=false,NEW=false,ROLE='',S=null,LISTE=null,AD=null;
