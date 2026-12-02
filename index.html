@@ -180,7 +180,7 @@ async function scheda(id){
       +sec('🩺 Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]),'certificato')
       +sec('✅ Consensi',['Stagione','Privacy','Foto/video','Safeguarding','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.safeguarding),fd(x.data),esc(x.esito)]),'consenso')
       +(s.iscrizioni?sec('📝 Iscrizione',['Stagione','Iscritto il','Rinnovo','Stato','Modulo','Quota','Agevolazioni'],s.iscrizioni.map(x=>[esc(x['Stagione']),fd(x['Data iscrizione']),fd(x['Data rinnovo']),esc(x['Stato iscrizione']),mod(x['Modulo iscrizione']),eur(x['Quota prevista']),esc(x['Agevolazioni'])]),'iscrizione'):'')
-      +(s.pagamenti?sec('💶 Pagamenti',['Stagione','Tipo','Importo','Pagato','Residuo','Data pag.','Modalità','Scadenza'],s.pagamenti.map(x=>{const rs=num(x['Importo'])-num(x['Importo pagato']);return [esc(x['Stagione']),esc(x['Tipo quota']),eur(x['Importo']),eur(x['Importo pagato']),rs>0?`<span class="b o">${eur(rs)}</span>`:'✓',fd(x['Data pagamento']),esc(x['Modalità']),fd(x['Scadenza'])]}),'pagamento',CAN?'<button class="mini" id="rc">🧾 Ricevuta 730</button>':''):'')
+           +(s.pagamenti?sec('💶 Pagamenti',['Stagione','Causale','Tipo','Importo','Pagato','Residuo','Data pag.','Modalità','Scadenza'],s.pagamenti.map(x=>{const rs=num(x['Importo'])-num(x['Importo pagato']);return [esc(x['Stagione']),esc(x['Causale']),esc(x['Tipo quota']),eur(x['Importo']),eur(x['Importo pagato']),rs>0.005?`<span class="b o">${eur(rs)}</span>`:'<span class="b k">✓ Saldato</span>',fd(x['Data pagamento']),esc(x['Modalità']),fd(x['Scadenza'])]}),'pagamento',CAN?'<button class="mini" id="rc">🧾 Ricevuta 730</button>':''):'')
       +(s.materiale?sec('👕 Materiale sportivo',['Stagione','Materiale','Taglia','Consegnato','Data consegna','Restituito','Data rest.','Note'],s.materiale.map(x=>[esc(x['Stagione']),esc(x['Materiale']),esc(x['Taglia']),yn(x['Consegnato']),fd(x['Data consegna']),yn(x['Restituito']),fd(x['Data restituzione']),esc(x['Note'])]),'materiale'):'');
     $('#bk').onclick=backPersone;if($('#rc'))$('#rc').onclick=ricevutaForm;
     document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();scheda(a.dataset.go)});
@@ -201,7 +201,8 @@ const DEF={'Ruoli tesserato':['Atleta','Tecnico','Dirigente','Arbitro/Ufficiale 
  'Parentela':['Madre','Padre','Tutore','Altro'],'Sì/No':['Sì','No'],
  'Stato iscrizione':['Confermata','In attesa','Ritirata'],
  'Agevolazioni':['Nessuna','Fratelli -10%','ISEE -20%','Quota ridotta società'],
- 'Tipo quota':['Acconto','Seconda rata','Saldo'],'Modalità':['Bonifico','Contanti','POS','Satispay'],
+  'Tipo quota':['Acconto','Seconda rata','Saldo'],'Modalità':['Bonifico','Contanti','POS','Satispay'],
+ 'Causale':['Iscrizione','Materiale sportivo','Iscrizione + materiale'],
  'Materiale':['Divisa gara','Kit allenamento','Borsone','Polo società','Tuta di rappresentanza'],
  'Taglia':['8 anni','10 anni','12 anni','14 anni','S','M','L','XL','Unica'],
  'Esito consensi':['Completo','Mancante']};
