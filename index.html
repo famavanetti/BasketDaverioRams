@@ -38,6 +38,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 .card td.tp{color:#fff;font-weight:700}.card td.tp-d{background:#d93636}.card td.tp-c{background:#2f9e5b}.card td.tp-t{background:#e8710a}
 .rst.on{background:var(--yel);font-weight:700}
 .fl{display:block;font-size:13px;color:#5b6280;margin-top:10px}.fl input,.fl select,.fl textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:#1a1f36}
+#md .box.w{max-width:860px}
 #md .sub{margin:16px 0 0;padding-top:10px;border-top:1px solid #e6e8f0;font-size:15px}#md .hint{margin:2px 0 0;font-size:13px;color:#5b6280}
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
@@ -121,7 +122,7 @@ async function load(a){
     const r=await post({action:a});
     $('#who').textContent=r.user.nome+' · '+r.user.ruolo+(r.user.gruppo?' · '+r.user.gruppo:'');$('#msg').textContent='';
     setU(r.user);const d=r.data;$('#nav [data-a=registro]').hidden=!ADM;$('#nav [data-a=admin]').hidden=!ADM;$('#exit').hidden=false;
-    if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',admin:'Gestione admin'};
+    if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',ricevuta:'Ricevuta 730',admin:'Gestione admin'};
       $('#out').innerHTML='<div class="card"><table><tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Dettaglio</th><th>Esito</th></tr>'+d.map(x=>`<tr><td>${new Date(x.data).toLocaleString('it-IT')}</td><td>${esc(x.utente)}</td><td>${esc(L[x.azione]||x.azione)}</td><td>${esc(x.dettaglio)}</td><td>${x.esito==='OK'?'OK':'<span class="b r">'+esc(x.esito)+'</span>'}</td></tr>`).join('')+'</table></div>';return}
     if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
     if(a==='persone'){PEOPLE=d;renderPersone();return}
@@ -163,7 +164,7 @@ async function scheda(id){
     const lk=l=>/^https:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">apri</a>`:'';
     const mod=m=>/^https:\/\//.test(m)?lk(m):(yn(m)||esc(m));
     const act=(t,i)=>`<button class="mini" data-ed="${t}:${i}">✏️</button><button class="mini d" data-del="${t}:${i}">🗑</button>`;
-    const sec=(t,h,rows,tp)=>{const E=CAN&&tp;return `<h3>${t}${E?`<button class="mini" data-add="${tp}">+ Aggiungi</button>`:''}</h3><div class="card">`+(rows.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}${E?'<th></th>':''}</tr>${rows.map((r,i)=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}${E?`<td style="white-space:nowrap">${act(tp,i)}</td>`:''}</tr>`).join('')}</table>`:'<p>Nessun dato.</p>')+'</div>'};
+    const sec=(t,h,rows,tp,x)=>{const E=CAN&&tp;return `<h3>${t}${E?`<button class="mini" data-add="${tp}">+ Aggiungi</button>`:''}${x||''}</h3><div class="card">`+(rows.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}${E?'<th></th>':''}</tr>${rows.map((r,i)=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}${E?`<td style="white-space:nowrap">${act(tp,i)}</td>`:''}</tr>`).join('')}</table>`:'<p>Nessun dato.</p>')+'</div>'};
     const ln=(i,t)=>t?`<div class="an"><span class="ic">${i}</span><span>${t}</span></div>`:'';
     const nascita=(p.eta!==''&&p.eta!=null?esc(p.eta)+' anni · ':'')+(p.nascita?'nato/a il '+fd(p.nascita):'');
     const tel=p.cellulare?`<a href="tel:${esc(String(p.cellulare).replace(/[^\d+]/g,''))}">${esc(p.cellulare)}</a>`:'';
@@ -177,9 +178,9 @@ async function scheda(id){
       +sec('🩺 Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]),'certificato')
       +sec('✅ Consensi',['Stagione','Privacy','Foto/video','Safeguarding','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.safeguarding),fd(x.data),esc(x.esito)]),'consenso')
       +(s.iscrizioni?sec('📝 Iscrizione',['Stagione','Iscritto il','Rinnovo','Stato','Modulo','Quota','Agevolazioni'],s.iscrizioni.map(x=>[esc(x['Stagione']),fd(x['Data iscrizione']),fd(x['Data rinnovo']),esc(x['Stato iscrizione']),mod(x['Modulo iscrizione']),eur(x['Quota prevista']),esc(x['Agevolazioni'])]),'iscrizione'):'')
-      +(s.pagamenti?sec('💶 Pagamenti',['Stagione','Tipo','Importo','Pagato','Residuo','Data pag.','Modalità','Scadenza'],s.pagamenti.map(x=>{const rs=num(x['Importo'])-num(x['Importo pagato']);return [esc(x['Stagione']),esc(x['Tipo quota']),eur(x['Importo']),eur(x['Importo pagato']),rs>0?`<span class="b o">${eur(rs)}</span>`:'✓',fd(x['Data pagamento']),esc(x['Modalità']),fd(x['Scadenza'])]}),'pagamento'):'')
+      +(s.pagamenti?sec('💶 Pagamenti',['Stagione','Tipo','Importo','Pagato','Residuo','Data pag.','Modalità','Scadenza'],s.pagamenti.map(x=>{const rs=num(x['Importo'])-num(x['Importo pagato']);return [esc(x['Stagione']),esc(x['Tipo quota']),eur(x['Importo']),eur(x['Importo pagato']),rs>0?`<span class="b o">${eur(rs)}</span>`:'✓',fd(x['Data pagamento']),esc(x['Modalità']),fd(x['Scadenza'])]}),'pagamento',CAN?'<button class="mini" id="rc">🧾 Ricevuta 730</button>':''):'')
       +(s.materiale?sec('👕 Materiale sportivo',['Stagione','Materiale','Taglia','Consegnato','Data consegna','Restituito','Data rest.','Note'],s.materiale.map(x=>[esc(x['Stagione']),esc(x['Materiale']),esc(x['Taglia']),yn(x['Consegnato']),fd(x['Data consegna']),yn(x['Restituito']),fd(x['Data restituzione']),esc(x['Note'])]),'materiale'):'');
-    $('#bk').onclick=backPersone;
+    $('#bk').onclick=backPersone;if($('#rc'))$('#rc').onclick=ricevutaForm;
     document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();scheda(a.dataset.go)});
     if(CAN){document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>form(b.dataset.add,null));
       document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.ed.split(':');form(t,s[AR[t]][i])});
@@ -265,6 +266,44 @@ async function formLegame(it){
     $('#ms').disabled=true;
     try{await post({action:'salva',tipo:'legame',id:pid,r:it.r||null,dati});md.remove();scheda(pid)}
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}}
+}
+/* ---------- Ricevuta per detrazione 730 ---------- */
+function ricevutaForm(){
+  const P=S.pagamenti||[],gen=(S.legami||[]).filter(l=>l.come==='minore'&&l.altro);
+  const stg=[...new Set(P.map(x=>String(x['Stagione'])).filter(Boolean))].sort().reverse();
+  const yr=d=>{const x=new Date(d);return isNaN(x)?null:x.getFullYear()};
+  const anni=st=>[...new Set(P.filter(x=>String(x['Stagione'])===st&&num(x['Importo pagato'])>0).map(x=>yr(x['Data pagamento'])).filter(Boolean))].sort();
+  const opt=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`;
+  const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">Ricevuta per detrazione 730</h2>
+    <p class="hint">Per ragazzi tra 5 e 18 anni, con quota saldata e pagamenti tracciabili (non contanti).</p>
+    <label>Stagione<select id="rs">${stg.map(x=>opt(x,x)).join('')}</select></label>
+    <label>Anno d’imposta (anno in cui sono stati fatti i pagamenti)<select id="ra"></select></label>
+    <label>Pagato da<select id="rp">${gen.map(g=>opt(g.altro,g.nome+(g.parentela?' ('+g.parentela+')':''))).join('')}</select></label>
+    ${!stg.length?'<p style="color:#b00">Nessun pagamento registrato.</p>':''}${!gen.length?'<p style="color:#b00">Collega prima un genitore o tutore nella sezione Legami.</p>':''}
+    <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700"${stg.length&&gen.length?'':' disabled'}>Crea ricevuta</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  const fill=()=>{$('#ra').innerHTML=anni($('#rs').value).map(a=>opt(a,a)).join('')};fill();$('#rs').onchange=fill;
+  $('#ms').onclick=async()=>{$('#ms').disabled=true;$('#me').textContent='';
+    try{const r=await post({action:'ricevuta',op:'genera',id:S.persona.id,stagione:$('#rs').value,anno:$('#ra').value,pagante:$('#rp').value});md.remove();ricevutaView(r.data)}
+    catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}}
+}
+function ricevutaView(d){
+  const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box w"><h2 style="margin:0">Ricevuta ${esc(d.numero)}${d.nuova?'':' (già emessa)'}</h2>
+    ${d.esclusi?`<p class="hint" style="color:#b00">Esclusi ${d.esclusi.n} pagamenti in contanti (${esc(d.esclusi.importo)}): non detraibili.</p>`:''}
+    <iframe id="rf" style="width:100%;height:55vh;border:1px solid #d5d8e6;border-radius:10px;margin-top:8px;background:#fff"></iframe>
+    <p id="me" style="margin:8px 0"></p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+    <button class="rst" id="mc">Chiudi</button><button class="rst" id="rpr">🖨 Stampa / PDF</button><button class="rst" id="rdr">💾 Salva su Drive</button><button class="rst" id="rml" style="background:var(--yel);font-weight:700"${d.email?'':' disabled'}>✉️ ${d.email?'Invia a '+esc(d.email):'Email mancante'}</button></div></div>`;
+  document.body.append(md);$('#rf').srcdoc=d.html;$('#mc').onclick=()=>md.remove();
+  $('#rpr').onclick=()=>{const w=window.open('','_blank');if(!w){$('#me').textContent='Consenti i popup per stampare.';return}w.document.write(d.html);w.document.close();w.focus();setTimeout(()=>w.print(),400)};
+  const go=async mail=>{if(mail&&!confirm('Inviare la ricevuta a '+d.email+'?'))return;
+    const bs=['#rdr','#rml'].map(s=>$(s));bs.forEach(b=>b.disabled=true);$('#me').style.color='';$('#me').textContent='Operazione in corso…';
+    try{const r=(await post({action:'ricevuta',op:'invia',id:S.persona.id,numero:d.numero,mail})).data;
+      $('#me').style.color='#1a7a2e';$('#me').innerHTML='✓ '+(r.to?'Inviata a '+esc(r.to)+'. ':'')+'Salvata su Drive'+(/^https:\/\//.test(r.link)?` · <a href="${esc(r.link)}" target="_blank" rel="noopener">apri</a>`:'');}
+    catch(e){$('#me').style.color='#b00';$('#me').textContent=e.message}
+    $('#rdr').disabled=false;$('#rml').disabled=!d.email}
+  $('#rdr').onclick=()=>go(false);$('#rml').onclick=()=>go(true);
 }
 async function del(tp,it){
   const pid=tp==='persona'?it.id:S.persona.id;
