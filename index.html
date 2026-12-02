@@ -161,6 +161,7 @@ async function scheda(id){
     const bd=(g,d)=>g===''||g==null?fd(d):`${fd(d)} <span class="b ${g<0?'r':g<=s.soglia?'o':'k'}">${g<0?'SCADUTO':'tra '+g+' gg'}</span>`;
     const yn=x=>x==='Sì'?'✓':x==='No'?'✗':'';
     const lk=l=>/^https:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">apri</a>`:'';
+    const mod=m=>/^https:\/\//.test(m)?lk(m):(yn(m)||esc(m));
     const act=(t,i)=>`<button class="mini" data-ed="${t}:${i}">✏️</button><button class="mini d" data-del="${t}:${i}">🗑</button>`;
     const sec=(t,h,rows,tp)=>{const E=CAN&&tp;return `<h3>${t}${E?`<button class="mini" data-add="${tp}">+ Aggiungi</button>`:''}</h3><div class="card">`+(rows.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}${E?'<th></th>':''}</tr>${rows.map((r,i)=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}${E?`<td style="white-space:nowrap">${act(tp,i)}</td>`:''}</tr>`).join('')}</table>`:'<p>Nessun dato.</p>')+'</div>'};
     const ln=(i,t)=>t?`<div class="an"><span class="ic">${i}</span><span>${t}</span></div>`:'';
@@ -175,7 +176,7 @@ async function scheda(id){
       +sec('🏀 Tesseramenti e gruppo',['Stagione','Ruolo','Gruppo','Maglia','Matricola','Scadenza'],s.tesseramenti.map(t=>[esc(t.stagione),esc(t.ruolo),esc(t.gruppo),esc(t.maglia),esc(t.matricola),bd(t.giorni,t.scadenza)]),'tesseramento')
       +sec('🩺 Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]),'certificato')
       +sec('✅ Consensi',['Stagione','Privacy','Foto/video','Safeguarding','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.safeguarding),fd(x.data),esc(x.esito)]),'consenso')
-      +(s.iscrizioni?sec('📝 Iscrizione',['Stagione','Iscritto il','Rinnovo','Stato','Modulo','Quota','Agevolazioni'],s.iscrizioni.map(x=>[esc(x['Stagione']),fd(x['Data iscrizione']),fd(x['Data rinnovo']),esc(x['Stato iscrizione']),lk(x['Modulo iscrizione']),eur(x['Quota prevista']),esc(x['Agevolazioni'])]),'iscrizione'):'')
+      +(s.iscrizioni?sec('📝 Iscrizione',['Stagione','Iscritto il','Rinnovo','Stato','Modulo','Quota','Agevolazioni'],s.iscrizioni.map(x=>[esc(x['Stagione']),fd(x['Data iscrizione']),fd(x['Data rinnovo']),esc(x['Stato iscrizione']),mod(x['Modulo iscrizione']),eur(x['Quota prevista']),esc(x['Agevolazioni'])]),'iscrizione'):'')
       +(s.pagamenti?sec('💶 Pagamenti',['Stagione','Tipo','Importo','Pagato','Residuo','Data pag.','Modalità','Scadenza'],s.pagamenti.map(x=>{const rs=num(x['Importo'])-num(x['Importo pagato']);return [esc(x['Stagione']),esc(x['Tipo quota']),eur(x['Importo']),eur(x['Importo pagato']),rs>0?`<span class="b o">${eur(rs)}</span>`:'✓',fd(x['Data pagamento']),esc(x['Modalità']),fd(x['Scadenza'])]}),'pagamento'):'')
       +(s.materiale?sec('👕 Materiale sportivo',['Stagione','Materiale','Taglia','Consegnato','Data consegna','Restituito','Data rest.','Note'],s.materiale.map(x=>[esc(x['Stagione']),esc(x['Materiale']),esc(x['Taglia']),yn(x['Consegnato']),fd(x['Data consegna']),yn(x['Restituito']),fd(x['Data restituzione']),esc(x['Note'])]),'materiale'):'');
     $('#bk').onclick=backPersone;
@@ -190,37 +191,51 @@ async function scheda(id){
 let CAN=false,ADM=false,NEW=false,ROLE='',S=null,LISTE=null,AD=null;
 const setU=u=>{CAN=!!u.edit;ADM=!!u.admin;NEW=!!u.nuova;ROLE=u.ruolo};
 function refreshL(){post({action:'liste'}).then(r=>LISTE=r.data).catch(()=>{})}const AR={tesseramento:'tesseramenti',certificato:'certificati',consenso:'consensi',legame:'legami',iscrizione:'iscrizioni',pagamento:'pagamenti',materiale:'materiale'};
+/* Elenchi per i menu a tendina: vengono dal foglio Impostazioni (LISTE); se mancano si usano questi valori di partenza */
+const DEF={'Ruoli tesserato':['Atleta','Tecnico','Dirigente','Arbitro/Ufficiale di campo'],
+ 'Tipi di certificato/scadenza':['Visita medica agonistica','Visita medica non agonistica','BLSD'],
+ 'Parentela':['Madre','Padre','Tutore','Altro'],'Sì/No':['Sì','No'],
+ 'Stato iscrizione':['Confermata','In attesa','Ritirata'],
+ 'Agevolazioni':['Nessuna','Fratelli -10%','ISEE -20%','Quota ridotta società'],
+ 'Tipo quota':['Acconto','Seconda rata','Saldo'],'Modalità':['Bonifico','Contanti','POS','Satispay'],
+ 'Materiale':['Divisa gara','Kit allenamento','Borsone','Polo società','Tuta di rappresentanza'],
+ 'Taglia':['8 anni','10 anni','12 anni','14 anni','S','M','L','XL','Unica'],
+ 'Esito consensi':['Completo','Mancante']};
+const LN=n=>{const v=LISTE&&LISTE[n];return Array.isArray(v)&&v.length?v:(DEF[n]||[])};
+function stag(){const s=new Set((LISTE&&Array.isArray(LISTE.stagioni)?LISTE.stagioni:[]).filter(x=>typeof x==='string'));
+  if(S){if(S.stagione)s.add(S.stagione);Object.values(AR).forEach(a=>(S[a]||[]).forEach(x=>{const v=x.stagione||x['Stagione'];if(v)s.add(v)}))}
+  return [...s].filter(Boolean).sort().reverse()}
+function optsOf(sp){return sp==='@gruppi'?((LISTE&&LISTE.gruppi&&LISTE.gruppi.length)?LISTE.gruppi:ORD):sp==='@stagioni'?stag():LN(sp)}
+function selHtml(attr,k,sp,v){v=String(v??'');let a=optsOf(sp).map(String);if(v&&!a.includes(v))a=[...a,v];
+  return `<select ${attr}="${esc(k)}"><option value=""></option>${a.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`}
 const FM={
  persona:{n:'persona',f:[['Cognome','cog'],['Nome','nm'],['Data di nascita','nascita','date'],['Codice fiscale','cf'],['Email','email','email'],['Cellulare','cellulare','tel'],['Indirizzo','via'],['CAP','cap'],['Comune','comune']]},
- tesseramento:{n:'tesseramento',f:[['Stagione','stagione'],['Ruolo','ruolo','list'],['Gruppo','gruppo','list'],['N° maglia','maglia'],['Matricola/Tessera','matricola'],['Scadenza tesseramento','scadenza','date']]},
- certificato:{n:'certificato',f:[['Tipo','tipo','list'],['Data visita/rilascio','data','date'],['Scadenza','scadenza','date'],['Link file (Drive)','link','url']]},
- consenso:{n:'consenso',f:[['Stagione','stagione'],['Privacy e dati','privacy','yn'],['Liberatoria foto/video','foto','yn'],['Safeguarding','safeguarding','yn'],['Data raccolta','data','date'],['Esito','esito']]},
+ tesseramento:{n:'tesseramento',f:[['Stagione','stagione','sel:@stagioni'],['Ruolo','ruolo','sel:Ruoli tesserato'],['Gruppo','gruppo','sel:@gruppi'],['N° maglia','maglia'],['Matricola/Tessera','matricola'],['Scadenza tesseramento','scadenza','date']]},
+ certificato:{n:'certificato',f:[['Tipo','tipo','sel:Tipi di certificato/scadenza'],['Data visita/rilascio','data','date'],['Scadenza','scadenza','date'],['Link file (Drive)','link','url']]},
+ consenso:{n:'consenso',f:[['Stagione','stagione','sel:@stagioni'],['Privacy e dati','privacy','yn'],['Liberatoria foto/video','foto','yn'],['Safeguarding','safeguarding','yn'],['Data raccolta','data','date'],['Esito','esito','sel:Esito consensi']]},
  legame:{n:'legame',f:[]}};
 const fm=(n,a)=>({n,f:a.map(x=>typeof x==='string'?[x,x]:[x[0],x[0],x[1]])});
-FM.iscrizione=fm('iscrizione',['Stagione',['Data iscrizione','date'],['Data rinnovo','date'],'Stato iscrizione',['Modulo iscrizione','url'],'Quota prevista','Agevolazioni']);
-FM.pagamento=fm('pagamento',['Stagione','Tipo quota','Importo','Importo pagato',['Data pagamento','date'],'Modalità',['Scadenza','date']]);
-FM.materiale=fm('materiale',['Stagione','Materiale','Taglia',['Consegnato','yn'],['Data consegna','date'],['Restituito','yn'],['Data restituzione','date'],'Note']);
+FM.iscrizione=fm('iscrizione',[['Stagione','sel:@stagioni'],['Data iscrizione','date'],['Data rinnovo','date'],['Stato iscrizione','sel:Stato iscrizione'],['Modulo iscrizione','yn'],'Quota prevista',['Agevolazioni','sel:Agevolazioni']]);
+FM.pagamento=fm('pagamento',[['Stagione','sel:@stagioni'],['Tipo quota','sel:Tipo quota'],'Importo','Importo pagato',['Data pagamento','date'],['Modalità','sel:Modalità'],['Scadenza','date']]);
+FM.materiale=fm('materiale',[['Stagione','sel:@stagioni'],['Materiale','sel:Materiale'],['Taglia','sel:Taglia'],['Consegnato','yn'],['Data consegna','date'],['Restituito','yn'],['Data restituzione','date'],'Note']);
 const eur=n=>n===''||n==null?'':Number(String(n).replace(',','.')).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
 const num=n=>Number(String(n||0).replace(',','.'))||0;
 const dv=d=>{if(!d)return'';const x=new Date(d);return isNaN(x)?'':x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 function form(tp,it){
   it=it||{};if(tp==='legame')return formLegame(it);
-  const F=FM[tp],pid=tp==='persona'?(it.id||null):S.persona.id,LM={gruppo:'dg',ruolo:'dr',tipo:'dt'};
-  const RL=(LISTE&&LISTE['Ruoli tesserato'])||['Atleta','Tecnico','Dirigente'],GL=(LISTE&&LISTE.gruppi)||ORD,TL=(LISTE&&LISTE['Tipi di certificato/scadenza'])||[];
-  const uq=a=>[...new Set(a.filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
-  const fld=([l,k,t])=>{let v=it[k]??'';if(!it.r&&(k==='stagione'||k==='Stagione')&&!v)v=S.stagione||'';
-    const i=t==='yn'?`<select data-f="${k}">${['','Sì','No'].map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}</select>`
-      :`<input data-f="${k}" type="${t==='date'?'date':t==='list'?'text':t||'text'}" value="${esc(t==='date'?dv(v):v)}"${t==='list'?` list="${LM[k]}"`:''}>`;
+  const F=FM[tp],pid=tp==='persona'?(it.id||null):S.persona.id;
+  const fld=([l,k,t])=>{let v=it[k]??'';if(!it.r&&(k==='stagione'||k==='Stagione')&&!v)v=(S&&S.stagione)||'';
+    const sp=t==='yn'?'Sì/No':(t&&t.startsWith('sel:')?t.slice(4):null);
+    const i=sp?selHtml('data-f',k,sp,v):`<input data-f="${k}" type="${t==='date'?'date':t||'text'}" value="${esc(t==='date'?dv(v):v)}">`;
     return `<label>${l}${i}</label>`};
   const ext=tp==='persona'&&!it.r?`<h3 class="sub">Tesseramento (stagione corrente)</h3><p class="hint">Scegli il ruolo (es. Atleta) e il gruppo. Lascia vuoto se la persona non è tesserata.</p>
-    <label>Ruolo<input data-x="Ruolo" list="dr" placeholder="es. Atleta"></label>
-    <label>Gruppo<input data-x="Gruppo" list="dg" placeholder="es. Pulcini"></label>
+    <label>Ruolo${selHtml('data-x','Ruolo','Ruoli tesserato','')}</label>
+    <label>Gruppo${selHtml('data-x','Gruppo','@gruppi','')}</label>
     <label>N° maglia<input data-x="N° maglia"></label>
     <label>Matricola/Tessera<input data-x="Matricola/Tessera"></label>
     <label>Scadenza tesseramento<input data-x="Scadenza tesseramento" type="date"></label>`:'';
   const md=document.createElement('div');md.id='md';
   md.innerHTML=`<div class="box"><h2 style="margin:0">${it.r?'Modifica':'Aggiungi'} ${F.n}</h2>${F.f.map(fld).join('')}${ext}
-    <datalist id="dg">${uq(GL)}</datalist><datalist id="dr">${uq(RL)}</datalist><datalist id="dt">${uq(TL)}</datalist>
     <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
   $('#ms').onclick=async()=>{const dati={};F.f.forEach(([l,k])=>dati[l]=md.querySelector(`[data-f="${k}"]`).value);
@@ -239,8 +254,7 @@ async function formLegame(it){
     <label>${esc(S.persona.nome)} è…${sel('lc',[['minore','figlio/a (minore) di…'],['genitore','genitore o tutore di…']],it.come||'minore')}</label>
     <label>Altra persona (scrivi il cognome e scegli dall’elenco)<input id="la" list="dla" value="${esc(cur)}" autocomplete="off"></label>
     <datalist id="dla">${P.filter(p=>p.id!==pid).map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist>
-    <label>Parentela del genitore/tutore<input id="lp" list="dlp" value="${esc(it.parentela||'')}" placeholder="Madre, Padre, Tutore…"></label>
-    <datalist id="dlp">${((LISTE&&LISTE['Parentela'])||['Madre','Padre','Tutore','Altro']).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+    <label>Parentela del genitore/tutore${selHtml('id','lp','Parentela',it.parentela||'').replace('<select id="lp">','<select id="lp">')}</label>
     <label>Referente per gli avvisi${sel('lr',[['Sì','Sì'],['No','No']],it.referente||'No')}</label>
     <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
