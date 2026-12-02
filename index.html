@@ -220,7 +220,7 @@ const FM={
  legame:{n:'legame',f:[]}};
 const fm=(n,a)=>({n,f:a.map(x=>typeof x==='string'?[x,x]:[x[0],x[0],x[1]])});
 FM.iscrizione=fm('iscrizione',[['Stagione','sel:@stagioni'],['Data iscrizione','date'],['Data rinnovo','date'],['Stato iscrizione','sel:Stato iscrizione'],['Modulo iscrizione','yn'],'Quota prevista',['Agevolazioni','sel:Agevolazioni']]);
-FM.pagamento=fm('pagamento',[['Stagione','sel:@stagioni'],['Tipo quota','sel:Tipo quota'],'Importo','Importo pagato',['Data pagamento','date'],['Modalità','sel:Modalità'],['Scadenza','date']]);
+FM.pagamento=fm('pagamento',[['Stagione','sel:@stagioni'],['Causale','sel:Causale'],['Tipo quota','sel:Tipo quota'],'Importo','Importo pagato',['Data pagamento','date'],['Modalità','sel:Modalità'],['Scadenza','date']]);
 FM.materiale=fm('materiale',[['Stagione','sel:@stagioni'],['Materiale','sel:Materiale'],['Taglia','sel:Taglia'],['Consegnato','yn'],['Data consegna','date'],['Restituito','yn'],['Data restituzione','date'],'Note']);
 const eur=n=>n===''||n==null?'':Number(String(n).replace(',','.')).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
 const num=n=>Number(String(n||0).replace(',','.'))||0;
