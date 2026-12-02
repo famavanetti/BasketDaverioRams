@@ -146,13 +146,13 @@ function paintScad(){
   const q=norm(SF.q).split(/\s+/).filter(Boolean);
   const L=SCD.filter(i=>(!SF.t||i.tipo===SF.t)&&(SF.p==='t'||(SF.p==='s'?i.st==='s':i.st!=='k'))&&q.every(w=>norm(i.chi+' '+i.cosa+' '+i.tipo+' '+(i.gruppo||'')).includes(w)));
   // defibrillatori in scadenza/scaduti per primi, poi certificati, tesseramenti e defibrillatori non ancora in scadenza; dentro: gruppo (raggruppati), poi data
-  const rk=i=>i.tipo==='Defibrillatore'?(i.st==='k'?3:0):(i.tipo==='Certificato'?1:2);
+    const rk=i=>i.tipo==='Defibrillatore'?(i.st==='k'?6:0):({Certificato:1,Tesseramento:2,Iscrizione:3,Pagamento:4}[i.tipo]??5);
   L.sort((a,b)=>rk(a)-rk(b)||byG(a.gruppo||'',b.gruppo||'')||a.giorni-b.giorni||String(a.chi).localeCompare(String(b.chi),'it'));
   const cn={};L.forEach(i=>{const k=i.tipo+'|'+(i.gruppo||'');cn[k]=(cn[k]||0)+1});
   let pk='';
   $('#cnt').textContent=L.length+(L.length===1?' scadenza':' scadenze');
   $('#sl').innerHTML=L.length?`<div class="card"><table><tr><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Gruppo</th><th>Scadenza</th><th>Stato</th></tr>`
-    +L.map(i=>{const k=i.tipo+'|'+(i.gruppo||''),gh=k!==pk&&i.tipo!=='Defibrillatore'?`<tr class="gh"><td colspan="6">${esc(i.tipo)} · ${esc(i.gruppo||'Senza gruppo')}<span class="n">${cn[k]}</span></td></tr>`:'';pk=k;return gh+`<tr${canOpen()&&i.id?` class="cl" data-id="${esc(i.id)}"`:''}><td class="tp ${i.tipo==='Defibrillatore'?'tp-d':i.tipo==='Certificato'?'tp-c':'tp-t'}">${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${esc(i.gruppo)}</td><td>${fd(i.data)}</td><td><span class="b ${i.st==='s'?'r':i.st==='o'?'o':'k'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`}).join('')
+    +L.map(i=>{const k=i.tipo+'|'+(i.gruppo||''),gh=k!==pk&&i.tipo!=='Defibrillatore'?`<tr class="gh"><td colspan="6">${esc(i.tipo)} · ${esc(i.gruppo||'Senza gruppo')}<span class="n">${cn[k]}</span></td></tr>`:'';pk=k;return gh+`<tr${canOpen()&&i.id?` class="cl" data-id="${esc(i.id)}"`:''}><td class="tp ${{Defibrillatore:'tp-d',Certificato:'tp-c',Iscrizione:'tp-i',Pagamento:'tp-p'}[i.tipo]||'tp-t'}">${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${esc(i.gruppo)}</td><td>${fd(i.data)}</td><td><span class="b ${i.st==='s'?'r':i.st==='o'?'o':'k'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`}).join('')
     +'</table></div>':'<p style="text-align:center">Nessuna scadenza.</p>';
   document.querySelectorAll('#sl tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
 }
