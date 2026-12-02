@@ -47,7 +47,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 <main><div id="login"></div><div id="msg"></div><div id="out"></div></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
-let token=sessionStorage.getItem('s'); const $=s=>document.querySelector(s);
+let token=sessionStorage.getItem('s'); let viewSeq=0, listSeq=0; const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fd=d=>d?new Date(d).toLocaleDateString('it-IT'):'';
 let code='';
@@ -60,17 +60,30 @@ const paint=()=>$('#dots').textContent=code?'●'.repeat(code.length):'—';
 function press(k){if(k==='⌫')code=code.slice(0,-1);else if(k==='OK')return enter();else if(code.length<10)code+=k;paint()}
 document.addEventListener('keydown',e=>{if($('#login').hidden)return;if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('⌫');else if(e.key==='Enter')press('OK')});
 async function post(b){
-  const r=await(await fetch(API,{method:'POST',body:JSON.stringify({session:token,...b})})).json();
-  if(r.error){if(r.error==='SESSIONE_SCADUTA'){logout(true);throw new Error('Sessione scaduta: inserisci di nuovo il codice.')}throw new Error(r.error)}
-  return r;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
+  try{
+    const response=await fetch(API,{method:'POST',body:JSON.stringify({session:token,...b}),signal:controller.signal});
+    let r;
+    try{r=await response.json()}catch(e){throw new Error('Risposta del server non valida. Riprova.')}
+    if(!response.ok)throw new Error('Errore HTTP '+response.status+'. Riprova.');
+    if(r.error){
+      if(r.error==='SESSIONE_SCADUTA'){logout(true);throw new Error('Sessione scaduta: inserisci di nuovo il codice.')}
+      throw new Error(r.error)
+    }
+    return r;
+  }catch(e){
+    if(e.name==='AbortError')throw new Error('Il server sta impiegando troppo tempo (45 secondi). Riprova; se continua, avvisa l’amministratore.');
+    if(e instanceof TypeError)throw new Error('Connessione non riuscita. Controlla la rete e riprova.');
+    throw e;
+  }finally{clearTimeout(timer)}
 }
 async function enter(){
   $('#msg').textContent='Verifica…';
   try{const r=await post({action:'login',codice:code});code='';token=r.session;sessionStorage.setItem('s',token);start()}
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
-function start(){$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('scadenze')}
-function logout(silent){if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;PEOPLE=null;LISTE=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
+function start(){viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('scadenze')}
+function logout(silent){viewSeq++;listSeq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;PEOPLE=null;LISTE=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
 window.onload=()=>token?start():keypad();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
@@ -114,13 +127,15 @@ function paintList(){
     +'</table></div></details>').join(''):'<p style="text-align:center">Nessun risultato.</p>';
   document.querySelectorAll('tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
 }
-const backPersone=()=>PEOPLE?renderPersone():load('persone');
+const backPersone=()=>{viewSeq++;if(PEOPLE)renderPersone();else load('persone')};
 
 async function load(a){
-  if(a==='admin')return adminPage();
+  const seq=++viewSeq;
+  if(a==='admin')return adminPage(undefined,seq);
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
   try{
     const r=await post({action:a});
+    if(seq!==viewSeq)return; // ignora risposte di schermate ormai superate
     $('#who').textContent=r.user.nome+' · '+r.user.ruolo+(r.user.gruppo?' · '+r.user.gruppo:'');$('#msg').textContent='';
     setU(r.user);const d=r.data;$('#nav [data-a=registro]').hidden=!ADM;$('#nav [data-a=admin]').hidden=!ADM;$('#exit').hidden=false;
     if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',ricevuta:'Ricevuta 730',admin:'Gestione admin'};
@@ -128,7 +143,7 @@ async function load(a){
     if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
     if(a==='persone'){PEOPLE=d;renderPersone();return}
     SCD=d;renderScad();
-  }catch(e){err(e)}
+  }catch(e){if(seq===viewSeq)err(e)}
 }
 /* ---------- Scadenze: filtri, ordine per tipo e data ---------- */
 let SCD=[];const SF={t:'',p:'a',q:''};
@@ -157,9 +172,11 @@ function paintScad(){
   document.querySelectorAll('#sl tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
 }
 async function scheda(id){
+  const seq=++viewSeq;
   $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
   try{
     const r=await post({action:'scheda',id});
+    if(seq!==viewSeq)return;
     $('#msg').textContent='';setU(r.user);const s=r.data,p=s.persona;S=s;
     const bd=(g,d)=>g===''||g==null?fd(d):`${fd(d)} <span class="b ${g<0?'r':g<=s.soglia?'o':'k'}">${g<0?'SCADUTO':'tra '+g+' gg'}</span>`;
     const yn=x=>x==='Sì'?'✓':x==='No'?'✗':'';
@@ -188,13 +205,13 @@ async function scheda(id){
       document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.ed.split(':');form(t,s[AR[t]][i])});
       document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.del.split(':');del(t,s[AR[t]][i])});
       if($('#pe'))$('#pe').onclick=()=>form('persona',p);if($('#pd'))$('#pd').onclick=()=>del('persona',p)}
-  }catch(e){err(e)}
+  }catch(e){if(seq===viewSeq)err(e)}
 }
 /* ---------- Aggiungi / modifica / elimina ---------- */
 let CAN=false,ADM=false,NEW=false,ROLE='',S=null,LISTE=null,AD=null;
 const setU=u=>{CAN=!!u.edit;ADM=!!u.admin;NEW=!!u.nuova;ROLE=u.ruolo};
   const canOpen=()=>ROLE==='Admin'||ROLE==='Segreteria';
-function refreshL(){post({action:'liste'}).then(r=>LISTE=r.data).catch(()=>{})}const AR={tesseramento:'tesseramenti',certificato:'certificati',consenso:'consensi',legame:'legami',iscrizione:'iscrizioni',pagamento:'pagamenti',materiale:'materiale'};
+async function refreshL(){const n=++listSeq;try{const r=await post({action:'liste'});if(n===listSeq)LISTE=r.data}catch(e){/* le liste predefinite restano disponibili */}}const AR={tesseramento:'tesseramenti',certificato:'certificati',consenso:'consensi',legame:'legami',iscrizione:'iscrizioni',pagamento:'pagamenti',materiale:'materiale'};
 /* Elenchi per i menu a tendina: vengono dal foglio Impostazioni (LISTE); se mancano si usano questi valori di partenza */
 const DEF={'Ruoli tesserato':['Atleta','Tecnico','Dirigente','Arbitro/Ufficiale di campo'],
  'Tipi di certificato/scadenza':['Visita medica agonistica','Visita medica non agonistica','BLSD'],
@@ -312,19 +329,24 @@ function ricevutaView(d){
 async function del(tp,it){
   const pid=tp==='persona'?it.id:S.persona.id;
   if(!confirm(tp==='persona'?'Eliminare DEFINITIVAMENTE '+it.nome+' con tutti i suoi tesseramenti, certificati, consensi e legami?':'Eliminare questa riga ('+FM[tp].n+')?'))return;
-  try{await post({action:'elimina',tipo:tp,id:pid,r:it.r});PEOPLE=null;tp==='persona'?load('persone'):scheda(pid)}catch(e){err(e)}
+  $('#msg').textContent='Eliminazione in corso…';
+  try{await post({action:'elimina',tipo:tp,id:pid,r:it.r});PEOPLE=null;tp==='persona'?load('persone'):scheda(pid)}
+  catch(e){err(e)}
 }
 
 /* ---------- Pagina Admin ---------- */
 const AT=['Gruppi','Stagioni','Utenti','Impostazioni','Defibrillatori'],SING={Gruppi:'gruppo',Stagioni:'stagione',Utenti:'utente',Defibrillatori:'defibrillatore'};let ADT='Gruppi';
-async function adminPage(t){
+async function adminPage(t,seq){
+  if(seq==null)seq=++viewSeq;
   ADT=t||ADT;$('#msg').textContent='';
   $('#out').innerHTML=`<div class="tools">${AT.map(x=>`<button class="rst${x===ADT?' on':''}" data-t="${x}">${x}</button>`).join('')}</div><div id="ad"><p style="text-align:center">Caricamento…</p></div>`;
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>adminPage(b.dataset.t));
-  try{ADT==='Impostazioni'?await adminImp():await adminTab()}catch(e){$('#ad').innerHTML='';err(e)}
+  try{ADT==='Impostazioni'?await adminImp(seq):await adminTab(seq)}catch(e){if(seq===viewSeq){$('#ad').innerHTML='';err(e)}}
 }
-async function adminTab(){
-  const d=(await post({action:'admin',op:'lista',foglio:ADT})).data,isU=ADT==='Utenti';AD=d;
+async function adminTab(seq){
+  const d=(await post({action:'admin',op:'lista',foglio:ADT})).data;
+  if(seq!==viewSeq)return;
+  const isU=ADT==='Utenti';AD=d;
   const cell=(x,row)=>x.date?fd(row.v[x.n]):esc(row.v[x.n]);
   $('#ad').innerHTML=`<p style="margin:4px 0 8px"><button class="rst" id="an" style="background:var(--yel);font-weight:700">+ Nuovo ${SING[ADT]}</button></p>`
     +(d.rows.length?`<div class="card"><table><tr>${d.cols.map(x=>`<th>${esc(x.n)}</th>`).join('')}${isU?'<th>Codice</th>':''}<th></th></tr>`
@@ -363,8 +385,9 @@ async function adminCode(row){
   const nome=row.v[AD.key],c=prompt('Nuovo codice per '+nome+' (da 6 a 10 cifre).\nIl codice precedente smette di funzionare.');if(!c)return;
   try{await post({action:'admin',op:'codice',foglio:'Utenti',r:row.r,chk:nome,codice:c});alert('Codice impostato per '+nome+'.');adminPage()}catch(e){alert(e.message)}
 }
-async function adminImp(){
+async function adminImp(seq){
   const d=(await post({action:'admin',op:'imp'})).data;
+  if(seq!==viewSeq)return;
   $('#ad').innerHTML=`<div class="card" style="padding:12px 14px;max-width:560px">
     <label class="fl">Stagione corrente<select id="is">${d.stagioni.map(x=>`<option${x===d.stagione?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
     <label class="fl">Soglia «in scadenza» (giorni)<input id="ig" type="number" min="1" max="365" value="${esc(d.soglia)}"></label>
