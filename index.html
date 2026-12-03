@@ -611,7 +611,7 @@ function calLabel(){
 }
 async function calData(){
   const[r0,r1]=calRange(),k=token+'|'+r0+'|'+r1; // la cache dipende dalla sessione: un altro utente non vede i dati del precedente
-  if(!CAL.cache[k]){const r=await post({action:'calendario',da:r0,a:r1});setU(r.user);CAL.cache[k]=r.data.eventi}
+  if(!CAL.cache[k]){const r=await post({action:'calendario',da:r0,a:r1});setU(r.user);if(!r.data||!Array.isArray(r.data.eventi))throw new Error('Il server non riconosce ancora il calendario: controlla le righe «calendario» ed «evento» in doPost e distribuisci una nuova versione dell’app web.');CAL.cache[k]=r.data.eventi}
   CAL.ev=CAL.cache[k];
 }
 async function calGo(seq){CAL.sc=true;seq=seq||++viewSeq;$('#msg').innerHTML=typeof LD==='function'?LD():'Caricamento…';try{await calData();if(seq!==viewSeq)return;$('#msg').textContent='';calDraw()}catch(e){if(seq===viewSeq)err(e)}}
