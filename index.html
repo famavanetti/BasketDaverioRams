@@ -42,6 +42,23 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 #md .box.w{max-width:860px}
 #md .sub{margin:16px 0 0;padding-top:10px;border-top:1px solid #e6e8f0;font-size:15px}#md .hint{margin:2px 0 0;font-size:13px;color:#5b6280}
 /* presenze */
+/* smartphone: scadenze come schede compatte (niente scorrimento laterale) e presenze su due righe */
+.pr-sel select,.pr-sel input{flex:1 1 0;min-width:0}
+.pr-tp .rst{flex:1 1 0;padding:12px 10px}
+@media(max-width:700px){
+ #sl .card{padding:2px 10px;overflow-x:visible}
+ #sl table,#sl tbody{display:block;width:100%}
+ #sl tr.hd{display:none}
+ #sl tr.gh,#sl tr.gh td{display:block}
+ #sl tr:not(.gh):not(.hd){display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:2px;padding:9px 4px 9px 10px;border-bottom:1px solid #e6e8f0;border-left:5px solid #e8710a}
+ #sl tr:not(.gh):not(.hd) td{border:0;padding:0}
+ #sl td:nth-child(1),#sl td:nth-child(4){display:none}
+ #sl td:nth-child(2){grid-area:1/1;font-weight:700}
+ #sl td:nth-child(6){grid-area:1/2;justify-self:end}
+ #sl td:nth-child(3){grid-area:2/1;color:#5b6280;font-size:14px}
+ #sl td:nth-child(5){grid-area:2/2;justify-self:end;color:#5b6280;font-size:14px}
+ #sl tr.r-d:not(.gh):not(.hd){border-left-color:#d93636}#sl tr.r-c:not(.gh):not(.hd){border-left-color:#2f9e5b}#sl tr.r-t:not(.gh):not(.hd){border-left-color:#e8710a}#sl tr.r-i:not(.gh):not(.hd){border-left-color:#7a4fc9}#sl tr.r-p:not(.gh):not(.hd){border-left-color:#0f7fa8}
+}
 .hint{font-size:13px;color:#5b6280}
 .ok{background:#d9f2e0;color:#1a7a2e;font-weight:700;padding:14px;border-radius:10px;margin:10px 0;font-size:17px;text-align:center}
 .ko{background:#fde2e2;color:#b00;padding:10px 12px;border-radius:10px;margin:10px 0}
@@ -187,8 +204,8 @@ function paintScad(){
   const cn={};L.forEach(i=>{const k=i.tipo+'|'+(i.gruppo||'');cn[k]=(cn[k]||0)+1});
   let pk='';
   $('#cnt').textContent=L.length+(L.length===1?' scadenza':' scadenze');
-  $('#sl').innerHTML=L.length?`<div class="card"><table><tr><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Gruppo</th><th>Scadenza</th><th>Stato</th></tr>`
-    +L.map(i=>{const k=i.tipo+'|'+(i.gruppo||''),gh=k!==pk&&i.tipo!=='Defibrillatore'?`<tr class="gh"><td colspan="6">${esc(i.tipo)} · ${esc(i.gruppo||'Senza gruppo')}<span class="n">${cn[k]}</span></td></tr>`:'';pk=k;return gh+`<tr${canOpen()&&i.id?` class="cl" data-id="${esc(i.id)}"`:''}><td class="tp ${{Defibrillatore:'tp-d',Certificato:'tp-c',Iscrizione:'tp-i',Pagamento:'tp-p'}[i.tipo]||'tp-t'}">${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${esc(i.gruppo)}</td><td>${fd(i.data)}</td><td><span class="b ${i.st==='s'?'r':i.st==='o'?'o':'k'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`}).join('')
+  $('#sl').innerHTML=L.length?`<div class="card"><table><tr class="hd"><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Gruppo</th><th>Scadenza</th><th>Stato</th></tr>`
+    +L.map(i=>{const k=i.tipo+'|'+(i.gruppo||''),gh=k!==pk&&i.tipo!=='Defibrillatore'?`<tr class="gh"><td colspan="6">${esc(i.tipo)} · ${esc(i.gruppo||'Senza gruppo')}<span class="n">${cn[k]}</span></td></tr>`:'';pk=k;return gh+`<tr class="${canOpen()&&i.id?'cl ':''}${{Defibrillatore:'r-d',Certificato:'r-c',Iscrizione:'r-i',Pagamento:'r-p'}[i.tipo]||'r-t'}"${canOpen()&&i.id?` data-id="${esc(i.id)}"`:''}><td class="tp ${{Defibrillatore:'tp-d',Certificato:'tp-c',Iscrizione:'tp-i',Pagamento:'tp-p'}[i.tipo]||'tp-t'}">${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${esc(i.gruppo)}</td><td>${fd(i.data)}</td><td><span class="b ${i.st==='s'?'r':i.st==='o'?'o':'k'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`}).join('')
     +'</table></div>':'<p style="text-align:center">Nessuna scadenza.</p>';
   document.querySelectorAll('#sl tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
 }
@@ -246,13 +263,13 @@ async function presenzePage(seq){
 }
 function renderPres(){
   if(!PI.gruppi.length){$('#out').innerHTML='<p style="text-align:center">Nessun gruppo disponibile.</p>';return}
-  $('#out').innerHTML=`<div class="tools"><button class="rst${PA.tab==='a'?' on':''}" data-pt="a">Appello</button><button class="rst${PA.tab==='s'?' on':''}" data-pt="s">Statistiche gruppo</button>
-    <select id="pg">${PI.gruppi.map(g=>`<option${g===PA.g?' selected':''}>${esc(g)}</option>`).join('')}</select></div><div id="pb"></div>`;
+  $('#out').innerHTML=`<div class="tools"><button class="rst${PA.tab==='a'?' on':''}" data-pt="a">Appello</button><button class="rst${PA.tab==='s'?' on':''}" data-pt="s">Statistiche gruppo</button></div>
+    <div class="tools pr-sel"><select id="pg">${PI.gruppi.map(g=>`<option${g===PA.g?' selected':''}>${esc(g)}</option>`).join('')}</select>${PA.tab==='a'?`<input id="pdt" type="date" value="${esc(PA.d)}" max="${esc(PI.oggi)}">`:''}</div>
+    ${PA.tab==='a'?`<div class="tools pr-tp"><button class="rst${PA.t==='Allenamento'?' on':''}" data-tp="Allenamento">Allenamento</button><button class="rst${PA.t==='Partita'?' on':''}" data-tp="Partita">Partita</button></div>`:''}<div id="pb"></div>`;
   document.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{PA.tab=b.dataset.pt;renderPres()});
   $('#pg').onchange=e=>{PA.g=e.target.value;PA.tab==='a'?appelloRosa():statGruppo()};
   if(PA.tab==='a'){
-    $('#pb').innerHTML=`<div class="tools"><input id="pdt" type="date" value="${esc(PA.d)}" max="${esc(PI.oggi)}">
-      <button class="rst${PA.t==='Allenamento'?' on':''}" data-tp="Allenamento">Allenamento</button><button class="rst${PA.t==='Partita'?' on':''}" data-tp="Partita">Partita</button></div><div id="pr"></div>`;
+    $('#pb').innerHTML='<div id="pr"></div>';
     $('#pdt').onchange=e=>{PA.d=e.target.value||PI.oggi;appelloRosa()};
     document.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{PA.t=b.dataset.tp;document.querySelectorAll('[data-tp]').forEach(x=>x.classList.toggle('on',x===b));appelloRosa()});
     appelloRosa();
