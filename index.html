@@ -6,7 +6,7 @@
 body{margin:0;font:15px/1.4 Arial,sans-serif;background:#f4f5f9;color:#1a1f36}
 header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
 header img{height:44px}header h1{font-size:18px;margin:0;flex:1}header small{color:var(--yel)}
-nav{display:flex;gap:8px;padding:12px 16px;max-width:1700px;margin:auto}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;max-width:1700px;margin:auto}
 nav button{border:0;border-radius:20px;padding:8px 16px;background:#fff;font:inherit;cursor:pointer}nav .on{background:var(--yel);font-weight:700}
 main{padding:0 16px 24px;max-width:1700px;margin:auto}.card{background:#fff;border-radius:10px;padding:4px 12px;overflow-x:auto}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #e6e8f0}
@@ -15,7 +15,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 .pad button{height:64px;border:0;border-radius:14px;background:#fff;font-size:24px;box-shadow:0 1px 3px #0003;cursor:pointer}.pad button:active{background:var(--yel)}
 .pad button:last-child{background:var(--yel);font-weight:700;font-size:18px}
 .b{padding:2px 9px;border-radius:10px;font-size:12px;font-weight:700}.r{background:#f8cbad}.o{background:#ffe699}
-#login,#msg{padding:24px 16px;text-align:center}
+#login,#msg{padding:24px 16px;text-align:center}#msg:empty{display:none}
 /* ricerca e filtri */
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
 .tools input[type=search],.tools input[type=date],.tools select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:inherit}
@@ -41,7 +41,24 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 .fl{display:block;font-size:13px;color:#5b6280;margin-top:10px}.fl input,.fl select,.fl textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:#1a1f36}
 #md .box.w{max-width:860px}
 #md .sub{margin:16px 0 0;padding-top:10px;border-top:1px solid #e6e8f0;font-size:15px}#md .hint{margin:2px 0 0;font-size:13px;color:#5b6280}
+.ld{display:flex;flex-direction:column;align-items:center;gap:8px;padding:40px 0;color:#5b6280;font-size:15px}
+.ld img{height:110px;max-width:60vw;object-fit:contain;animation:ldp 1.3s ease-in-out infinite}
+@keyframes ldp{0%,100%{opacity:.3;transform:scale(.93)}50%{opacity:1;transform:scale(1)}}
 /* presenze */
+@media(max-width:700px){
+ #out table.rt,#out table.rt tbody{display:block;width:100%}
+ #out table.rt tr.hd{display:none}
+ #out table.rt tr:not(.hd){display:block;padding:8px 2px;border-bottom:1px solid #e6e8f0}
+ #out table.rt tr:not(.hd):last-child{border-bottom:0}
+ #out table.rt td{display:block;overflow:hidden;border:0;padding:3px 4px;text-align:right;word-break:break-word}
+ #out table.rt td[data-l]::before{content:attr(data-l);float:left;margin-right:14px;color:#5b6280;font-size:13px;text-align:left}
+ #out table.rt td:empty{display:none}
+ #out table.rt td.ac{display:flex;justify-content:flex-end;padding-top:6px}
+ #out .mini{padding:9px 13px;font-size:15px}
+ #out h3 .mini{margin-top:2px}
+ #out h2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;line-height:1.3}
+ #out h2 .mini{margin:0}
+}
 /* smartphone: scadenze come schede compatte (niente scorrimento laterale) e presenze su due righe */
 .pr-sel select,.pr-sel input{flex:1 1 0;min-width:0}
 .pr-tp .rst{flex:1 1 0;padding:12px 10px}
@@ -86,6 +103,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
 let token=sessionStorage.getItem('s'); let viewSeq=0, listSeq=0; const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LD=t=>`<div class="ld"><img src="logo.png" alt=""><span>${t||'Caricamento…'}</span></div>`;
 const fd=d=>d?new Date(d).toLocaleDateString('it-IT'):'';
 let code='';
 function keypad(){
@@ -115,7 +133,7 @@ async function post(b){
   }finally{clearTimeout(timer)}
 }
 async function enter(){
-  $('#msg').textContent='Verifica…';
+  $('#msg').innerHTML=LD('Verifica…');
   try{const r=await post({action:'login',codice:code});code='';token=r.session;sessionStorage.setItem('s',token);start()}
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
@@ -170,7 +188,7 @@ async function load(a){
   const seq=++viewSeq;
   if(a==='admin')return adminPage(undefined,seq);
   if(a==='presenze')return presenzePage(seq);
-  $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
+  $('#msg').innerHTML=LD();$('#out').innerHTML='';
   try{
     const r=await post({action:a});
     if(seq!==viewSeq)return; // ignora risposte di schermate ormai superate
@@ -211,7 +229,7 @@ function paintScad(){
 }
 async function scheda(id){
   const seq=++viewSeq;
-  $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
+  $('#msg').innerHTML=LD();$('#out').innerHTML='';
   try{
     const r=await post({action:'scheda',id});
     if(seq!==viewSeq)return;
@@ -221,7 +239,7 @@ async function scheda(id){
     const lk=l=>/^https:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">apri</a>`:'';
     const mod=m=>/^https:\/\//.test(m)?lk(m):(yn(m)||esc(m));
     const act=(t,i)=>`<button class="mini" data-ed="${t}:${i}">✏️</button><button class="mini d" data-del="${t}:${i}">🗑</button>`;
-    const sec=(t,h,rows,tp,x)=>{const E=CAN&&tp;return `<h3>${t}${E?`<button class="mini" data-add="${tp}">+ Aggiungi</button>`:''}${x||''}</h3><div class="card">`+(rows.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}${E?'<th></th>':''}</tr>${rows.map((r,i)=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}${E?`<td style="white-space:nowrap">${act(tp,i)}</td>`:''}</tr>`).join('')}</table>`:'<p>Nessun dato.</p>')+'</div>'};
+    const sec=(t,h,rows,tp,x)=>{const E=CAN&&tp;return `<h3>${t}${E?`<button class="mini" data-add="${tp}">+ Aggiungi</button>`:''}${x||''}</h3><div class="card">`+(rows.length?`<table class="rt"><tr class="hd">${h.map(x=>`<th>${x}</th>`).join('')}${E?'<th></th>':''}</tr>${rows.map((r,i)=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}${E?`<td class="ac" style="white-space:nowrap">${act(tp,i)}</td>`:''}</tr>`).join('')}</table>`:'<p>Nessun dato.</p>')+'</div>'};
     const ln=(i,t)=>t?`<div class="an"><span class="ic">${i}</span><span>${t}</span></div>`:'';
     const nascita=(p.eta!==''&&p.eta!=null?esc(p.eta)+' anni · ':'')+(p.nascita?'nato/a il '+fd(p.nascita):'');
     const tel=p.cellulare?`<a href="tel:${esc(String(p.cellulare).replace(/[^\d+]/g,''))}">${esc(p.cellulare)}</a>`:'';
@@ -237,6 +255,7 @@ async function scheda(id){
       +(s.iscrizioni?sec('📝 Iscrizione',['Stagione','Iscritto il','Rinnovo','Stato','Modulo','Quota','Agevolazioni'],s.iscrizioni.map(x=>[esc(x['Stagione']),fd(x['Data iscrizione']),fd(x['Data rinnovo']),esc(x['Stato iscrizione']),mod(x['Modulo iscrizione']),eur(x['Quota prevista']),esc(x['Agevolazioni'])]),'iscrizione'):'')
            +(s.pagamenti?sec('💶 Pagamenti',['Stagione','Causale','Tipo','Importo','Pagato','Residuo','Data pag.','Modalità','Scadenza'],s.pagamenti.map(x=>{const rs=num(x['Importo'])-num(x['Importo pagato']);return [esc(x['Stagione']),esc(x['Causale']),esc(x['Tipo quota']),eur(x['Importo']),eur(x['Importo pagato']),rs>0.005?`<span class="b o">${eur(rs)}</span>`:'<span class="b k">✓ Saldato</span>',fd(x['Data pagamento']),esc(x['Modalità']),fd(x['Scadenza'])]}),'pagamento',CAN?'<button class="mini" id="rc">🧾 Ricevuta 730</button>':''):'')
       +(s.materiale?sec('👕 Materiale sportivo',['Stagione','Materiale','Taglia','Consegnato','Data consegna','Restituito','Data rest.','Note'],s.materiale.map(x=>[esc(x['Stagione']),esc(x['Materiale']),esc(x['Taglia']),yn(x['Consegnato']),fd(x['Data consegna']),yn(x['Restituito']),fd(x['Data restituzione']),esc(x['Note'])]),'materiale'):'');
+    document.querySelectorAll('#out table.rt').forEach(t=>{const L=[...t.querySelectorAll('tr.hd th')].map(x=>x.textContent);t.querySelectorAll('tr:not(.hd)').forEach(r=>[...r.children].forEach((td,i)=>{if(!td.classList.contains('ac'))td.dataset.l=L[i]||''}))});
     $('#bk').onclick=backPersone;if($('#rc'))$('#rc').onclick=ricevutaForm;
     if((s.tesseramenti||[]).some(t=>t.ruolo==='Atleta'))presScheda(p.id,seq);
     document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();scheda(a.dataset.go)});
@@ -251,7 +270,7 @@ const PA={g:'',d:'',t:'Allenamento',tab:'a'};let PI=null,PD=null,pseq=0;
 const pc=s=>s&&s.n?Math.round(s.p*100/s.n):null;
 const pcs=s=>{const v=pc(s);return v==null?'—':v+'%'};
 async function presenzePage(seq){
-  $('#msg').textContent='Caricamento…';$('#out').innerHTML='';
+  $('#msg').innerHTML=LD();$('#out').innerHTML='';
   try{
     const r=await post({action:'appello',op:'info'});
     if(seq!==viewSeq)return;
@@ -276,7 +295,7 @@ function renderPres(){
   }else statGruppo();
 }
 async function appelloRosa(){
-  const n=++pseq;$('#pr').innerHTML='<p style="text-align:center">Caricamento…</p>';
+  const n=++pseq;$('#pr').innerHTML=LD();
   try{
     const r=(await post({action:'appello',op:'rosa',data:PA.d,tipo:PA.t,gruppo:PA.g})).data;
     if(n!==pseq||!$('#pr'))return;
@@ -311,7 +330,7 @@ function drawRosa(){
   };
 }
 async function statGruppo(){
-  const n=++pseq;$('#pb').innerHTML='<p style="text-align:center">Caricamento…</p>';
+  const n=++pseq;$('#pb').innerHTML=LD();
   try{
     const d=(await post({action:'presenze',gruppo:PA.g})).data;
     if(n!==pseq||!$('#pb'))return;
@@ -467,7 +486,7 @@ function ricevutaView(d){
 async function del(tp,it){
   const pid=tp==='persona'?it.id:S.persona.id;
   if(!confirm(tp==='persona'?'Eliminare DEFINITIVAMENTE '+it.nome+' con tutti i suoi tesseramenti, certificati, consensi e legami?':'Eliminare questa riga ('+FM[tp].n+')?'))return;
-  $('#msg').textContent='Eliminazione in corso…';
+  $('#msg').innerHTML=LD('Eliminazione in corso…');
   try{await post({action:'elimina',tipo:tp,id:pid,r:it.r});PEOPLE=null;tp==='persona'?load('persone'):scheda(pid)}
   catch(e){err(e)}
 }
@@ -477,7 +496,7 @@ const AT=['Gruppi','Stagioni','Utenti','Impostazioni','Defibrillatori'],SING={Gr
 async function adminPage(t,seq){
   if(seq==null)seq=++viewSeq;
   ADT=t||ADT;$('#msg').textContent='';
-  $('#out').innerHTML=`<div class="tools">${AT.map(x=>`<button class="rst${x===ADT?' on':''}" data-t="${x}">${x}</button>`).join('')}</div><div id="ad"><p style="text-align:center">Caricamento…</p></div>`;
+  $('#out').innerHTML=`<div class="tools">${AT.map(x=>`<button class="rst${x===ADT?' on':''}" data-t="${x}">${x}</button>`).join('')}</div><div id="ad">${LD()}</div>`;
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>adminPage(b.dataset.t));
   try{ADT==='Impostazioni'?await adminImp(seq):await adminTab(seq)}catch(e){if(seq===viewSeq){$('#ad').innerHTML='';err(e)}}
 }
