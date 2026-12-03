@@ -143,7 +143,22 @@ function keypad(){
 const paint=()=>$('#dots').textContent=code?'●'.repeat(code.length):'—';
 function press(k){if(k==='⌫')code=code.slice(0,-1);else if(k==='OK')return enter();else if(code.length<10)code+=k;paint()}
 document.addEventListener('keydown',e=>{if($('#login').hidden)return;if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('⌫');else if(e.key==='Enter')press('OK')});
+/* ---------- Cache di persone e scadenze: si mostra subito l'ultima risposta e si aggiorna in background ---------- */
+const CK={},CMAX=15*60e3,CN=['persone','scadenze'];let cVer=0;
+function cGet(a){
+  if(CN.indexOf(a)<0)return null;
+  let e=CK[a];
+  if(!e){try{e=JSON.parse(sessionStorage.getItem('c_'+a)||'null')}catch(x){e=null}}
+  return e&&e.r&&Date.now()-e.t<CMAX?e:null;
+}
+function cPut(a,r,v){
+  if(v!==cVer||CN.indexOf(a)<0)return;
+  const e={t:Date.now(),r:r};CK[a]=e;
+  try{sessionStorage.setItem('c_'+a,JSON.stringify(e))}catch(x){}
+}
+function cClear(){cVer++;CN.forEach(a=>{delete CK[a];try{sessionStorage.removeItem('c_'+a)}catch(x){}})}
 async function post(b){
+  const startedAt=performance.now(),action=String(b&&b.action||'unknown');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
   try{
     const response=await fetch(API,{method:'POST',body:JSON.stringify({session:token,...b}),signal:controller.signal});
@@ -154,20 +169,25 @@ async function post(b){
       if(r.error==='SESSIONE_SCADUTA'){logout(true);throw new Error('Sessione scaduta: inserisci di nuovo il codice.')}
       throw new Error(r.error)
     }
+    if(['salva','elimina','admin','ricevuta'].indexOf(action)>=0)cClear(); // i dati sono cambiati: la copia locale non vale più
     return r;
   }catch(e){
     if(e.name==='AbortError')throw new Error('Il server sta impiegando troppo tempo (45 secondi). Riprova; se continua, avvisa l’amministratore.');
     if(e instanceof TypeError)throw new Error('Connessione non riuscita. Controlla la rete e riprova.');
     throw e;
-  }finally{clearTimeout(timer)}
+  }finally{
+    clearTimeout(timer);
+    // Misura browser-side (rete + elaborazione server + risposta), senza dati personali.
+    try{console.info('[RAMS PERF CLIENT] '+action+': '+Math.round(performance.now()-startedAt)+' ms')}catch(e){}
+  }
 }
 async function enter(){
   $('#msg').innerHTML=LD('Verifica…');
-  try{const r=await post({action:'login',codice:code});code='';token=r.session;sessionStorage.setItem('s',token);start()}
+  try{const r=await post({action:'login',codice:code});cClear();code='';token=r.session;sessionStorage.setItem('s',token);start()}
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
 function start(){viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('scadenze')}
-function logout(silent){viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
+function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
 window.onload=()=>token?start():keypad();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
@@ -218,10 +238,9 @@ async function load(a){
   if(a==='admin')return adminPage(undefined,seq);
   if(a==='presenze')return presenzePage(seq);
   if(a==='calendario')return calPage(seq);
-  $('#msg').innerHTML=LD();$('#out').innerHTML='';
-  try{
-    const r=await post({action:a});
-    if(seq!==viewSeq)return; // ignora risposte di schermate ormai superate
+  const cv=cVer,hit=cGet(a);
+  if(!hit){$('#msg').innerHTML=LD();$('#out').innerHTML=''}
+  const show=r=>{
     $('#who').textContent=r.user.nome+' · '+r.user.ruolo+(r.user.gruppo?' · '+r.user.gruppo:'');$('#msg').textContent='';
     setU(r.user);const d=r.data;$('#nav [data-a=registro]').hidden=!ADM;$('#nav [data-a=admin]').hidden=!ADM;$('#nav [data-a=presenze]').hidden=!(ROLE==='Allenatore'||ROLE==='Admin'||(ROLE==='Segreteria'&&CAN));$('#exit').hidden=false;
     if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',ricevuta:'Ricevuta 730',admin:'Gestione admin',appello:'Appello presenze'};
@@ -229,7 +248,15 @@ async function load(a){
     if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
     if(a==='persone'){PEOPLE=d;renderPersone();return}
     SCD=d;renderScad();
-  }catch(e){if(seq===viewSeq)err(e)}
+  };
+  try{
+    if(hit)show(hit.r); // copia locale subito, poi si controlla il server
+    const r=await post({action:a});
+    if(seq!==viewSeq)return; // ignora risposte di schermate ormai superate
+    cPut(a,r,cv);
+    if(hit&&JSON.stringify(hit.r.data)===JSON.stringify(r.data))return; // nessuna novità: non si ridisegna
+    show(r);
+  }catch(e){if(seq===viewSeq&&!hit)err(e)}
 }
 /* ---------- Scadenze: filtri, ordine per tipo e data ---------- */
 let SCD=[];const SF={t:'',p:'a',q:''};
@@ -635,7 +662,7 @@ async function calData(){
   CAL.ev=CAL.cache[k];
 }
 async function calGo(seq){CAL.sc=true;seq=seq||++viewSeq;$('#msg').innerHTML=typeof LD==='function'?LD():'Caricamento…';try{await calData();if(seq!==viewSeq)return;$('#msg').textContent='';calDraw()}catch(e){if(seq===viewSeq)err(e)}}
-function calPage(seq){CAL.cache={};CAL.d=CAL.d||iToday();$('#out').innerHTML='';return calGo(seq)}
+function calPage(seq){CAL.d=CAL.d||iToday();$('#out').innerHTML='';return calGo(seq)}
 const calChip=e=>`<div class="ce" data-ev="${esc(e.id)}|${e.giorno}" style="${est(e)}" title="${esc(e.titolo)}">${e.tutto?'':esc(e.inizio)+' '}${esc(e.titolo)}</div>`;
 function calLay(E){ // affianca gli eventi che si sovrappongono
   let cl=[],end=0;
