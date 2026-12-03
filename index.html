@@ -100,18 +100,30 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 .cd{min-height:96px;border:1px solid #eef0f7;padding:3px;cursor:pointer;overflow:hidden}
 .cd.of{background:#fafbfd;color:#9aa0b8}.cd.td .dn{background:var(--yel);border-radius:10px;display:inline-block;padding:0 7px}
 .dn{font-size:12px;font-weight:700;margin-bottom:2px}
-.ce{color:#fff;border-radius:5px;padding:1px 5px;margin:1px 0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.ce{border-radius:5px;padding:2px 6px;margin:2px 0;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .mo{font-size:11px;color:var(--navy);font-weight:700}
 .cg{min-width:560px}.cgh,.cgb{display:grid;grid-template-columns:48px repeat(var(--n),1fr)}
 .cgh>div{text-align:center;font-size:12px;font-weight:700;color:#5b6280;padding:6px 2px;border-bottom:1px solid #e6e8f0}
 .cgh>div.td{color:var(--navy);background:var(--yel);border-radius:8px}.cgh.ad>div{text-align:left;font-weight:400}
 .hr div{font-size:11px;color:#9aa0b8;text-align:right;padding-right:4px;box-sizing:border-box}
-.cc{position:relative;border-left:1px solid #eef0f7;background:repeating-linear-gradient(#fff 0,#fff 43px,#eef0f7 43px,#eef0f7 44px)}
-.cv{position:absolute;color:#fff;border-radius:6px;padding:2px 4px;font-size:11px;line-height:1.25;overflow:hidden;cursor:pointer;border:1px solid #fff;box-sizing:border-box}
+.cc{position:relative;border-left:1px solid #eef0f7;background:repeating-linear-gradient(#fff 0,#fff calc(var(--hp,44px) - 1px),#eef0f7 calc(var(--hp,44px) - 1px),#eef0f7 var(--hp,44px))}
+.cv{position:absolute;border-radius:6px;padding:3px 5px;font-size:11px;font-weight:700;line-height:1.25;overflow:hidden;cursor:pointer;box-sizing:border-box;border:1px solid rgba(255,255,255,.7)}
 .ag{padding:8px 6px;border-bottom:1px solid #e6e8f0;cursor:pointer}.dt{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.lg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.lc{font-size:12px;font-weight:700;padding:2px 8px;border-radius:5px}
 #md .wd{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}
 #md .wd label,#md label.chk{display:flex;align-items:center;gap:6px;margin:0;color:#1a1f36;font-size:14px}
 #md .wd input,#md label.chk input{width:auto}
+/* calendario su computer: tutta la larghezza e caratteri più grandi */
+@media(min-width:1000px){
+body.calw main,body.calw nav{max-width:none}
+body.calw .tools select,body.calw .tools .rst,body.calw .tools b{font-size:15px}
+.cd{min-height:130px}.dn{font-size:14px}.ce{font-size:14px;padding:3px 8px}.mo{font-size:13px}
+.ch,.cgh>div{font-size:14px}.hr div{font-size:13px}.cgh,.cgb{grid-template-columns:56px repeat(var(--n),1fr)}
+.cv{font-size:14px;padding:4px 7px}.ag{font-size:17px;padding:12px 8px}.lc{font-size:14px;padding:3px 10px}
+}
+@media(min-width:1900px){
+.cd{min-height:160px}.ce{font-size:16px}.cv{font-size:16px}.ch,.cgh>div{font-size:16px}.hr div{font-size:14px}.ag{font-size:19px}.lc{font-size:16px}
+}
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
 <nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="calendario">Calendario</button><button data-a="presenze" hidden>Presenze</button><button data-a="registro" hidden>Registro</button><button data-a="admin" hidden>Admin</button></nav>
@@ -202,7 +214,7 @@ function paintList(){
 const backPersone=()=>{viewSeq++;if(PEOPLE)renderPersone();else load('persone')};
 
 async function load(a){
-  const seq=++viewSeq;
+  const seq=++viewSeq;document.body.classList.toggle('calw',a==='calendario');
   if(a==='admin')return adminPage(undefined,seq);
   if(a==='presenze')return presenzePage(seq);
   if(a==='calendario')return calPage(seq);
@@ -575,13 +587,21 @@ async function adminImp(seq){
     $('#isv').disabled=false}
 }
 /* ---------- Calendario ---------- */
-const CAL={v:window.innerWidth<700?'agenda':'settimana',d:'',f:{t:'',l:'',g:''},ev:[],cache:{}};
+const CAL={col:'gruppo',v:window.innerWidth<700?'agenda':'settimana',d:'',f:{t:'',l:'',g:''},ev:[],cache:{}};
 Object.assign(DEF,{'Tipi evento':['Allenamento','Partita','Torneo','Evento società','Occupazione palestra'],'Luoghi':['Daverio Palestra comunale','Palestra scolastica','Campo esterno','Trasferta']}); // valori di partenza: si possono sostituire con le colonne «Tipi evento» e «Luoghi» in Impostazioni
 const CT={'Allenamento':'#2f80ed','Partita':'#e8710a','Torneo':'#d93636','Evento società':'#7a4fc9','Occupazione palestra':'#6b7280'};
 const ctc=t=>CT[t]||'#0f7fa8';
+const GC={'Pulcini':'#f4b400','Aquilotti':'#fb8c00','Esordienti':'#8e24aa','Under 13':'#00acc1','Under 14':'#e53935','Under 15':'#43a047','Under 16':'#1e88e5','Under 17':'#6d4c41','Under 18':'#3949ab','Under 19':'#00897b'};
+const GP=['#d81b60','#00897b','#5e35b1','#c0ca33','#039be5','#f4511e','#7cb342','#546e7a'];
+const gcolor=g=>{if(GC[g])return GC[g];let h=0;for(const ch of g)h=(h*31+ch.charCodeAt(0))>>>0;return GP[h%GP.length]};
+const ecol=e=>(CAL.col==='gruppo'&&e.gruppo&&e.gruppo!=='Tutti')?gcolor(e.gruppo):ctc(e.tipo); // colore base: per gruppo (o per tipo se l'evento è di tutta la società)
+const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const rgba=(c,a)=>{const[r,g,b]=hx(c);return`rgba(${r},${g},${b},${a})`};
+const dk=(c,f)=>{const[r,g,b]=hx(c);return`rgb(${Math.round(r*f)},${Math.round(g*f)},${Math.round(b*f)})`};
+const est=e=>{const c=ecol(e);return`background:${rgba(c,.25)};border-left:4px solid ${c};color:${dk(c,.55)}`}; // sfondo semitrasparente, bordo pieno, testo scuro
 const GS=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'],GL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
 const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
-const H0=7,H1=23,HP=44; // ore visibili nella griglia e pixel per ora
+const H0=7,H1=23,HP=window.innerWidth>=1900?72:window.innerWidth>=1000?64:44; // ore visibili nella griglia e pixel per ora
 const iT=s=>new Date(s+'T00:00:00Z');
 const iAdd=(s,n)=>{const d=iT(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const iToday=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
@@ -616,7 +636,7 @@ async function calData(){
 }
 async function calGo(seq){CAL.sc=true;seq=seq||++viewSeq;$('#msg').innerHTML=typeof LD==='function'?LD():'Caricamento…';try{await calData();if(seq!==viewSeq)return;$('#msg').textContent='';calDraw()}catch(e){if(seq===viewSeq)err(e)}}
 function calPage(seq){CAL.d=CAL.d||iToday();$('#out').innerHTML='';return calGo(seq)}
-const calChip=e=>`<div class="ce" data-ev="${esc(e.id)}|${e.giorno}" style="background:${ctc(e.tipo)}" title="${esc(e.titolo)}">${e.tutto?'':esc(e.inizio)+' '}${esc(e.titolo)}</div>`;
+const calChip=e=>`<div class="ce" data-ev="${esc(e.id)}|${e.giorno}" style="${est(e)}" title="${esc(e.titolo)}">${e.tutto?'':esc(e.inizio)+' '}${esc(e.titolo)}</div>`;
 function calLay(E){ // affianca gli eventi che si sovrappongono
   let cl=[],end=0;
   const fin=()=>{const n=Math.max(...cl.map(x=>x.lane))+1;cl.forEach(x=>x.n=n);cl=[];end=0};
@@ -641,14 +661,14 @@ function calGrid(L,r0,n){
   const days=Array.from({length:n},(_,i)=>iAdd(r0,i)),today=iToday();
   let h=`<div class="cg" style="--n:${n}"><div class="cgh"><div></div>`+days.map(d=>`<div class="${d===today?'td':''}">${GS[iDow(d)]} ${iDm(d)}</div>`).join('')+'</div>';
   if(L.some(e=>e.tutto))h+='<div class="cgh ad"><div>giorno</div>'+days.map(d=>'<div>'+L.filter(e=>e.tutto&&e.giorno===d).map(calChip).join('')+'</div>').join('')+'</div>';
-  h+=`<div class="cgb" style="height:${(H1-H0)*HP}px"><div class="hr">`+Array.from({length:H1-H0},(_,i)=>`<div style="height:${HP}px">${String(H0+i).padStart(2,'0')}:00</div>`).join('')+'</div>';
+  h+=`<div class="cgb" style="height:${(H1-H0)*HP}px;--hp:${HP}px"><div class="hr">`+Array.from({length:H1-H0},(_,i)=>`<div style="height:${HP}px">${String(H0+i).padStart(2,'0')}:00</div>`).join('')+'</div>';
   days.forEach(d=>{
     const E=L.filter(e=>!e.tutto&&e.giorno===d&&e.inizio).map(e=>{
       let s=Math.min(Math.max(tmin(e.inizio),H0*60),H1*60-30),f=Math.min(Math.max(tmin(e.fine||e.inizio),s+30),H1*60);
       return{e,s,f};
     }).sort((a,b)=>a.s-b.s||b.f-a.f);
     calLay(E);
-    h+='<div class="cc">'+E.map(x=>`<div class="cv" data-ev="${esc(x.e.id)}|${d}" style="top:${(x.s-H0*60)/60*HP}px;height:${(x.f-x.s)/60*HP}px;left:${x.lane/x.n*100}%;width:${100/x.n}%;background:${ctc(x.e.tipo)}" title="${esc(x.e.titolo)}"><b>${esc(x.e.inizio)}</b> ${esc(x.e.titolo)}${x.e.luogo&&x.f-x.s>=60?'<br>'+esc(x.e.luogo):''}</div>`).join('')+'</div>';
+    h+='<div class="cc">'+E.map(x=>`<div class="cv" data-ev="${esc(x.e.id)}|${d}" style="top:${(x.s-H0*60)/60*HP}px;height:${(x.f-x.s)/60*HP}px;left:${x.lane/x.n*100}%;width:${100/x.n}%;${est(x.e)}" title="${esc(x.e.titolo)}"><b>${esc(x.e.inizio)}</b> ${esc(x.e.titolo)}${x.e.luogo&&x.f-x.s>=60?'<br>'+esc(x.e.luogo):''}</div>`).join('')+'</div>';
   });
   return h+'</div></div>';
 }
@@ -656,7 +676,7 @@ function calAgenda(L){
   if(!L.length)return'<p style="text-align:center">Nessun evento nel periodo.</p>';
   const G={};L.forEach(e=>(G[e.giorno]=G[e.giorno]||[]).push(e));
   return Object.keys(G).sort().map(d=>`<h3 style="margin:10px 4px 4px">${GL[iDow(d)]} ${iFull(d)}</h3>`
-    +G[d].map(e=>`<div class="ag" data-ev="${esc(e.id)}|${d}"><span class="dt" style="background:${ctc(e.tipo)}"></span><b>${e.tutto?'Tutto il giorno':esc(e.inizio)+' – '+esc(e.fine)}</b> ${esc(e.titolo)} <small>${[e.gruppo,e.luogo].filter(Boolean).map(esc).join(' · ')}</small></div>`).join('')).join('');
+    +G[d].map(e=>`<div class="ag" data-ev="${esc(e.id)}|${d}"><span class="dt" style="background:${ecol(e)}"></span><b>${e.tutto?'Tutto il giorno':esc(e.inizio)+' – '+esc(e.fine)}</b> ${esc(e.titolo)} <small>${[e.gruppo,e.luogo].filter(Boolean).map(esc).join(' · ')}</small></div>`).join('')).join('');
 }
 function calDraw(){
   const[r0]=calRange(),f=CAL.f;
@@ -664,15 +684,17 @@ function calDraw(){
   const opt=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
   const lst=(base,k)=>[...new Set([...base,...CAL.ev.map(e=>e[k]).filter(Boolean)])];
   const sel=(id,all,a,v)=>`<select id="${id}">${opt('',all,!v)}${a.map(x=>opt(x,x,v===x)).join('')}</select>`;
+  const lk=new Map();L.forEach(e=>{const k=(CAL.col==='gruppo'&&e.gruppo&&e.gruppo!=='Tutti')?e.gruppo:e.tipo;if(k&&!lk.has(k))lk.set(k,ecol(e))});
+  const legend=[...lk].sort((a,b)=>a[0].localeCompare(b[0],'it',{numeric:true})).map(([k,c])=>`<span class="lc" style="background:${rgba(c,.25)};border-left:4px solid ${c};color:${dk(c,.55)}">${esc(k)}</span>`).join('');
   $('#out').innerHTML=`<div class="tools"><button class="rst" id="cp">‹</button><button class="rst" id="cn">›</button><button class="rst" id="ct">Oggi</button>
     <b style="align-self:center;min-width:140px">${esc(calLabel())}</b>
     ${[['mese','Mese'],['settimana','Settimana'],['3gg','3 giorni'],['giorno','Giorno'],['agenda','Agenda']].map(([k,t])=>`<button class="rst${CAL.v===k?' on':''}" data-cv="${k}">${t}</button>`).join('')}</div>
     <div class="tools">${sel('cft','Tutti i tipi',lst(LN('Tipi evento'),'tipo'),f.t)}${sel('cfl','Tutti i luoghi',lst(LN('Luoghi'),'luogo'),f.l)}${sel('cfg','Tutti i gruppi',lst((LISTE&&LISTE.gruppi)||[],'gruppo'),f.g)}
-    ${NEW?'<button class="rst" id="cnew" style="background:var(--yel);font-weight:700">+ Nuovo evento</button>':''}</div>
-    <div class="card" style="padding:8px">${CAL.v==='mese'?calMese(L,r0):CAL.v==='agenda'?calAgenda(L):calGrid(L,r0,CAL.v==='settimana'?7:CAL.v==='3gg'?3:1)}</div>`;
+    <select id="ccol"><option value="gruppo">Colori per gruppo</option><option value="tipo">Colori per tipo</option></select>${NEW?'<button class="rst" id="cnew" style="background:var(--yel);font-weight:700">+ Nuovo evento</button>':''}</div>
+    <div class="lg">${legend}</div><div class="card" style="padding:8px">${CAL.v==='mese'?calMese(L,r0):CAL.v==='agenda'?calAgenda(L):calGrid(L,r0,CAL.v==='settimana'?7:CAL.v==='3gg'?3:1)}</div>`;
   $('#cp').onclick=()=>{calStep(-1);calGo()};$('#cn').onclick=()=>{calStep(1);calGo()};$('#ct').onclick=()=>{CAL.d=iToday();calGo()};
   document.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{CAL.v=b.dataset.cv;calGo()});
-  $('#cft').onchange=e=>{CAL.f.t=e.target.value;calDraw()};$('#cfl').onchange=e=>{CAL.f.l=e.target.value;calDraw()};$('#cfg').onchange=e=>{CAL.f.g=e.target.value;calDraw()};
+  $('#cft').onchange=e=>{CAL.f.t=e.target.value;calDraw()};$('#cfl').onchange=e=>{CAL.f.l=e.target.value;calDraw()};$('#cfg').onchange=e=>{CAL.f.g=e.target.value;calDraw()};$('#ccol').value=CAL.col;$('#ccol').onchange=e=>{CAL.col=e.target.value;calDraw()};
   if($('#cnew'))$('#cnew').onclick=()=>calForm(null);
   document.querySelectorAll('.cd').forEach(c=>c.onclick=()=>{CAL.v='giorno';CAL.d=c.dataset.day;calGo()});
   document.querySelectorAll('[data-ev]').forEach(x=>x.onclick=ev=>{ev.stopPropagation();const[id,g]=x.dataset.ev.split('|'),e=CAL.ev.find(y=>y.id===id&&y.giorno===g);if(e)calDet(e)});
@@ -687,7 +709,7 @@ function calDet(e){
   document.querySelectorAll('#md').forEach(x=>x.remove());
   const row=(l,v)=>v?`<div class="an"><span style="width:110px;flex:none;color:#5b6280">${l}</span><span>${esc(v)}</span></div>`:'';
   const md=document.createElement('div');md.id='md';
-  md.innerHTML=`<div class="box"><h2 style="margin:0"><span class="dt" style="background:${ctc(e.tipo)}"></span>${esc(e.titolo)}</h2>
+  md.innerHTML=`<div class="box"><h2 style="margin:0"><span class="dt" style="background:${ecol(e)}"></span>${esc(e.titolo)}</h2>
     <p class="hint" style="font-size:14px">${GL[iDow(e.giorno)]} ${iFull(e.giorno)} · ${e.tutto?'tutto il giorno':esc(e.inizio)+' – '+esc(e.fine)}</p>
     ${row('Tipo',e.tipo)}${row('Gruppo',e.gruppo)}${row('Luogo',e.luogo)}${row('Ricorrenza',calRip(e))}${row('Descrizione',e.desc)}${NEW?row('Creato da',e.creato):''}
     <p id="me" style="color:#b00;margin:8px 0"></p>
