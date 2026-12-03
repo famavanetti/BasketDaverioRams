@@ -45,8 +45,10 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 .hint{font-size:13px;color:#5b6280}
 .ok{background:#d9f2e0;color:#1a7a2e;font-weight:700;padding:14px;border-radius:10px;margin:10px 0;font-size:17px;text-align:center}
 .ko{background:#fde2e2;color:#b00;padding:10px 12px;border-radius:10px;margin:10px 0}
-.pr-r{display:flex;align-items:center;gap:14px;padding:12px 8px;border-bottom:1px solid #e6e8f0;font-size:17px;cursor:pointer}
-.pr-r input{width:26px;height:26px;flex:none;accent-color:var(--navy)}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:6px 0}
+.pb{min-height:56px;padding:8px 10px;border:2px solid var(--yel);border-radius:12px;background:var(--yel);color:var(--navy);font:inherit;font-weight:700;font-size:16px;line-height:1.2;text-align:center;word-break:break-word;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pb:not(.on){background:#fff;border-color:#d5d8e6;color:#7b8199;font-weight:400}
+.pb:disabled{cursor:default;opacity:.75}
 .pr-f{position:sticky;bottom:0;background:#f4f5f9;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pr-f b{flex:1 1 100%;font-size:16px}
 .pr-f .rst{padding:12px 16px}
@@ -267,18 +269,20 @@ async function appelloRosa(){
 function drawRosa(){
   const r=PD,box=$('#pr'),ed=r.modificabile;
   if(!r.atleti.length){box.innerHTML='<p style="text-align:center">Nessun atleta in questo gruppo.</p>';return}
-  const nota=ed?(r.esiste?'<p class="hint">Appello già salvato: puoi correggerlo e salvare di nuovo.</p>':'<p class="hint">Tutti segnati presenti: togli la spunta a chi è assente.</p>')
+  const nota=ed?(r.esiste?'<p class="hint">Appello già salvato: puoi correggerlo e salvare di nuovo.</p>':'<p class="hint">Tutti segnati presenti (giallo): tocca il nome di chi è assente, diventa bianco.</p>')
     :`<div class="ko">${PA.d>PI.oggi?'Non puoi registrare presenze future.':'Puoi correggere solo gli ultimi '+r.giorni+' giorni: chiedi alla segreteria.'}</div>`;
-  box.innerHTML=`<div id="pm"></div>${nota}<div class="card">${r.atleti.map(a=>`<label class="pr-r"><input type="checkbox" data-id="${esc(a.id)}"${a.p?' checked':''}${ed?'':' disabled'}><span>${esc(a.nome)}</span></label>`).join('')}</div>
+  box.innerHTML=`<div id="pm"></div>${nota}<div class="card"><div class="pg">${r.atleti.map((a,i)=>`<button type="button" class="pb${a.p?' on':''}" data-i="${i}" aria-pressed="${a.p?'true':'false'}"${ed?'':' disabled'}>${esc(a.nome)}</button>`).join('')}</div></div>
     <div class="pr-f"><b id="pcnt"></b>${ed?'<button class="rst" id="pall">Tutti presenti</button><button class="rst" id="pnon">Nessuno</button><button class="rst" id="ps" style="background:var(--yel);font-weight:700">Salva appello</button>':''}</div>`;
-  const ch=()=>[...box.querySelectorAll('input[data-id]')];
-  const cnt=()=>{$('#pcnt').textContent=ch().filter(i=>i.checked).length+' presenti su '+ch().length};
-  cnt();ch().forEach(i=>i.onchange=cnt);
+  const bt=()=>[...box.querySelectorAll('.pb')];
+  const cnt=()=>{$('#pcnt').textContent=r.atleti.filter(a=>a.p).length+' presenti su '+r.atleti.length};
+  const paint=b=>{const a=r.atleti[b.dataset.i];b.classList.toggle('on',a.p);b.setAttribute('aria-pressed',a.p?'true':'false')};
+  cnt();
   if(!ed)return;
-  $('#pall').onclick=()=>{ch().forEach(i=>i.checked=true);cnt()};
-  $('#pnon').onclick=()=>{ch().forEach(i=>i.checked=false);cnt()};
+  bt().forEach(b=>b.onclick=()=>{const a=r.atleti[b.dataset.i];a.p=!a.p;paint(b);cnt()});
+  $('#pall').onclick=()=>{r.atleti.forEach(a=>a.p=true);bt().forEach(paint);cnt()};
+  $('#pnon').onclick=()=>{r.atleti.forEach(a=>a.p=false);bt().forEach(paint);cnt()};
   $('#ps').onclick=async()=>{
-    const ids=ch().filter(i=>i.checked).map(i=>i.dataset.id);
+    const ids=r.atleti.filter(a=>a.p).map(a=>a.id);
     $('#ps').disabled=true;$('#pm').innerHTML='';
     try{
       const x=(await post({action:'appello',op:'salva',data:PA.d,tipo:PA.t,gruppo:PA.g,presenti:ids})).data;
@@ -437,7 +441,8 @@ function ricevutaView(d){
   const go=async mail=>{if(mail&&!confirm('Inviare la ricevuta a '+d.email+'?'))return;
     const bs=['#rdr','#rml'].map(s=>$(s));bs.forEach(b=>b.disabled=true);$('#me').style.color='';$('#me').textContent='Operazione in corso…';
     try{const r=(await post({action:'ricevuta',op:'invia',id:S.persona.id,numero:d.numero,mail})).data;
-      $('#me').style.color='#1a7a2e';$('#me').innerHTML='✓ '+(r.to?'Inviata a '+esc(r.to)+'. ':'')+'Salvata su Drive'+(/^https:\/\//.test(r.link)?` · <a href="${esc(r.link)}" target="_blank" rel="noopener">apri</a>`:'');}
+      $('#me').style.color='#1a7a2e';const q=new Date().toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(', ',' alle ');
+      $('#me').innerHTML='✓ '+(r.to?'Inviata a '+esc(r.to)+' il '+q+'. ':'')+'Salvata su Drive'+(r.to?'':' il '+q)+(/^https:\/\//.test(r.link)?` · <a href="${esc(r.link)}" target="_blank" rel="noopener">apri</a>`:'');}
     catch(e){$('#me').style.color='#b00';$('#me').textContent=e.message}
     $('#rdr').disabled=false;$('#rml').disabled=!d.email}
   $('#rdr').onclick=()=>go(false);$('#rml').onclick=()=>go(true);
