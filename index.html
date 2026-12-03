@@ -95,9 +95,26 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 .mcb{position:relative;height:80px;background:#eef0f7;border-radius:6px;overflow:hidden}
 .mcb i{position:absolute;left:0;right:0;bottom:0;background:var(--navy)}
 .mcb u{position:absolute;left:0;right:0;height:3px;background:var(--yel);z-index:1;text-decoration:none}
+.cm{display:grid;grid-template-columns:repeat(7,minmax(90px,1fr));min-width:640px}
+.ch{font-weight:700;font-size:12px;color:#5b6280;padding:6px;text-align:center}
+.cd{min-height:96px;border:1px solid #eef0f7;padding:3px;cursor:pointer;overflow:hidden}
+.cd.of{background:#fafbfd;color:#9aa0b8}.cd.td .dn{background:var(--yel);border-radius:10px;display:inline-block;padding:0 7px}
+.dn{font-size:12px;font-weight:700;margin-bottom:2px}
+.ce{color:#fff;border-radius:5px;padding:1px 5px;margin:1px 0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.mo{font-size:11px;color:var(--navy);font-weight:700}
+.cg{min-width:560px}.cgh,.cgb{display:grid;grid-template-columns:48px repeat(var(--n),1fr)}
+.cgh>div{text-align:center;font-size:12px;font-weight:700;color:#5b6280;padding:6px 2px;border-bottom:1px solid #e6e8f0}
+.cgh>div.td{color:var(--navy);background:var(--yel);border-radius:8px}.cgh.ad>div{text-align:left;font-weight:400}
+.hr div{font-size:11px;color:#9aa0b8;text-align:right;padding-right:4px;box-sizing:border-box}
+.cc{position:relative;border-left:1px solid #eef0f7;background:repeating-linear-gradient(#fff 0,#fff 43px,#eef0f7 43px,#eef0f7 44px)}
+.cv{position:absolute;color:#fff;border-radius:6px;padding:2px 4px;font-size:11px;line-height:1.25;overflow:hidden;cursor:pointer;border:1px solid #fff;box-sizing:border-box}
+.ag{padding:8px 6px;border-bottom:1px solid #e6e8f0;cursor:pointer}.dt{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#md .wd{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}
+#md .wd label,#md label.chk{display:flex;align-items:center;gap:6px;margin:0;color:#1a1f36;font-size:14px}
+#md .wd input,#md label.chk input{width:auto}
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
-<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="presenze" hidden>Presenze</button><button data-a="registro" hidden>Registro</button><button data-a="admin" hidden>Admin</button></nav>
+<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="calendario">Calendario</button><button data-a="presenze" hidden>Presenze</button><button data-a="registro" hidden>Registro</button><button data-a="admin" hidden>Admin</button></nav>
 <main><div id="login"></div><div id="msg"></div><div id="out"></div></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
@@ -188,6 +205,7 @@ async function load(a){
   const seq=++viewSeq;
   if(a==='admin')return adminPage(undefined,seq);
   if(a==='presenze')return presenzePage(seq);
+  if(a==='calendario')return calPage(seq);
   $('#msg').innerHTML=LD();$('#out').innerHTML='';
   try{
     const r=await post({action:a});
@@ -555,6 +573,175 @@ async function adminImp(seq){
     try{await post({action:'admin',op:'impsalva',stagione:$('#is').value,soglia:$('#ig').value,liste});refreshL();$('#ime').style.color='#1a7a2e';$('#ime').textContent='Salvato.'}
     catch(e){$('#ime').textContent=e.message}
     $('#isv').disabled=false}
+}
+/* ---------- Calendario ---------- */
+const CAL={v:window.innerWidth<700?'agenda':'settimana',d:'',f:{t:'',l:'',g:''},ev:[],cache:{}};
+Object.assign(DEF,{'Tipi evento':['Allenamento','Partita','Torneo','Evento società','Occupazione palestra'],'Luoghi':['Daverio Palestra comunale','Palestra scolastica','Campo esterno','Trasferta']}); // valori di partenza: si possono sostituire con le colonne «Tipi evento» e «Luoghi» in Impostazioni
+const CT={'Allenamento':'#2f80ed','Partita':'#e8710a','Torneo':'#d93636','Evento società':'#7a4fc9','Occupazione palestra':'#6b7280'};
+const ctc=t=>CT[t]||'#0f7fa8';
+const GS=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'],GL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const H0=7,H1=23,HP=44; // ore visibili nella griglia e pixel per ora
+const iT=s=>new Date(s+'T00:00:00Z');
+const iAdd=(s,n)=>{const d=iT(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const iToday=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+const iDow=s=>iT(s).getUTCDay();
+const iMon=s=>iAdd(s,-((iDow(s)+6)%7));
+const iDm=s=>s.slice(8)+'/'+s.slice(5,7);
+const iFull=s=>s.split('-').reverse().join('/');
+const iMonth=(s,n)=>{const d=iT(s);d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,10)};
+const tmin=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};
+function calRange(){
+  const d=CAL.d;
+  if(CAL.v==='mese'){const s=iMon(d.slice(0,8)+'01');return[s,iAdd(s,41)]}
+  if(CAL.v==='settimana'){const s=iMon(d);return[s,iAdd(s,6)]}
+  if(CAL.v==='3gg')return[d,iAdd(d,2)];
+  if(CAL.v==='giorno')return[d,d];
+  return[d,iAdd(d,30)];
+}
+function calStep(n){
+  const v=CAL.v;
+  CAL.d=v==='mese'?iMonth(CAL.d,n):iAdd(CAL.d,n*(v==='settimana'?7:v==='3gg'?3:v==='giorno'?1:31));
+}
+function calLabel(){
+  const[a,b]=calRange(),v=CAL.v;
+  if(v==='mese')return MESI[+CAL.d.slice(5,7)-1]+' '+CAL.d.slice(0,4);
+  if(v==='giorno')return GL[iDow(a)]+' '+iFull(a);
+  return iDm(a)+' – '+iFull(b);
+}
+async function calData(){
+  const[r0,r1]=calRange(),k=token+'|'+r0+'|'+r1; // la cache dipende dalla sessione: un altro utente non vede i dati del precedente
+  if(!CAL.cache[k]){const r=await post({action:'calendario',da:r0,a:r1});setU(r.user);CAL.cache[k]=r.data.eventi}
+  CAL.ev=CAL.cache[k];
+}
+async function calGo(seq){CAL.sc=true;seq=seq||++viewSeq;$('#msg').innerHTML=typeof LD==='function'?LD():'Caricamento…';try{await calData();if(seq!==viewSeq)return;$('#msg').textContent='';calDraw()}catch(e){if(seq===viewSeq)err(e)}}
+function calPage(seq){CAL.d=CAL.d||iToday();$('#out').innerHTML='';return calGo(seq)}
+const calChip=e=>`<div class="ce" data-ev="${esc(e.id)}|${e.giorno}" style="background:${ctc(e.tipo)}" title="${esc(e.titolo)}">${e.tutto?'':esc(e.inizio)+' '}${esc(e.titolo)}</div>`;
+function calLay(E){ // affianca gli eventi che si sovrappongono
+  let cl=[],end=0;
+  const fin=()=>{const n=Math.max(...cl.map(x=>x.lane))+1;cl.forEach(x=>x.n=n);cl=[];end=0};
+  E.forEach(x=>{
+    if(cl.length&&x.s>=end)fin();
+    const used=cl.filter(y=>y.f>x.s).map(y=>y.lane);let l=0;while(used.includes(l))l++;
+    x.lane=l;cl.push(x);end=Math.max(end,x.f);
+  });
+  if(cl.length)fin();
+}
+function calMese(L,r0){
+  const today=iToday(),m=CAL.d.slice(0,7);
+  let h='<div class="cm">'+['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(x=>`<div class="ch">${x}</div>`).join('');
+  for(let i=0;i<42;i++){
+    const d=iAdd(r0,i),E=L.filter(e=>e.giorno===d);
+    h+=`<div class="cd${d.slice(0,7)!==m?' of':''}${d===today?' td':''}" data-day="${d}"><div class="dn">${+d.slice(8)}</div>`
+      +E.slice(0,3).map(calChip).join('')+(E.length>3?`<div class="mo">+${E.length-3} altri</div>`:'')+'</div>';
+  }
+  return h+'</div>';
+}
+function calGrid(L,r0,n){
+  const days=Array.from({length:n},(_,i)=>iAdd(r0,i)),today=iToday();
+  let h=`<div class="cg" style="--n:${n}"><div class="cgh"><div></div>`+days.map(d=>`<div class="${d===today?'td':''}">${GS[iDow(d)]} ${iDm(d)}</div>`).join('')+'</div>';
+  if(L.some(e=>e.tutto))h+='<div class="cgh ad"><div>giorno</div>'+days.map(d=>'<div>'+L.filter(e=>e.tutto&&e.giorno===d).map(calChip).join('')+'</div>').join('')+'</div>';
+  h+=`<div class="cgb" style="height:${(H1-H0)*HP}px"><div class="hr">`+Array.from({length:H1-H0},(_,i)=>`<div style="height:${HP}px">${String(H0+i).padStart(2,'0')}:00</div>`).join('')+'</div>';
+  days.forEach(d=>{
+    const E=L.filter(e=>!e.tutto&&e.giorno===d&&e.inizio).map(e=>{
+      let s=Math.min(Math.max(tmin(e.inizio),H0*60),H1*60-30),f=Math.min(Math.max(tmin(e.fine||e.inizio),s+30),H1*60);
+      return{e,s,f};
+    }).sort((a,b)=>a.s-b.s||b.f-a.f);
+    calLay(E);
+    h+='<div class="cc">'+E.map(x=>`<div class="cv" data-ev="${esc(x.e.id)}|${d}" style="top:${(x.s-H0*60)/60*HP}px;height:${(x.f-x.s)/60*HP}px;left:${x.lane/x.n*100}%;width:${100/x.n}%;background:${ctc(x.e.tipo)}" title="${esc(x.e.titolo)}"><b>${esc(x.e.inizio)}</b> ${esc(x.e.titolo)}${x.e.luogo&&x.f-x.s>=60?'<br>'+esc(x.e.luogo):''}</div>`).join('')+'</div>';
+  });
+  return h+'</div></div>';
+}
+function calAgenda(L){
+  if(!L.length)return'<p style="text-align:center">Nessun evento nel periodo.</p>';
+  const G={};L.forEach(e=>(G[e.giorno]=G[e.giorno]||[]).push(e));
+  return Object.keys(G).sort().map(d=>`<h3 style="margin:10px 4px 4px">${GL[iDow(d)]} ${iFull(d)}</h3>`
+    +G[d].map(e=>`<div class="ag" data-ev="${esc(e.id)}|${d}"><span class="dt" style="background:${ctc(e.tipo)}"></span><b>${e.tutto?'Tutto il giorno':esc(e.inizio)+' – '+esc(e.fine)}</b> ${esc(e.titolo)} <small>${[e.gruppo,e.luogo].filter(Boolean).map(esc).join(' · ')}</small></div>`).join('')).join('');
+}
+function calDraw(){
+  const[r0]=calRange(),f=CAL.f;
+  const L=CAL.ev.filter(e=>(!f.t||e.tipo===f.t)&&(!f.l||e.luogo===f.l)&&(!f.g||e.gruppo===f.g));
+  const opt=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
+  const lst=(base,k)=>[...new Set([...base,...CAL.ev.map(e=>e[k]).filter(Boolean)])];
+  const sel=(id,all,a,v)=>`<select id="${id}">${opt('',all,!v)}${a.map(x=>opt(x,x,v===x)).join('')}</select>`;
+  $('#out').innerHTML=`<div class="tools"><button class="rst" id="cp">‹</button><button class="rst" id="cn">›</button><button class="rst" id="ct">Oggi</button>
+    <b style="align-self:center;min-width:140px">${esc(calLabel())}</b>
+    ${[['mese','Mese'],['settimana','Settimana'],['3gg','3 giorni'],['giorno','Giorno'],['agenda','Agenda']].map(([k,t])=>`<button class="rst${CAL.v===k?' on':''}" data-cv="${k}">${t}</button>`).join('')}</div>
+    <div class="tools">${sel('cft','Tutti i tipi',lst(LN('Tipi evento'),'tipo'),f.t)}${sel('cfl','Tutti i luoghi',lst(LN('Luoghi'),'luogo'),f.l)}${sel('cfg','Tutti i gruppi',lst((LISTE&&LISTE.gruppi)||[],'gruppo'),f.g)}
+    ${NEW?'<button class="rst" id="cnew" style="background:var(--yel);font-weight:700">+ Nuovo evento</button>':''}</div>
+    <div class="card" style="padding:8px">${CAL.v==='mese'?calMese(L,r0):CAL.v==='agenda'?calAgenda(L):calGrid(L,r0,CAL.v==='settimana'?7:CAL.v==='3gg'?3:1)}</div>`;
+  $('#cp').onclick=()=>{calStep(-1);calGo()};$('#cn').onclick=()=>{calStep(1);calGo()};$('#ct').onclick=()=>{CAL.d=iToday();calGo()};
+  document.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{CAL.v=b.dataset.cv;calGo()});
+  $('#cft').onchange=e=>{CAL.f.t=e.target.value;calDraw()};$('#cfl').onchange=e=>{CAL.f.l=e.target.value;calDraw()};$('#cfg').onchange=e=>{CAL.f.g=e.target.value;calDraw()};
+  if($('#cnew'))$('#cnew').onclick=()=>calForm(null);
+  document.querySelectorAll('.cd').forEach(c=>c.onclick=()=>{CAL.v='giorno';CAL.d=c.dataset.day;calGo()});
+  document.querySelectorAll('[data-ev]').forEach(x=>x.onclick=ev=>{ev.stopPropagation();const[id,g]=x.dataset.ev.split('|'),e=CAL.ev.find(y=>y.id===id&&y.giorno===g);if(e)calDet(e)});
+  const gb=document.querySelector('.cgb');if(CAL.sc&&gb){window.scrollTo(0,Math.max(0,gb.getBoundingClientRect().top+window.scrollY+(16-H0)*HP-140));} // griglia oraria: porta in vista le 16:00
+  CAL.sc=false;
+}
+function calRip(e){
+  const t={Nessuna:'Non si ripete','Lun-Ven':'Ogni giorno lavorativo (lun–ven)',Settimanale:e.giorni?'Ogni settimana ('+e.giorni.split(',').join(', ')+')':'Ogni settimana di '+GL[iDow(e.data)],Mensile:'Ogni mese, il giorno '+(+e.data.slice(8))}[e.rip]||e.rip;
+  return t+(e.rip!=='Nessuna'&&e.fino?' fino al '+iFull(e.fino):'');
+}
+function calDet(e){
+  document.querySelectorAll('#md').forEach(x=>x.remove());
+  const row=(l,v)=>v?`<div class="an"><span style="width:110px;flex:none;color:#5b6280">${l}</span><span>${esc(v)}</span></div>`:'';
+  const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0"><span class="dt" style="background:${ctc(e.tipo)}"></span>${esc(e.titolo)}</h2>
+    <p class="hint" style="font-size:14px">${GL[iDow(e.giorno)]} ${iFull(e.giorno)} · ${e.tutto?'tutto il giorno':esc(e.inizio)+' – '+esc(e.fine)}</p>
+    ${row('Tipo',e.tipo)}${row('Gruppo',e.gruppo)}${row('Luogo',e.luogo)}${row('Ricorrenza',calRip(e))}${row('Descrizione',e.desc)}${NEW?row('Creato da',e.creato):''}
+    <p id="me" style="color:#b00;margin:8px 0"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="rst" id="mc">Chiudi</button>
+    ${NEW?`${e.rip!=='Nessuna'?'<button class="rst" id="esk">Annulla solo questa data</button>':''}<button class="rst" id="edl" style="background:#f8cbad">${e.rip!=='Nessuna'?'Elimina serie':'Elimina'}</button><button class="rst" id="eed" style="background:var(--yel);font-weight:700">Modifica</button>`:''}</div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  if(!NEW)return;
+  const run=async b=>{try{await post(b);CAL.cache={};md.remove();calGo()}catch(er){$('#me').textContent=er.message}};
+  $('#eed').onclick=()=>calForm(e);
+  $('#edl').onclick=()=>{if(confirm(e.rip!=='Nessuna'?'Eliminare TUTTA la serie «'+e.titolo+'»?':'Eliminare questo evento?'))run({action:'evento',op:'elimina',id:e.id,r:e.r})};
+  if($('#esk'))$('#esk').onclick=()=>{if(confirm('Annullare solo l’evento del '+iFull(e.giorno)+'?'))run({action:'evento',op:'salta',id:e.id,r:e.r,giorno:e.giorno})};
+}
+function calForm(e){
+  document.querySelectorAll('#md').forEach(x=>x.remove());
+  e=e||{};const ed=!!e.id,GR=(LISTE&&LISTE.gruppi&&LISTE.gruppi.length)?LISTE.gruppi:ORD;
+  const sl=(id,a,v,blank)=>{a=a.map(String);if(v&&!a.includes(v))a=[...a,v];return`<select id="${id}">${blank?'<option value=""></option>':''}${a.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`};
+  const d0=e.data||((CAL.v==='giorno'||CAL.v==='3gg')?CAL.d:iToday()),rp=e.rip||'Nessuna',gs=(e.giorni||'').split(',').filter(Boolean);
+  const RP=[['Nessuna','Non si ripete'],['Lun-Ven','Ogni giorno lavorativo (lun–ven)'],['Settimanale','Ogni settimana'],['Mensile','Ogni mese (stesso giorno)']];
+  const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">${ed?'Modifica':'Nuovo'} evento</h2>
+    ${ed&&e.rip!=='Nessuna'?'<p class="hint">Modifichi tutta la serie, a partire dal '+iFull(e.data)+'.</p>':''}
+    <label>Titolo<input id="et" value="${esc(e.titolo||'')}" placeholder="es. Allenamento Under 14"></label>
+    <label>Tipo di evento${sl('ety',LN('Tipi evento'),e.tipo||'Allenamento',false)}</label>
+    <label>Gruppo${sl('eg',['Tutti',...GR],e.gruppo||'Tutti',false)}</label>
+    <label>Luogo${sl('el',LN('Luoghi'),e.luogo||'',true)}</label>
+    <label>Data${ed&&e.rip!=='Nessuna'?' di inizio':''}<input id="ed" type="date" value="${d0}"></label>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="etu"${e.tutto?' checked':''}> Tutto il giorno</label>
+    <div id="eor" style="display:flex;gap:8px"><label style="flex:1">Inizio<input id="ei" type="time" value="${esc(e.inizio||'17:00')}"></label><label style="flex:1">Fine<input id="ef" type="time" value="${esc(e.fine||'18:30')}"></label></div>
+    <label>Ripetizione<select id="erp">${RP.map(([k,t])=>`<option value="${k}"${k===rp?' selected':''}>${t}</option>`).join('')}</select></label>
+    <div id="egg"><label>Giorni della settimana</label><div class="wd">${['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(g=>`<label><input type="checkbox" data-g="${g}"${gs.includes(g)?' checked':''}> ${g}</label>`).join('')}</div><p class="hint">Se non scegli nessun giorno, si ripete nello stesso giorno della data scelta.</p></div>
+    <div id="efi"><label>Ripeti fino al<input id="efn" type="date" value="${esc(e.fino||'')}"></label></div>
+    <label>Descrizione<textarea id="ede" rows="3" style="width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px">${esc(e.desc||'')}</textarea></label>
+    <p id="me" style="color:#b00;margin:8px 0;white-space:pre-line"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  const upd=()=>{
+    $('#eor').hidden=$('#etu').checked;const r=$('#erp').value;
+    $('#egg').hidden=r!=='Settimanale';$('#efi').hidden=r==='Nessuna';
+    if(r!=='Nessuna'&&!$('#efn').value){const dd=$('#ed').value||d0,y=+dd.slice(0,4);$('#efn').value=dd<=y+'-06-30'?y+'-06-30':(y+1)+'-06-30'}
+  };
+  $('#etu').onchange=upd;$('#erp').onchange=upd;upd();
+  $('#ms').onclick=()=>{
+    const r=$('#erp').value,tu=$('#etu').checked;
+    const dati={Titolo:$('#et').value,Tipo:$('#ety').value,Gruppo:$('#eg').value,Luogo:$('#el').value,Data:$('#ed').value,'Ora inizio':tu?'':$('#ei').value,'Ora fine':tu?'':$('#ef').value,
+      'Tutto il giorno':tu?'Sì':'No',Ripetizione:r,Giorni:r==='Settimanale'?[...md.querySelectorAll('[data-g]:checked')].map(x=>x.dataset.g).join(','):'','Ripeti fino al':r==='Nessuna'?'':$('#efn').value,Descrizione:$('#ede').value};
+    const go=async forza=>{
+      $('#ms').disabled=true;$('#me').textContent='';
+      try{await post({action:'evento',op:'salva',id:e.id||null,r:e.r||null,dati,forza:!!forza});CAL.cache={};CAL.d=dati.Data;md.remove();calGo()}
+      catch(er){
+        if(!forza&&er.message.startsWith('CONFLITTO|')&&confirm('Il luogo è già occupato in questi orari:\n\n'+er.message.slice(10)+'\n\nSalvare comunque?'))return go(true);
+        $('#me').textContent=er.message.startsWith('CONFLITTO|')?'Salvataggio annullato: luogo occupato.':er.message;$('#ms').disabled=false;
+      }
+    };
+    go(false);
+  };
 }
 function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
