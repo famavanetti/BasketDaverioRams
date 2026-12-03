@@ -206,7 +206,7 @@ let SCD=[];const SF={t:'',p:'a',q:''};
 function renderScad(){
   const o=(v,t,s)=>`<option value="${v}"${s?' selected':''}>${t}</option>`;
   $('#out').innerHTML=`<div class="tools"><input id="sq" type="search" placeholder="🔍 Cerca per nome, tipo o gruppo…" value="${esc(SF.q)}" autocomplete="off">
-    <select id="st">${o('','Tutti i tipi',!SF.t)}${['Certificato','Tesseramento','Defibrillatore'].map(x=>o(x,x,SF.t===x)).join('')}</select>
+    <select id="st">${o('','Tutti i tipi',!SF.t)}${['Certificato','Tesseramento','Iscrizione','Pagamento','Defibrillatore'].map(x=>o(x,x,SF.t===x)).join('')}</select>
     <select id="sp">${o('a','Scaduti e in scadenza',SF.p==='a')}${o('s','Solo scaduti',SF.p==='s')}${o('t','Tutte le scadenze',SF.p==='t')}</select></div><div id="cnt"></div><div id="sl"></div>`;
   $('#sq').oninput=e=>{SF.q=e.target.value;paintScad()};
   $('#st').onchange=e=>{SF.t=e.target.value;paintScad()};
