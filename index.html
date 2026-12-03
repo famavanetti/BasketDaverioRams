@@ -310,7 +310,7 @@ async function scheda(id){
       +sec('🩺 Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]),'certificato')
       +sec('✅ Consensi',['Stagione','Privacy','Foto/video','Safeguarding','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.safeguarding),fd(x.data),esc(x.esito)]),'consenso')
       +(s.iscrizioni?sec('📝 Iscrizione',['Stagione','Iscritto il','Rinnovo','Stato','Modulo','Quota','Agevolazioni'],s.iscrizioni.map(x=>[esc(x['Stagione']),fd(x['Data iscrizione']),fd(x['Data rinnovo']),esc(x['Stato iscrizione']),mod(x['Modulo iscrizione']),eur(x['Quota prevista']),esc(x['Agevolazioni'])]),'iscrizione'):'')
-           +(s.pagamenti?sec('💶 Pagamenti',['Stagione','Causale','Tipo','Importo','Pagato','Residuo','Data pag.','Modalità','Scadenza'],s.pagamenti.map(x=>{const rs=num(x['Importo'])-num(x['Importo pagato']);return [esc(x['Stagione']),esc(x['Causale']),esc(x['Tipo quota']),eur(x['Importo']),eur(x['Importo pagato']),rs>0.005?`<span class="b o">${eur(rs)}</span>`:'<span class="b k">✓ Saldato</span>',fd(x['Data pagamento']),esc(x['Modalità']),fd(x['Scadenza'])]}),'pagamento',CAN?'<button class="mini" id="rc">🧾 Ricevuta 730</button>':''):'')
+           +(s.pagamenti?sec('💶 Pagamenti',['Stagione','Causale','Tipo','Importo','Pagato','Residuo','Data pag.','Modalità','Scadenza'],s.pagamenti.map(x=>{const rs=num(x['Importo'])-num(x['Importo pagato']);return [esc(x['Stagione']),esc(x['Causale']),esc(x['Tipo quota']),eur(x['Importo']),eur(x['Importo pagato']),rs>0.005?`<span class="b o">${eur(rs)}</span>`:'<span class="b k">✓ Saldato</span>',fd(x['Data pagamento']),esc(x['Modalità']),fd(x['Scadenza'])]}),'pagamento',CAN?'<button class="mini" id="rc">🧾 Ricevuta 730</button><span id="rcl">'+ricevuteLinks()+'</span>':''):'')
       +(s.materiale?sec('👕 Materiale sportivo',['Stagione','Materiale','Taglia','Consegnato','Data consegna','Restituito','Data rest.','Note'],s.materiale.map(x=>[esc(x['Stagione']),esc(x['Materiale']),esc(x['Taglia']),yn(x['Consegnato']),fd(x['Data consegna']),yn(x['Restituito']),fd(x['Data restituzione']),esc(x['Note'])]),'materiale'):'');
     document.querySelectorAll('#out table.rt').forEach(t=>{const L=[...t.querySelectorAll('tr.hd th')].map(x=>x.textContent);t.querySelectorAll('tr:not(.hd)').forEach(r=>[...r.children].forEach((td,i)=>{if(!td.classList.contains('ac'))td.dataset.l=L[i]||''}))});
     $('#bk').onclick=backPersone;if($('#rc'))$('#rc').onclick=ricevutaForm;
@@ -502,6 +502,9 @@ async function formLegame(it){
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}}
 }
 /* ---------- Ricevuta per detrazione 730 ---------- */
+function ricevuteLinks(){
+  return (S&&S.ricevute||[]).filter(x=>/^https:\/\//.test(x.link)).map(x=>`<a class="mini" href="${esc(x.link)}" target="_blank" rel="noopener" title="Apri ricevuta ${esc(x.numero)}${x.stagione?' · '+esc(x.stagione):''}" style="text-decoration:none;color:inherit">📄 ${esc(x.numero)}</a>`).join('');
+}
 function ricevutaForm(){
   const P=S.pagamenti||[],gen=(S.legami||[]).filter(l=>l.come==='minore'&&l.altro);
   const stg=[...new Set(P.map(x=>String(x['Stagione'])).filter(Boolean))].sort().reverse();
@@ -535,6 +538,7 @@ function ricevutaView(d){
     const bs=['#rdr','#rml'].map(s=>$(s));bs.forEach(b=>b.disabled=true);$('#me').style.color='';$('#me').textContent='Operazione in corso…';
     try{const r=(await post({action:'ricevuta',op:'invia',id:S.persona.id,numero:d.numero,mail})).data;
       $('#me').style.color='#1a7a2e';const q=new Date().toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(', ',' alle ');
+      if(/^https:\/\//.test(r.link)){S.ricevute=(S.ricevute||[]).filter(x=>x.numero!==d.numero).concat({numero:d.numero,link:r.link});if($('#rcl'))$('#rcl').innerHTML=ricevuteLinks()}
       $('#me').innerHTML='✓ '+(r.to?'Inviata a '+esc(r.to)+' il '+q+'. ':'')+'Salvata su Drive'+(r.to?'':' il '+q)+(/^https:\/\//.test(r.link)?` · <a href="${esc(r.link)}" target="_blank" rel="noopener">apri</a>`:'');}
     catch(e){$('#me').style.color='#b00';$('#me').textContent=e.message}
     $('#rdr').disabled=false;$('#rml').disabled=!d.email}
