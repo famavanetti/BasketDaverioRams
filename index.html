@@ -635,7 +635,7 @@ async function calData(){
   CAL.ev=CAL.cache[k];
 }
 async function calGo(seq){CAL.sc=true;seq=seq||++viewSeq;$('#msg').innerHTML=typeof LD==='function'?LD():'Caricamento…';try{await calData();if(seq!==viewSeq)return;$('#msg').textContent='';calDraw()}catch(e){if(seq===viewSeq)err(e)}}
-function calPage(seq){CAL.d=CAL.d||iToday();$('#out').innerHTML='';return calGo(seq)}
+function calPage(seq){CAL.cache={};CAL.d=CAL.d||iToday();$('#out').innerHTML='';return calGo(seq)}
 const calChip=e=>`<div class="ce" data-ev="${esc(e.id)}|${e.giorno}" style="${est(e)}" title="${esc(e.titolo)}">${e.tutto?'':esc(e.inizio)+' '}${esc(e.titolo)}</div>`;
 function calLay(E){ // affianca gli eventi che si sovrappongono
   let cl=[],end=0;
