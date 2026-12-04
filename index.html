@@ -483,14 +483,51 @@ function form(tp,it){
     <label>N° maglia<input data-x="N° maglia"></label>
     <label>Matricola/Tessera<input data-x="Matricola/Tessera"></label>
     <label>Scadenza tesseramento<input data-x="Scadenza tesseramento" type="date"></label>`:'';
+  /* blocco genitore/tutore: compare solo se la data di nascita indica un minorenne */
+  const P0=PEOPLE||[];
+  const lgb=tp==='persona'&&!it.r&&canOpen()?`<div id="lgb" hidden><h3 class="sub">Genitore / tutore</h3>
+    <p class="hint">La persona è minorenne: collega un genitore o tutore.</p>
+    <label>Genitore<select id="lgm"><option value="esistente">Già in anagrafica</option><option value="nuovo">Nuovo genitore</option></select></label>
+    <div id="lge"><label>Scrivi il cognome e scegli dall’elenco<input id="lga" list="dlg" autocomplete="off"></label>
+      <datalist id="dlg">${P0.map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist></div>
+    <div id="lgn" hidden>
+      <label>Cognome<input id="lgc" autocomplete="off"></label>
+      <label>Nome<input id="lgo" autocomplete="off"></label>
+      <label>Codice fiscale<input id="lgf" autocomplete="off"></label>
+      <label>Email<input id="lgem" type="email" autocomplete="off"></label>
+      <label>Cellulare<input id="lgt" type="tel" autocomplete="off"></label></div>
+    <label>Parentela${selHtml('id','lgp','Parentela','')}</label>
+    <label>Referente per gli avvisi<select id="lgr"><option>Sì</option><option>No</option></select></label></div>`:'';
   const md=document.createElement('div');md.id='md';
-  md.innerHTML=`<div class="box"><h2 style="margin:0">${it.r?'Modifica':'Aggiungi'} ${F.n}</h2>${F.f.map(fld).join('')}${ext}
+  md.innerHTML=`<div class="box"><h2 style="margin:0">${it.r?'Modifica':'Aggiungi'} ${F.n}</h2>${F.f.map(fld).join('')}${lgb}${ext}
     <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
+  if(lgb){
+    const nasc=md.querySelector('[data-f="nascita"]');
+    const upd=()=>{let min=false;const v=nasc.value;
+      if(v){const[y,m,d]=v.split('-').map(Number);if(y>=1900){const n=new Date();let a=n.getFullYear()-y;if(n<new Date(n.getFullYear(),m-1,d))a--;min=a<18}}
+      $('#lgb').hidden=!min};
+    nasc.oninput=upd;nasc.onchange=upd;
+    $('#lgm').onchange=()=>{const nu=$('#lgm').value==='nuovo';$('#lge').hidden=nu;$('#lgn').hidden=!nu};
+  }
+  const resolveG=v=>{const m=/\[([^\]]+)\]\s*$/.exec(v);if(m)return m[1];const n=norm(v).trim(),f=P0.filter(p=>norm(p.nome)===n);return f.length===1?f[0].id:''};
   $('#ms').onclick=async()=>{const dati={};F.f.forEach(([l,k])=>dati[l]=md.querySelector(`[data-f="${k}"]`).value);
     const extra={};md.querySelectorAll('[data-x]').forEach(i=>extra[i.dataset.x]=i.value);
+    let legame=null;
+    if(lgb&&!$('#lgb').hidden){
+      const par=$('#lgp').value,ref=$('#lgr').value;
+      if(!par){$('#me').textContent='Scegli la parentela del genitore/tutore.';return}
+      if($('#lgm').value==='nuovo'){
+        if(!$('#lgc').value.trim()||!$('#lgo').value.trim()){$('#me').textContent='Cognome e nome del genitore sono obbligatori.';return}
+        legame={modo:'nuovo',cognome:$('#lgc').value,nome:$('#lgo').value,cf:$('#lgf').value,email:$('#lgem').value,cellulare:$('#lgt').value,parentela:par,referente:ref};
+      }else{
+        const g=resolveG($('#lga').value);
+        if(!g){$('#me').textContent='Scegli il genitore dai suggerimenti dell’elenco (oppure «Nuovo genitore»).';return}
+        legame={modo:'esistente',id:g,parentela:par,referente:ref};
+      }
+    }
     $('#ms').disabled=true;
-    try{const r=await post({action:'salva',tipo:tp,id:pid,r:it.r||null,dati,extra});md.remove();PEOPLE=null;scheda(tp==='persona'?r.data.id:pid)}
+    try{const r=await post({action:'salva',tipo:tp,id:pid,r:it.r||null,dati,extra,legame});md.remove();PEOPLE=null;scheda(tp==='persona'?r.data.id:pid)}
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}}
 }
 async function formLegame(it){
