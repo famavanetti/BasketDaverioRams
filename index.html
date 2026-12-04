@@ -137,15 +137,25 @@ body.calw .tools select,body.calw .tools .rst,body.calw .tools b{font-size:15px}
 .cfd summary{cursor:pointer;font-weight:700;padding:6px 2px;color:var(--navy)}
 .dd{display:inline-block;width:7px;height:7px;border-radius:50%;margin:1px}
 @media(max-width:700px){
-.cg{min-width:0}.cgh>div{font-size:11px}.cv{font-size:10px;padding:2px 3px}
+.cm{min-width:0;grid-template-columns:repeat(7,minmax(0,1fr))}.ch{padding:6px 0;font-size:11px}.cg{min-width:0}.cgh>div{font-size:11px}.cv{font-size:10px;padding:2px 3px}
 .cm .cd,.cd{min-height:54px;padding:2px}.dn{font-size:12px}
 .lg{display:none}
 }
 @media(min-width:1000px){.agn{width:56px}.agn b{font-size:24px}.agh{font-size:18px}.agt{font-size:14px}.agm{font-size:15px}}
 table.pt{table-layout:fixed;width:100%}table.pt td,table.pt th{overflow:hidden;text-overflow:ellipsis}
+/* guida */
+.gd{max-width:980px}.gs{margin:0 0 16px;scroll-margin-top:8px}.gs .card{padding:14px 16px}.gs h2{margin:0 0 8px;font-size:20px}
+.gs ol{margin:8px 0;padding-left:22px;line-height:1.55}.gs ol li{margin:4px 0}.gs p{line-height:1.5;margin:6px 0}
+.gn{background:#fff8d6;border-left:4px solid var(--yel);padding:8px 12px;border-radius:8px;margin:10px 0;font-size:14px;line-height:1.5}
+.gfs{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;align-items:flex-start}.gf{margin:0;flex:1 1 340px;max-width:100%}.gf.m{flex:0 1 230px}
+.gf img{width:100%;display:block;border:1px solid #d5d8e6;border-radius:10px;background:#fff}.gf figcaption{font-size:13px;color:#5b6280;margin-top:4px}
+.gt{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}.rl{font-size:11px;font-weight:700;background:#e6e8f0;border-radius:6px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+table.gp th,table.gp td{font-size:14px;vertical-align:top}table.gp th:first-child{width:34%}
+.gq{border-bottom:1px solid #e6e8f0;padding:6px 0}.gq summary{cursor:pointer;font-weight:700}.gq p{margin:6px 0 4px}
+@media print{header,nav,.gt,#msg{display:none!important}.gs .card{box-shadow:none;break-inside:avoid}.gf{break-inside:avoid}}
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
-<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="calendario">Calendario</button><button data-a="presenze" hidden>Presenze</button><button data-a="admin" hidden>Admin</button></nav>
+<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="calendario">Calendario</button><button data-a="presenze" hidden>Presenze</button><button data-a="admin" hidden>Admin</button><button data-a="guida">❓ Guida</button></nav>
 <main><div id="login"></div><div id="msg"></div><div id="out"></div></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
@@ -255,6 +265,7 @@ const backPersone=()=>{viewSeq++;if(PEOPLE)renderPersone();else load('persone')}
 async function load(a){
   const seq=++viewSeq;document.body.classList.toggle('calw',a==='calendario');
   if(a==='admin')return adminPage(undefined,seq);
+  if(a==='guida')return guidaPage();
   if(a==='presenze')return presenzePage(seq);
   if(a==='calendario')return calPage(seq);
   const cv=cVer,hit=cGet(a);
@@ -868,6 +879,73 @@ function calForm(e){
     };
     go(false);
   };
+}
+/* ---------- Guida illustrata (per tutti i ruoli; le schermate sono in guida/ con dati di esempio) ---------- */
+const GA=['Admin','Segreteria','Allenatore'];
+const GUIDA=[
+{id:'accesso',t:'🔑 Accedere',r:GA,
+ p:'Si entra con un <b>codice personale di 6-10 cifre</b> che ti assegna l’amministratore. Non servono nome utente né password.',
+ s:['Apri il gestionale dal browser o dall’icona sulla schermata Home del telefono.','Digita il codice sul tastierino e premi <b>OK</b>.','Per uscire premi <b>Esci</b> in alto a destra.'],
+ n:'Dopo 5 codici sbagliati l’accesso si blocca per 15 minuti. La sessione dura 6 ore, poi il programma chiede di nuovo il codice. Non condividere il tuo codice: ogni operazione viene registrata con il tuo nome.',
+ i:[['m-login','Il tastierino di accesso','m']]},
+{id:'scadenze',t:'⏰ Scadenze',r:GA,
+ p:'È la pagina di partenza: mostra ciò che sta per scadere o è già scaduto, raggruppato per tipo e per gruppo.',
+ s:['Badge giallo <b>«tra N gg»</b> = in scadenza (la soglia, di solito 30 giorni, la imposta l’Admin). Badge rosso <b>«SCADUTO»</b> = già scaduto.','I tipi sono: Certificato medico, Tesseramento, Iscrizione (rinnovo), Pagamento (quota non saldata) e Defibrillatore (elettrodi, batteria, manutenzione).','Cerca per nome, tipo o gruppo con la casella in alto. Il secondo menu passa da «Scaduti e in scadenza» a «Solo scaduti» o «Tutte le scadenze».','Admin e Segreteria: tocca una riga per aprire la scheda della persona.'],
+ n:'Gli allenatori vedono solo i propri gruppi; per i pagamenti compare solo «da saldare», senza importi.',
+ i:[['d-scadenze','Scadenze su computer'],['m-scadenze','Scadenze su telefono','m']]},
+{id:'persone',t:'👥 Persone',r:GA,
+ p:'L’elenco di tutti i tesserati, raggruppati per gruppo.',
+ s:['Cerca per nome, gruppo o ruolo. I menu filtrano per gruppo e ruolo, <b>Solo minorenni</b> restringe l’elenco, <b>Azzera</b> toglie i filtri.','Tocca un nome per aprire la scheda.','<b>+ Nuova persona</b> (Admin e Segreteria con permesso di modifica): puoi inserire subito anche il tesseramento.'],
+ n:'Gli allenatori vedono solo le persone dei propri gruppi.',
+ i:[['d-persone','Elenco persone con i filtri']]},
+{id:'scheda',t:'🗂 La scheda di una persona',r:GA,
+ p:'Tutti i dati di una persona in un’unica pagina, divisi in sezioni.',
+ s:['<b>👪 Legami</b>: genitori, tutori e figli, con il referente per gli avvisi. <b>🏀 Tesseramenti</b>: stagione, ruolo, gruppo, maglia, scadenza.','<b>🩺 Certificati</b>: con il link «apri» al file su Drive. <b>✅ Consensi</b>: privacy, foto/video, safeguarding.','<b>📝 Iscrizione</b>, <b>💶 Pagamenti</b> e <b>👕 Materiale sportivo</b>: solo per Admin e Segreteria. <b>📊 Presenze</b>: per gli atleti.','Con il permesso di modifica trovi <b>+ Aggiungi</b> per una nuova riga, ✏️ per modificare e 🗑 per eliminare. Telefono, email e indirizzo sono cliccabili.','<b>🗑 Elimina</b> la persona è solo per l’Admin e cancella anche tutti i dati collegati: il programma chiede conferma.'],
+ i:[['d-scheda','La scheda: dati, presenze, legami'],['d-pagamenti','Iscrizione, pagamenti e materiale','','Admin,Segreteria']]},
+{id:'ricevuta',t:'🧾 Ricevuta per il 730',r:['Admin','Segreteria'],
+ p:'Per la detrazione del 19% delle spese sportive dei ragazzi tra 5 e 18 anni, la società rilascia al genitore una ricevuta con numero progressivo.',
+ s:['Apri la scheda dell’atleta e, nella sezione Pagamenti, premi <b>🧾 Ricevuta 730</b>.','Scegli la stagione, l’<b>anno d’imposta</b> (l’anno in cui sono stati fatti i pagamenti) e il genitore che ha pagato, tra quelli collegati in Legami.','Premi <b>Crea ricevuta</b>: compare l’anteprima con il numero (per esempio 2026/001).','Da lì puoi <b>🖨 stampare</b> o salvare in PDF, <b>💾 salvare su Drive</b> oppure <b>✉️ inviarla</b> all’email del genitore.','Dopo il salvataggio accanto al pulsante compare <b>📄 e il numero</b>: toccalo per riaprire il PDF.'],
+ n:'<b>Perché la ricevuta si possa creare:</b> il ragazzo deve avere tra 5 e 18 anni nell’anno scelto; la quota di iscrizione deve essere saldata; i pagamenti devono essere tracciabili (i contanti vengono esclusi e il programma lo segnala); il genitore deve avere il codice fiscale in scheda. Contano solo i pagamenti con causale «Iscrizione»: il materiale sportivo no, e una riga «Iscrizione + materiale» va divisa in due. Se manca qualcosa, il programma lo spiega. Riaprire una ricevuta già emessa non crea un nuovo numero.',
+ i:[['d-ricevuta-form','Si sceglie stagione, anno e genitore'],['d-ricevuta-view','Anteprima, stampa, Drive, email']]},
+{id:'calendario',t:'📅 Calendario',r:GA,
+ p:'Allenamenti, partite ed eventi. Si apre sempre in <b>Agenda</b>: i prossimi 30 giorni a partire da oggi.',
+ s:['Le viste sono Agenda, Mese, Settimana, 3 giorni e Giorno (su telefono: Agenda, 3 giorni, Mese). Le frecce ‹ › cambiano periodo, <b>Oggi</b> torna ad oggi.','I filtri scelgono tipo, luogo e gruppo; si può colorare per gruppo o per tipo. Su telefono i filtri stanno nel menu <b>Filtri</b>.','Tocca un evento per i dettagli. Nel Mese tocca un giorno per aprirlo.','<b>+ Nuovo evento</b> (Admin e Segreteria con permesso): titolo, tipo, gruppo, luogo, data e orario, oppure tutto il giorno. La ripetizione può essere Lun-Ven, settimanale (scegli i giorni) o mensile, con «Ripeti fino al».','Se il luogo è già occupato nello stesso orario il programma avvisa e chiede se salvare comunque.','Su un evento ripetuto puoi <b>annullare solo una data</b> oppure <b>eliminare la serie</b>; Modifica cambia tutta la serie.'],
+ n:'Gli allenatori vedono gli eventi dei propri gruppi e quelli di tutta la società, ma non li modificano.',
+ i:[['m-agenda','Agenda su telefono','m'],['m-mese','Mese su telefono: i puntini sono gli eventi','m'],['d-evento-form','Nuovo evento (Admin e Segreteria)','','Admin,Segreteria']]},
+{id:'presenze',t:'✅ Presenze',r:GA,
+ p:'L’allenatore segna chi è presente a ogni allenamento o partita; le statistiche si aggiornano da sole.',
+ s:['Nella scheda <b>Presenze → Appello</b> scegli gruppo, data (di solito oggi) e <b>Allenamento</b> o <b>Partita</b>.','Tutti partono presenti (giallo): <b>tocca il nome di chi è assente</b>, diventa bianco. <b>Tutti presenti</b> e <b>Nessuno</b> permettono di ripartire.','Premi <b>Salva appello</b>. Un appello già salvato si può riaprire e correggere.','Gli allenatori possono correggere un appello fino a 14 giorni dopo; poi serve la segreteria. Non si registrano date future.','<b>Statistiche gruppo</b>: per ogni atleta presenze, percentuale (in giallo sotto il 75%) e assenze consecutive (in rosso da 2 in su). Toccando un nome si apre la scheda con il riquadro <b>📊 Presenze</b>: percentuale, allenamenti e partite, media del gruppo e grafico per mese.'],
+ n:'La scheda Presenze compare ad Admin, allenatori e segreteria con permesso di modifica.',
+ i:[['m-appello','Appello su telefono','m'],['d-stat','Statistiche del gruppo']]},
+{id:'admin',t:'⚙️ Amministrazione',r:['Admin'],
+ p:'La scheda <b>Admin</b> riunisce la gestione del programma. È visibile solo all’Admin.',
+ s:['<b>Gruppi</b> e <b>Stagioni</b>: rinominare un gruppo lo aggiorna ovunque; un gruppo o una stagione in uso non si possono eliminare.','<b>Utenti</b>: ruolo (Admin, Segreteria, Allenatore), gruppi per gli allenatori (anche «Tutti»), <b>Attivo</b> e <b>Può modificare</b>. Il pulsante 🔑 imposta il codice (6-10 cifre, non sequenze né cifre tutte uguali, non già usato): il vecchio smette di funzionare.','Dopo ogni modifica agli utenti gli altri devono rifare l’accesso. Non puoi togliere a te stesso il ruolo Admin né eliminarti.','<b>Impostazioni</b>: stagione corrente, soglia «in scadenza» (da 1 a 365 giorni) ed elenchi dei menu (ruoli, tipi di certificato, parentele…).','<b>Defibrillatori</b>: scadenze di elettrodi, batteria e manutenzione, che finiscono nella pagina Scadenze.','<b>Registro</b>: chi ha fatto cosa e quando (accessi, schede aperte, modifiche, ricevute, codici errati).'],
+ i:[['d-admin','Gestione degli utenti'],['d-registro','Il registro delle operazioni']]},
+{id:'permessi',t:'🔐 Chi può fare cosa',r:GA,table:true},
+{id:'faq',t:'❓ Se qualcosa non va',r:GA,faq:[
+ ['Mi dice «Sessione scaduta»','Succede dopo 6 ore o se l’Admin ha cambiato i permessi. Inserisci di nuovo il codice.'],
+ ['Non trovo una persona','Gli allenatori vedono solo i propri gruppi. Una persona compare in un gruppo solo se ha il tesseramento della stagione corrente.'],
+ ['Ho cambiato un dato ma non lo vedo','Aspetta qualche secondo e riapri la pagina. Se hai modificato il foglio Google a mano, l’Admin può usare il menu Gestionale → «Aggiorna subito i dati nell’app».'],
+ ['Il programma non mi fa creare la ricevuta 730','Leggi il messaggio: dice cosa manca (quota non saldata, codice fiscale del genitore, pagamenti in contanti, età fuori dal 5-18…).'],
+ ['Come lo metto sulla schermata Home del telefono','Dal browser: su iPhone Condividi → «Aggiungi a Home»; su Android menu ⋮ → «Aggiungi a schermata Home» o «Installa app».']]}
+];
+const GPERM=[['Vedere scadenze, persone e schede','Tutto','Tutto','Solo i propri gruppi'],['Email e cellulari nell’elenco persone','Sì','Sì','No'],['Iscrizioni, pagamenti, materiale','Sì','Sì','No'],
+ ['Modificare i dati','Sempre','Se «Può modificare»','Se «Può modificare»: solo tesseramenti, certificati e consensi dei propri gruppi'],['Creare una persona','Sì','Se «Può modificare»','No'],['Eliminare una persona','Sì','No','No'],
+ ['Ricevuta 730','Sì','Se «Può modificare»','No'],['Calendario: creare e modificare eventi','Sì','Se «Può modificare»','Solo consultazione'],['Appello presenze','Sì','Se «Può modificare»','Sì (correzioni entro 14 giorni)'],['Scheda Admin e Registro','Sì','No','No']];
+function guidaPage(){
+  const R=ROLE||'Allenatore',L=GUIDA.filter(x=>x.r.includes(R));
+  const rl=r=>r.length===3?'':`<span class="rl">${r.length===1?'Solo '+r[0]:r.join(' e ')}</span>`;
+  const fig=f=>{if(f[3]&&!f[3].split(',').includes(R))return'';return`<figure class="gf ${f[2]||''}"><a href="guida/${f[0]}.jpg" target="_blank" rel="noopener"><img loading="lazy" src="guida/${f[0]}.jpg" alt="${esc(f[1])}"></a><figcaption>${esc(f[1])}</figcaption></figure>`};
+  const sec=x=>`<section class="gs" id="g-${x.id}"><div class="card"><h2>${x.t}${rl(x.r)}</h2>`
+    +(x.p?`<p>${x.p}</p>`:'')+(x.s?`<ol>${x.s.map(y=>`<li>${y}</li>`).join('')}</ol>`:'')+(x.n?`<div class="gn">${x.n}</div>`:'')
+    +(x.table?`<div style="overflow-x:auto"><table class="gp"><tr><th></th><th>Admin</th><th>Segreteria</th><th>Allenatore</th></tr>${GPERM.map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div><p class="hint">«Può modificare» è un’opzione che l’Admin attiva per ogni utente nella scheda Admin → Utenti.</p>`:'')
+    +(x.faq?x.faq.map(q=>`<details class="gq"><summary>${esc(q[0])}</summary><p>${esc(q[1])}</p></details>`).join(''):'')
+    +(x.i?`<div class="gfs">${x.i.map(fig).join('')}</div>`:'')+'</div></section>';
+  $('#msg').textContent='';
+  $('#out').innerHTML=`<div class="gd"><h2 style="margin:4px 0">📘 Guida al gestionale</h2><p class="hint" style="margin:0 0 6px">Le schermate usano dati di esempio inventati. Tocca un’immagine per ingrandirla.</p>
+    <div class="gt">${L.map(x=>`<button class="rst" data-g="${x.id}">${x.t}</button>`).join('')}<button class="rst gprint" id="gpr">🖨 Stampa</button></div>${L.map(sec).join('')}</div>`;
+  document.querySelectorAll('.gt [data-g]').forEach(b=>b.onclick=()=>document.getElementById('g-'+b.dataset.g).scrollIntoView({behavior:'smooth',block:'start'}));
+  $('#gpr').onclick=()=>window.print();
 }
 function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
