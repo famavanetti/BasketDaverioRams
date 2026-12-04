@@ -188,7 +188,7 @@ async function post(b){
       if(r.error==='SESSIONE_SCADUTA'){logout(true);throw new Error('Sessione scaduta: inserisci di nuovo il codice.')}
       throw new Error(r.error)
     }
-    if(['salva','elimina','admin','ricevuta'].indexOf(action)>=0)cClear(); // i dati sono cambiati: la copia locale non vale più
+    if(['salva','elimina','admin','ricevuta','richieste'].indexOf(action)>=0)cClear(); // i dati sono cambiati: la copia locale non vale più
     return r;
   }catch(e){
     if(e.name==='AbortError')throw new Error('Il server sta impiegando troppo tempo (45 secondi). Riprova; se continua, avvisa l’amministratore.');
@@ -903,16 +903,51 @@ function richView(x){
     <h3 class="sub">Consensi</h3>${row('Privacy',ck(c.privacy))}${row('Foto/video',ck(c.foto))}${row('Safeguarding',ck(c.safeguarding))}${row('Informativa',d._informativa)}
     <p id="me" style="margin:10px 0 0;color:#b00"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="rst" id="mc">Chiudi</button>
-    ${x.stato==='Nuova'?'<button class="rst" id="rrj" style="background:#f8cbad">Respingi</button><button class="rst" id="rap" disabled title="Prossimo passo">Approva (in arrivo)</button>':''}
+    ${x.stato==='Nuova'?'<button class="rst" id="rrj" style="background:#f8cbad">Respingi</button><button class="rst" id="rap" style="background:var(--yel);font-weight:700">Approva…</button>':''}
     ${x.stato==='Respinta'?'<button class="rst" id="rro">Riapri</button>':''}</div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
   const go=async st=>{
     if(st==='Respinta'&&!confirm('Respingere questa richiesta?'))return;
     document.querySelectorAll('#md button').forEach(b=>b.disabled=true);$('#me').textContent='';
     try{await post({action:'richieste',op:'stato',r:x.r,id:x.id,stato:st});x.stato=st;x.da='tu';x.quando=new Date().toISOString();md.remove();renderRich()}
-    catch(e){$('#me').textContent=e.message;document.querySelectorAll('#md button').forEach(b=>b.disabled=false);if($('#rap'))$('#rap').disabled=true}
+    catch(e){$('#me').textContent=e.message;document.querySelectorAll('#md button').forEach(b=>b.disabled=false);}
   };
-  if($('#rrj'))$('#rrj').onclick=()=>go('Respinta');if($('#rro'))$('#rro').onclick=()=>go('Nuova');
+  if($('#rap'))$('#rap').onclick=()=>{md.remove();richApprova(x)};if($('#rrj'))$('#rrj').onclick=()=>go('Respinta');if($('#rro'))$('#rro').onclick=()=>go('Nuova');
+}
+
+async function richApprova(x){
+  const d=x.dati||{};
+  if(!LISTE||!LISTE.gruppi)await refreshL();
+  const L=LISTE||{},gr=L.gruppi||[],nz=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const gp=gr.find(g=>nz(g)===nz(d.a_gruppo))||'';
+  const ru=L['Ruoli tesserato']||['Atleta'],pa=L['Parentela']||['Madre','Padre','Tutore','Altro'],st=L['Stato iscrizione']||['In attesa','Confermata'];
+  const op=(a,v,ph)=>(ph?`<option value="">${ph}</option>`:'')+a.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('');
+  const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">Approva richiesta</h2>
+    <p class="hint">${esc((d.a_cognome||'')+' '+(d.a_nome||''))} · genitore ${esc((d.g_cognome||'')+' '+(d.g_nome||''))}</p>
+    <p class="hint">Gruppo scritto dal genitore: <b>${esc(d.a_gruppo||'—')}</b></p>
+    <label class="fl">Gruppo<select id="ag">${op(gr,gp,'— scegli —')}</select></label>
+    <label class="fl">Ruolo<select id="ar">${op(ru,ru.includes('Atleta')?'Atleta':ru[0])}</select></label>
+    <label class="fl">Parentela del genitore<select id="ap">${op(pa,'','— scegli —')}</select></label>
+    <label class="fl">Stato iscrizione<select id="as">${op(st,st.includes('In attesa')?'In attesa':st[0])}</select></label>
+    <label class="fl">Scadenza tesseramento (facoltativa)<input type="date" id="ad2"></label>
+    <p class="hint" style="margin-top:10px">Verranno creati: ragazzo/a, genitore, legame (referente avvisi), tesseramento, iscrizione e consensi. Se il codice fiscale è già in anagrafica la persona viene riutilizzata, non duplicata.</p>
+    <p id="me" style="margin:8px 0 0;color:#b00"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="rst" id="mc">Annulla</button><button class="rst" id="ok" style="background:var(--yel);font-weight:700">Conferma approvazione</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>{md.remove();richView(x)};
+  $('#ok').onclick=async()=>{
+    if(!$('#ag').value||!$('#ap').value){$('#me').textContent='Scegli gruppo e parentela.';return}
+    document.querySelectorAll('#md button').forEach(b=>b.disabled=true);$('#me').textContent='';
+    try{
+      const r=(await post({action:'richieste',op:'approva',r:x.r,id:x.id,gruppo:$('#ag').value,ruolo:$('#ar').value,parentela:$('#ap').value,stato:$('#as').value,scadenza:$('#ad2').value})).data;
+      x.stato='Approvata';x.da='tu';x.quando=new Date().toISOString();
+      md.querySelector('.box').innerHTML=`<h2 style="margin:0">Richiesta approvata ✓</h2><p style="margin:10px 0 0">${esc(r.nome)}</p>
+        ${r.creati.length?`<p class="hint">Creati: ${esc(r.creati.join(', '))}</p>`:''}${r.riusati.length?`<p class="hint">Già presenti, non duplicati: ${esc(r.riusati.join(', '))}</p>`:''}
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="rst" id="mc">Chiudi</button><button class="rst" id="sc" style="background:var(--yel);font-weight:700">Apri scheda</button></div>`;
+      $('#mc').onclick=()=>{md.remove();renderRich()};
+      $('#sc').onclick=()=>{md.remove();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.a==='persone'));scheda(r.id)};
+    }catch(e){$('#me').textContent=e.message;document.querySelectorAll('#md button').forEach(b=>b.disabled=false)}
+  };
 }
 function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
