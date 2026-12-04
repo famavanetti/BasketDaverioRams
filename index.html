@@ -883,12 +883,12 @@ function renderRich(){
   const cnt=s=>RICH.filter(x=>x.stato===s).length,L=RFL==='Tutte'?RICH:RICH.filter(x=>x.stato===RFL);
   const tab=(k,t)=>`<button class="rst${RFL===k?' on':''}" data-f="${k}">${t}</button>`;
   const cl={Nuova:'o',Respinta:'r',Approvata:'k'};
-  $('#out').innerHTML=`<div class="tools">${tab('Nuova','Nuove ('+cnt('Nuova')+')')}${tab('Respinta','Respinte ('+cnt('Respinta')+')')}${tab('Approvata','Approvate ('+cnt('Approvata')+')')}${tab('Tutte','Tutte')}<button class="rst" id="rrl">↻ Aggiorna</button></div>`
+  $('#out').innerHTML=`<div class="tools">${tab('Nuova','Nuove ('+cnt('Nuova')+')')}${tab('Respinta','Respinte ('+cnt('Respinta')+')')}${tab('Approvata','Approvate ('+cnt('Approvata')+')')}${tab('Tutte','Tutte')}<button class="rst" id="rrl">↻ Aggiorna</button><button class="rst" id="rmod" style="margin-left:auto;background:var(--yel);font-weight:700">✉ Invia modulo</button></div>`
   +(L.length?`<div class="card"><table><tr><th>Ricevuta il</th><th>Ragazzo/a</th><th>Genitore</th><th>Gruppo</th><th>Stato</th></tr>${L.map(x=>{const d=x.dati||{};
     return `<tr class="cl" data-r="${x.r}"><td>${esc(fdt(x.data))}</td><td>${esc((d.a_cognome||'')+' '+(d.a_nome||''))}${x.dupA?' <span class="b o">già in anagrafica</span>':''}</td><td>${esc((d.g_cognome||'')+' '+(d.g_nome||''))}</td><td>${esc(d.a_gruppo||'')}</td><td><span class="b ${cl[x.stato]||''}">${esc(x.stato)}</span></td></tr>`}).join('')}</table></div>`
   :'<p style="color:#5b6280">Nessuna richiesta in questo elenco.</p>');
   document.querySelectorAll('#out [data-f]').forEach(b=>b.onclick=()=>{RFL=b.dataset.f;renderRich()});
-  $('#rrl').onclick=()=>richPage(++viewSeq);
+  $('#rrl').onclick=()=>richPage(++viewSeq);$('#rmod').onclick=richModulo;
   document.querySelectorAll('#out tr.cl').forEach(t=>t.onclick=()=>richView(RICH.find(x=>x.r===Number(t.dataset.r))));
 }
 function richView(x){
@@ -915,6 +915,8 @@ function richView(x){
   if($('#rap'))$('#rap').onclick=()=>{md.remove();richApprova(x)};if($('#rrj'))$('#rrj').onclick=()=>go('Respinta');if($('#rro'))$('#rro').onclick=()=>go('Nuova');
 }
 
+const rieMsg=q=>!q?'':q.errore?`<p class="hint" style="color:#b00">Riepilogo non creato: ${esc(q.errore)}</p>`
+  :`<p class="hint" style="color:#1a7a2e">Riepilogo PDF salvato su Drive${q.to?' e inviato a '+esc(q.to):''}${q.mailErr?'. Email non inviata: '+esc(q.mailErr):''}. <a href="${esc(q.link)}" target="_blank" rel="noopener">Apri</a></p>`;
 async function richApprova(x){
   const d=x.dati||{};
   if(!LISTE||!LISTE.gruppi)await refreshL();
@@ -931,6 +933,7 @@ async function richApprova(x){
     <label class="fl">Parentela del genitore<select id="ap">${op(pa,'','— scegli —')}</select></label>
     <label class="fl">Stato iscrizione<select id="as">${op(st,st.includes('In attesa')?'In attesa':st[0])}</select></label>
     <label class="fl">Scadenza tesseramento (facoltativa)<input type="date" id="ad2"></label>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="ai" checked> Invia il riepilogo (PDF) per email al genitore</label>
     <p class="hint" style="margin-top:10px">Verranno creati: ragazzo/a, genitore, legame (referente avvisi), tesseramento, iscrizione e consensi. Se il codice fiscale è già in anagrafica la persona viene riutilizzata, non duplicata.</p>
     <p id="me" style="margin:8px 0 0;color:#b00"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="rst" id="mc">Annulla</button><button class="rst" id="ok" style="background:var(--yel);font-weight:700">Conferma approvazione</button></div></div>`;
@@ -939,14 +942,36 @@ async function richApprova(x){
     if(!$('#ag').value||!$('#ap').value){$('#me').textContent='Scegli gruppo e parentela.';return}
     document.querySelectorAll('#md button').forEach(b=>b.disabled=true);$('#me').textContent='';
     try{
-      const r=(await post({action:'richieste',op:'approva',r:x.r,id:x.id,gruppo:$('#ag').value,ruolo:$('#ar').value,parentela:$('#ap').value,stato:$('#as').value,scadenza:$('#ad2').value})).data;
+      const r=(await post({action:'richieste',op:'approva',r:x.r,id:x.id,gruppo:$('#ag').value,ruolo:$('#ar').value,parentela:$('#ap').value,stato:$('#as').value,scadenza:$('#ad2').value,invia:$('#ai').checked})).data;
       x.stato='Approvata';x.da='tu';x.quando=new Date().toISOString();
       md.querySelector('.box').innerHTML=`<h2 style="margin:0">Richiesta approvata ✓</h2><p style="margin:10px 0 0">${esc(r.nome)}</p>
-        ${r.creati.length?`<p class="hint">Creati: ${esc(r.creati.join(', '))}</p>`:''}${r.riusati.length?`<p class="hint">Già presenti, non duplicati: ${esc(r.riusati.join(', '))}</p>`:''}
+        ${r.creati.length?`<p class="hint">Creati: ${esc(r.creati.join(', '))}</p>`:''}${r.riusati.length?`<p class="hint">Già presenti, non duplicati: ${esc(r.riusati.join(', '))}</p>`:''}${rieMsg(r.riepilogo)}
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="rst" id="mc">Chiudi</button><button class="rst" id="sc" style="background:var(--yel);font-weight:700">Apri scheda</button></div>`;
       $('#mc').onclick=()=>{md.remove();renderRich()};
       $('#sc').onclick=()=>{md.remove();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.a==='persone'));scheda(r.id)};
     }catch(e){$('#me').textContent=e.message;document.querySelectorAll('#md button').forEach(b=>b.disabled=false)}
+  };
+}
+
+function richModulo(){
+  const url=new URL('form.html',location.href).href,md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">Invia il modulo di iscrizione</h2>
+    <p class="hint">Il genitore riceve il link, compila il modulo e la richiesta compare qui sotto «Nuove».</p>
+    <label class="fl">Email del genitore<input type="email" id="mm1" placeholder="nome@esempio.it"></label>
+    <label class="fl">Nome (facoltativo)<input type="text" id="mn1" placeholder="es. Marco"></label>
+    <p class="hint">Link del modulo: <span style="word-break:break-all">${esc(url)}</span></p>
+    <p id="me" style="margin:8px 0 0;color:#b00"></p><p id="mo" style="margin:8px 0 0;color:#1a7a2e"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="rst" id="mc">Chiudi</button><button class="rst" id="mcp">Copia link</button><button class="rst" id="mop">Apri modulo</button><button class="rst" id="msd" style="background:var(--yel);font-weight:700">Invia email</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  $('#mop').onclick=()=>window.open(url,'_blank','noopener');
+  $('#mcp').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('#mo').textContent='Link copiato.'}catch(e){$('#me').textContent='Copia non riuscita: seleziona il link e copialo a mano.'}};
+  $('#msd').onclick=async()=>{
+    const to=$('#mm1').value.trim();$('#me').textContent='';$('#mo').textContent='';
+    if(!/^\S+@\S+\.\S+$/.test(to)){$('#me').textContent='Inserisci un indirizzo email valido.';return}
+    document.querySelectorAll('#md button').forEach(b=>b.disabled=true);
+    try{await post({action:'richieste',op:'invia',to,nome:$('#mn1').value.trim(),url});$('#mo').textContent='Email inviata a '+to+'.';$('#mm1').value='';$('#mn1').value=''}
+    catch(e){$('#me').textContent=e.message}
+    document.querySelectorAll('#md button').forEach(b=>b.disabled=false);
   };
 }
 function err(e){$('#msg').textContent='Errore: '+e.message}
