@@ -643,7 +643,7 @@ async function adminImp(seq){
     $('#isv').disabled=false}
 }
 /* ---------- Calendario ---------- */
-const CAL={col:'gruppo',v:window.innerWidth<700?'agenda':'settimana',d:'',f:{t:'',l:'',g:''},ev:[],win:null,fo:false};
+const CAL={col:'gruppo',v:'agenda',d:'',f:{t:'',l:'',g:''},ev:[],win:null,fo:false};
 Object.assign(DEF,{'Tipi evento':['Allenamento','Partita','Torneo','Evento società','Occupazione palestra'],'Luoghi':['Daverio Palestra comunale','Palestra scolastica','Campo esterno','Trasferta']}); // valori di partenza: si possono sostituire con le colonne «Tipi evento» e «Luoghi» in Impostazioni
 const CT={'Allenamento':'#2f80ed','Partita':'#e8710a','Torneo':'#d93636','Evento società':'#7a4fc9','Occupazione palestra':'#6b7280'};
 const ctc=t=>CT[t]||'#0f7fa8';
@@ -727,7 +727,7 @@ async function calGo(seq,force){
     if(ch||!have){calApply();calDraw(false)}
   }catch(e){if(seq!==viewSeq)return;if(!have)calDraw(false);if(!have||force)err(e)}
 }
-function calPage(seq){CAL.d=CAL.d||iToday();if(MOB()&&['agenda','3gg','mese'].indexOf(CAL.v)<0)CAL.v='agenda';return calGo(seq)}
+function calPage(seq){CAL.v='agenda';CAL.d=iToday();return calGo(seq)} // ogni volta che si apre la scheda Calendario parte dall'agenda di oggi
 const calChip=e=>`<div class="ce" data-ev="${esc(e.id)}|${e.giorno}" style="${est(e)}" title="${esc(e.titolo)}">${e.tutto?'':esc(e.inizio)+' '}${esc(e.titolo)}</div>`;
 function calLay(E){ // affianca gli eventi che si sovrappongono
   let cl=[],end=0;
