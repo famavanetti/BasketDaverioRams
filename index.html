@@ -124,6 +124,24 @@ body.calw .tools select,body.calw .tools .rst,body.calw .tools b{font-size:15px}
 @media(min-width:1900px){
 .cd{min-height:160px}.ce{font-size:16px}.cv{font-size:16px}.ch,.cgh>div{font-size:16px}.hr div{font-size:14px}.ag{font-size:19px}.lc{font-size:16px}
 }
+/* calendario: agenda a schede, caricamento leggero, telefono */
+.agd{display:flex;gap:10px;margin:0 0 12px;align-items:flex-start}
+.agn{flex:none;width:48px;text-align:center;background:#fff;border-radius:12px;padding:5px 0;line-height:1.15;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.agn b{display:block;font-size:20px}.agn span{display:block;font-size:12px;font-weight:700;color:#5b6280;text-transform:uppercase}.agn small{font-size:11px;color:#9aa0b8}
+.agn.td{background:var(--yel)}
+.agl{flex:1;min-width:0}
+.agc{border-radius:10px;padding:8px 10px;margin:0 0 6px;cursor:pointer}
+.agt{font-size:13px;font-weight:700}.agh{font-size:16px;font-weight:700;line-height:1.25}.agm{font-size:13px;opacity:.85}
+.cld{text-align:center;color:#5b6280;font-size:14px;padding:6px}
+.sk{height:60px;border-radius:12px;background:#e6e8f0;margin:8px 0;animation:ldp 1.3s ease-in-out infinite}
+.cfd summary{cursor:pointer;font-weight:700;padding:6px 2px;color:var(--navy)}
+.dd{display:inline-block;width:7px;height:7px;border-radius:50%;margin:1px}
+@media(max-width:700px){
+.cg{min-width:0}.cgh>div{font-size:11px}.cv{font-size:10px;padding:2px 3px}
+.cm .cd,.cd{min-height:54px;padding:2px}.dn{font-size:12px}
+.lg{display:none}
+}
+@media(min-width:1000px){.agn{width:56px}.agn b{font-size:24px}.agh{font-size:18px}.agt{font-size:14px}.agm{font-size:15px}}
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
 <nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="calendario">Calendario</button><button data-a="presenze" hidden>Presenze</button><button data-a="admin" hidden>Admin</button></nav>
@@ -186,8 +204,8 @@ async function enter(){
   try{const r=await post({action:'login',codice:code});cClear();code='';token=r.session;sessionStorage.setItem('s',token);start()}
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
-function start(){viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('scadenze')}
-function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
+function start(){viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('scadenze');setTimeout(()=>{if(typeof calPrefetch==='function')calPrefetch()},1200)}
+function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;if(typeof CAL!=='undefined')CAL.win=null;try{sessionStorage.removeItem('calw')}catch(x){}PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
 window.onload=()=>token?start():keypad();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
@@ -624,7 +642,7 @@ async function adminImp(seq){
     $('#isv').disabled=false}
 }
 /* ---------- Calendario ---------- */
-const CAL={col:'gruppo',v:window.innerWidth<700?'agenda':'settimana',d:'',f:{t:'',l:'',g:''},ev:[],cache:{}};
+const CAL={col:'gruppo',v:window.innerWidth<700?'agenda':'settimana',d:'',f:{t:'',l:'',g:''},ev:[],win:null,fo:false};
 Object.assign(DEF,{'Tipi evento':['Allenamento','Partita','Torneo','Evento società','Occupazione palestra'],'Luoghi':['Daverio Palestra comunale','Palestra scolastica','Campo esterno','Trasferta']}); // valori di partenza: si possono sostituire con le colonne «Tipi evento» e «Luoghi» in Impostazioni
 const CT={'Allenamento':'#2f80ed','Partita':'#e8710a','Torneo':'#d93636','Evento società':'#7a4fc9','Occupazione palestra':'#6b7280'};
 const ctc=t=>CT[t]||'#0f7fa8';
@@ -666,13 +684,49 @@ function calLabel(){
   if(v==='giorno')return GL[iDow(a)]+' '+iFull(a);
   return iDm(a)+' – '+iFull(b);
 }
-async function calData(){
-  const[r0,r1]=calRange(),k=token+'|'+r0+'|'+r1; // la cache dipende dalla sessione: un altro utente non vede i dati del precedente
-  if(!CAL.cache[k]){const r=await post({action:'calendario',da:r0,a:r1});setU(r.user);if(!r.data||!Array.isArray(r.data.eventi))throw new Error('Il server non riconosce ancora il calendario: controlla le righe «calendario» ed «evento» in doPost e distribuisci una nuova versione dell’app web.');CAL.cache[k]=r.data.eventi}
-  CAL.ev=CAL.cache[k];
+const MOB=()=>window.innerWidth<700;
+let CALP=null;
+/* Il calendario scarica UNA volta una finestra larga (circa 13 mesi) e poi filtra in locale:
+   cambiare mese/vista non fa più richieste. L'ultima copia resta in sessionStorage e si mostra subito. */
+function calWinOf(){const da=iAdd(iMonth(CAL.d,0),-31);return[da,iAdd(da,390)]}
+function calIn(r0,r1){const w=CAL.win;return !!(w&&w.tok===token&&r0>=w.da&&r1<=w.a)}
+function calLoadStore(){
+  if(CAL.win&&CAL.win.tok===token)return;CAL.win=null;
+  try{const w=JSON.parse(sessionStorage.getItem('calw')||'null');if(w&&w.tok===token&&Date.now()-w.t<6*36e5)CAL.win=w}catch(x){}
 }
-async function calGo(seq){CAL.sc=true;seq=seq||++viewSeq;$('#msg').innerHTML=typeof LD==='function'?LD():'Caricamento…';try{await calData();if(seq!==viewSeq)return;$('#msg').textContent='';calDraw()}catch(e){if(seq===viewSeq)err(e)}}
-function calPage(seq){CAL.d=CAL.d||iToday();$('#out').innerHTML='';return calGo(seq)}
+function calApply(){const[r0,r1]=calRange();CAL.ev=calIn(r0,r1)?CAL.win.ev.filter(e=>e.giorno>=r0&&e.giorno<=r1):[]}
+function calFetch(){ // true se i dati sono cambiati
+  const[da,a]=calWinOf(),tok=token,k=tok+'|'+da;
+  if(CALP&&CALP.k===k)return CALP.p;
+  const p=post({action:'calendario',da:da,a:a}).then(r=>{
+    setU(r.user);
+    if(!r.data||!Array.isArray(r.data.eventi))throw new Error('Il server non riconosce ancora il calendario: controlla le righe «calendario» ed «evento» in doPost e distribuisci una nuova versione dell’app web.');
+    const w={tok:tok,da:da,a:a,t:Date.now(),ev:r.data.eventi};
+    const old=CAL.win&&CAL.win.tok===tok&&CAL.win.da===da?JSON.stringify(CAL.win.ev):null;
+    if(tok!==token)return false; // nel frattempo è cambiato l'utente
+    CAL.win=w;try{sessionStorage.setItem('calw',JSON.stringify(w))}catch(x){}
+    return old!==JSON.stringify(w.ev);
+  }).finally(()=>{if(CALP&&CALP.k===k)CALP=null});
+  CALP={k:k,p:p};return p;
+}
+function calPrefetch(){ // dopo l'accesso: scarica il calendario in silenzio, così la scheda si apre già pronta
+  if(!token)return;CAL.d=CAL.d||iToday();calLoadStore();
+  const[r0,r1]=calRange();if(calIn(r0,r1))return;
+  calFetch().catch(()=>{});
+}
+async function calGo(seq,force){
+  seq=seq||++viewSeq;CAL.sc=true;calLoadStore();
+  const[r0,r1]=calRange(),have=calIn(r0,r1);
+  $('#msg').textContent='';
+  calApply();calDraw(!have); // si disegna subito: dati in cache oppure scheletro, mai la schermata col logo
+  if(have&&!force&&Date.now()-CAL.win.t<45000)return;
+  try{
+    const ch=await calFetch();
+    if(seq!==viewSeq)return;
+    if(ch||!have){calApply();calDraw(false)}
+  }catch(e){if(seq!==viewSeq)return;if(!have)calDraw(false);if(!have||force)err(e)}
+}
+function calPage(seq){CAL.d=CAL.d||iToday();if(MOB()&&['agenda','3gg','mese'].indexOf(CAL.v)<0)CAL.v='agenda';return calGo(seq)}
 const calChip=e=>`<div class="ce" data-ev="${esc(e.id)}|${e.giorno}" style="${est(e)}" title="${esc(e.titolo)}">${e.tutto?'':esc(e.inizio)+' '}${esc(e.titolo)}</div>`;
 function calLay(E){ // affianca gli eventi che si sovrappongono
   let cl=[],end=0;
@@ -690,7 +744,7 @@ function calMese(L,r0){
   for(let i=0;i<42;i++){
     const d=iAdd(r0,i),E=L.filter(e=>e.giorno===d);
     h+=`<div class="cd${d.slice(0,7)!==m?' of':''}${d===today?' td':''}" data-day="${d}"><div class="dn">${+d.slice(8)}</div>`
-      +E.slice(0,3).map(calChip).join('')+(E.length>3?`<div class="mo">+${E.length-3} altri</div>`:'')+'</div>';
+      +(MOB()?E.slice(0,6).map(e=>`<i class="dd" style="background:${ecol(e)}"></i>`).join(''):E.slice(0,3).map(calChip).join('')+(E.length>3?`<div class="mo">+${E.length-3} altri</div>`:''))+'</div>';
   }
   return h+'</div>';
 }
@@ -711,29 +765,41 @@ function calGrid(L,r0,n){
 }
 function calAgenda(L){
   if(!L.length)return'<p style="text-align:center">Nessun evento nel periodo.</p>';
-  const G={};L.forEach(e=>(G[e.giorno]=G[e.giorno]||[]).push(e));
-  return Object.keys(G).sort().map(d=>`<h3 style="margin:10px 4px 4px">${GL[iDow(d)]} ${iFull(d)}</h3>`
-    +G[d].map(e=>`<div class="ag" data-ev="${esc(e.id)}|${d}"><span class="dt" style="background:${ecol(e)}"></span><b>${e.tutto?'Tutto il giorno':esc(e.inizio)+' – '+esc(e.fine)}</b> ${esc(e.titolo)} <small>${[e.gruppo,e.luogo].filter(Boolean).map(esc).join(' · ')}</small></div>`).join('')).join('');
+  const G={},today=iToday();L.forEach(e=>(G[e.giorno]=G[e.giorno]||[]).push(e));
+  return Object.keys(G).sort().map(d=>{
+    const E=G[d].slice().sort((a,b)=>(a.tutto?'':a.inizio||'').localeCompare(b.tutto?'':b.inizio||''));
+    return `<div class="agd"><div class="agn${d===today?' td':''}"><b>${+d.slice(8)}</b><span>${GS[iDow(d)]}</span><small>${MESI[+d.slice(5,7)-1].slice(0,3)}</small></div><div class="agl">`
+      +E.map(e=>{const m=[e.gruppo,e.luogo].filter(Boolean).map(esc).join(' · ');
+        return `<div class="agc" data-ev="${esc(e.id)}|${d}" style="${est(e)}"><div class="agt">${e.tutto?'Tutto il giorno':esc(e.inizio)+' – '+esc(e.fine)}</div><div class="agh">${esc(e.titolo)}</div>${m?`<div class="agm">${m}</div>`:''}</div>`}).join('')+'</div></div>';
+  }).join('');
 }
-function calDraw(){
-  const[r0]=calRange(),f=CAL.f;
+function calDraw(loading){
+  const[r0]=calRange(),f=CAL.f,mob=MOB();
   const L=CAL.ev.filter(e=>(!f.t||e.tipo===f.t)&&(!f.l||e.luogo===f.l)&&(!f.g||e.gruppo===f.g));
   const opt=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
   const lst=(base,k)=>[...new Set([...base,...CAL.ev.map(e=>e[k]).filter(Boolean)])];
   const sel=(id,all,a,v)=>`<select id="${id}">${opt('',all,!v)}${a.map(x=>opt(x,x,v===x)).join('')}</select>`;
   const lk=new Map();L.forEach(e=>{const k=(CAL.col==='gruppo'&&e.gruppo&&e.gruppo!=='Tutti')?e.gruppo:e.tipo;if(k&&!lk.has(k))lk.set(k,ecol(e))});
   const legend=[...lk].sort((a,b)=>a[0].localeCompare(b[0],'it',{numeric:true})).map(([k,c])=>`<span class="lc" style="background:${rgba(c,.25)};border-left:4px solid ${c};color:${dk(c,.55)}">${esc(k)}</span>`).join('');
-  $('#out').innerHTML=`<div class="tools"><button class="rst" id="cp">‹</button><button class="rst" id="cn">›</button><button class="rst" id="ct">Oggi</button>
-    <b style="align-self:center;min-width:140px">${esc(calLabel())}</b>
-    ${[['mese','Mese'],['settimana','Settimana'],['3gg','3 giorni'],['giorno','Giorno'],['agenda','Agenda']].map(([k,t])=>`<button class="rst${CAL.v===k?' on':''}" data-cv="${k}">${t}</button>`).join('')}</div>
-    <div class="tools">${sel('cft','Tutti i tipi',lst(LN('Tipi evento'),'tipo'),f.t)}${sel('cfl','Tutti i luoghi',lst(LN('Luoghi'),'luogo'),f.l)}${sel('cfg','Tutti i gruppi',lst((LISTE&&LISTE.gruppi)||[],'gruppo'),f.g)}
-    <select id="ccol"><option value="gruppo">Colori per gruppo</option><option value="tipo">Colori per tipo</option></select>${NEW?'<button class="rst" id="cnew" style="background:var(--yel);font-weight:700">+ Nuovo evento</button>':''}</div>
-    <div class="lg">${legend}</div><div class="card" style="padding:8px">${CAL.v==='mese'?calMese(L,r0):CAL.v==='agenda'?calAgenda(L):calGrid(L,r0,CAL.v==='settimana'?7:CAL.v==='3gg'?3:1)}</div>`;
+  const VW=mob?[['agenda','Agenda'],['3gg','3 giorni'],['mese','Mese']]:[['mese','Mese'],['settimana','Settimana'],['3gg','3 giorni'],['giorno','Giorno'],['agenda','Agenda']];
+  const views=VW.map(([k,t])=>`<button class="rst${CAL.v===k?' on':''}" data-cv="${k}"${mob?' style="flex:1"':''}>${t}</button>`).join('');
+  const nb=NEW?'<button class="rst" id="cnew" style="background:var(--yel);font-weight:700">+ Nuovo evento</button>':'';
+  const filt=`${sel('cft','Tutti i tipi',lst(LN('Tipi evento'),'tipo'),f.t)}${sel('cfl','Tutti i luoghi',lst(LN('Luoghi'),'luogo'),f.l)}${sel('cfg','Tutti i gruppi',lst((LISTE&&LISTE.gruppi)||[],'gruppo'),f.g)}<select id="ccol"><option value="gruppo">Colori per gruppo</option><option value="tipo">Colori per tipo</option></select>`;
+  const nf=[f.t,f.l,f.g].filter(Boolean).length;
+  const lab=`<b style="align-self:center;${mob?'flex:1;text-align:center':'min-width:140px'}">${esc(calLabel())}</b>`;
+  const top=mob?`<div class="tools"><button class="rst" id="cp">‹</button>${lab}<button class="rst" id="cn">›</button><button class="rst" id="ct">Oggi</button></div><div class="tools">${views}</div>`
+    :`<div class="tools"><button class="rst" id="cp">‹</button><button class="rst" id="cn">›</button><button class="rst" id="ct">Oggi</button>${lab}${views}</div>`;
+  const flt=mob?`<details class="cfd"${CAL.fo||nf?' open':''}><summary>Filtri${nf?' ('+nf+')':''}</summary><div class="tools">${filt}</div></details>${nb?'<div class="tools">'+nb.replace('<button','<button style="flex:1;background:var(--yel);font-weight:700"').replace(' style="background:var(--yel);font-weight:700"','')+'</div>':''}`
+    :`<div class="tools">${filt}${nb}</div>`;
+  const sk='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+  const body=CAL.v==='agenda'?(loading?sk:calAgenda(L)):'<div class="card" style="padding:8px">'+(CAL.v==='mese'?calMese(L,r0):calGrid(L,r0,CAL.v==='settimana'?7:CAL.v==='3gg'?3:1))+'</div>';
+  $('#out').innerHTML=top+flt+`<div class="lg">${legend}</div>${loading&&CAL.v!=='agenda'?'<div class="cld">Carico gli eventi…</div>':''}`+body;
+  const cfd=document.querySelector('.cfd');if(cfd)cfd.ontoggle=()=>{CAL.fo=cfd.open};
   $('#cp').onclick=()=>{calStep(-1);calGo()};$('#cn').onclick=()=>{calStep(1);calGo()};$('#ct').onclick=()=>{CAL.d=iToday();calGo()};
   document.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{CAL.v=b.dataset.cv;calGo()});
   $('#cft').onchange=e=>{CAL.f.t=e.target.value;calDraw()};$('#cfl').onchange=e=>{CAL.f.l=e.target.value;calDraw()};$('#cfg').onchange=e=>{CAL.f.g=e.target.value;calDraw()};$('#ccol').value=CAL.col;$('#ccol').onchange=e=>{CAL.col=e.target.value;calDraw()};
   if($('#cnew'))$('#cnew').onclick=()=>calForm(null);
-  document.querySelectorAll('.cd').forEach(c=>c.onclick=()=>{CAL.v='giorno';CAL.d=c.dataset.day;calGo()});
+  document.querySelectorAll('.cd').forEach(c=>c.onclick=()=>{CAL.v=MOB()?'agenda':'giorno';CAL.d=c.dataset.day;calGo()});
   document.querySelectorAll('[data-ev]').forEach(x=>x.onclick=ev=>{ev.stopPropagation();const[id,g]=x.dataset.ev.split('|'),e=CAL.ev.find(y=>y.id===id&&y.giorno===g);if(e)calDet(e)});
   const gb=document.querySelector('.cgb');if(CAL.sc&&gb){window.scrollTo(0,Math.max(0,gb.getBoundingClientRect().top+window.scrollY+(16-H0)*HP-140));} // griglia oraria: porta in vista le 16:00
   CAL.sc=false;
@@ -754,7 +820,7 @@ function calDet(e){
     ${NEW?`${e.rip!=='Nessuna'?'<button class="rst" id="esk">Annulla solo questa data</button>':''}<button class="rst" id="edl" style="background:#f8cbad">${e.rip!=='Nessuna'?'Elimina serie':'Elimina'}</button><button class="rst" id="eed" style="background:var(--yel);font-weight:700">Modifica</button>`:''}</div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
   if(!NEW)return;
-  const run=async b=>{try{await post(b);CAL.cache={};md.remove();calGo()}catch(er){$('#me').textContent=er.message}};
+  const run=async b=>{try{await post(b);md.remove();calGo(0,true)}catch(er){$('#me').textContent=er.message}};
   $('#eed').onclick=()=>calForm(e);
   $('#edl').onclick=()=>{if(confirm(e.rip!=='Nessuna'?'Eliminare TUTTA la serie «'+e.titolo+'»?':'Eliminare questo evento?'))run({action:'evento',op:'elimina',id:e.id,r:e.r})};
   if($('#esk'))$('#esk').onclick=()=>{if(confirm('Annullare solo l’evento del '+iFull(e.giorno)+'?'))run({action:'evento',op:'salta',id:e.id,r:e.r,giorno:e.giorno})};
@@ -793,7 +859,7 @@ function calForm(e){
       'Tutto il giorno':tu?'Sì':'No',Ripetizione:r,Giorni:r==='Settimanale'?[...md.querySelectorAll('[data-g]:checked')].map(x=>x.dataset.g).join(','):'','Ripeti fino al':r==='Nessuna'?'':$('#efn').value,Descrizione:$('#ede').value};
     const go=async forza=>{
       $('#ms').disabled=true;$('#me').textContent='';
-      try{await post({action:'evento',op:'salva',id:e.id||null,r:e.r||null,dati,forza:!!forza});CAL.cache={};CAL.d=dati.Data;md.remove();calGo()}
+      try{await post({action:'evento',op:'salva',id:e.id||null,r:e.r||null,dati,forza:!!forza});CAL.d=dati.Data;md.remove();calGo(0,true)}
       catch(er){
         if(!forza&&er.message.startsWith('CONFLITTO|')&&confirm('Il luogo è già occupato in questi orari:\n\n'+er.message.slice(10)+'\n\nSalvare comunque?'))return go(true);
         $('#me').textContent=er.message.startsWith('CONFLITTO|')?'Salvataggio annullato: luogo occupato.':er.message;$('#ms').disabled=false;
