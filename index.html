@@ -898,7 +898,7 @@ function richView(x){
   md.innerHTML=`<div class="box w"><h2 style="margin:0">Richiesta di iscrizione</h2><p class="hint">Ricevuta il ${esc(fdt(x.data))} · stato: <b>${esc(x.stato)}</b>${x.da?' · gestita da '+esc(x.da)+' il '+esc(fdt(x.quando)):''}</p>
     ${x.dupA?`<p class="hint" style="color:#b00">⚠ Il codice fiscale del ragazzo/a è già in anagrafica: ${esc(x.dupA)}.</p>`:''}
     ${x.dupG?`<p class="hint" style="color:#b36b00">Il genitore è già in anagrafica (${esc(x.dupG)}): al momento dell'approvazione verrà collegato, non duplicato.</p>`:''}
-    <h3 class="sub">Ragazzo/a</h3>${row('Nome',(d.a_cognome||'')+' '+(d.a_nome||''))}${row('Nato/a il',fiso(d.a_nascita))}${row('Codice fiscale',d.a_cf)}${row('Gruppo richiesto',d.a_gruppo)}${row('Note',d.note)}
+    <h3 class="sub">Ragazzo/a</h3>${row('Nome',(d.a_cognome||'')+' '+(d.a_nome||''))}${row('Nato/a il',fiso(d.a_nascita))}${row('Codice fiscale',d.a_cf)}${row('Sesso',d.a_sesso==='M'?'Maschio':d.a_sesso==='F'?'Femmina':'')}${row('Gruppo richiesto',d.a_gruppo)}${row('Note',d.note)}
     <h3 class="sub">Genitore / tutore</h3>${row('Nome',(d.g_cognome||'')+' '+(d.g_nome||''))}${row('Codice fiscale',d.g_cf)}${row('Email',d.g_email)}${row('Cellulare',d.g_cell)}${row('Indirizzo',[d.g_via,d.g_cap,d.g_comune].filter(Boolean).join(' '))}
     <h3 class="sub">Consensi</h3>${row('Privacy',ck(c.privacy))}${row('Foto/video',ck(c.foto))}${row('Safeguarding',ck(c.safeguarding))}${row('Informativa',d._informativa)}
     <p id="me" style="margin:10px 0 0;color:#b00"></p>

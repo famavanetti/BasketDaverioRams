@@ -15,7 +15,7 @@ legend{font-weight:bold;color:var(--navy);padding:0 6px}
 @media(max-width:520px){.g{grid-template-columns:1fr}}
 label{display:block;font-size:13px;margin:0 0 10px}
 label span{display:block;margin-bottom:3px;color:#444}
-input[type=text],input[type=email],input[type=tel],input[type=date],textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:7px;font:inherit}
+input[type=text],input[type=email],input[type=tel],input[type=date],textarea,select{width:100%;padding:9px;border:1px solid var(--bd);border-radius:7px;font:inherit}
 .ck{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}.ck input{margin-top:3px}
 .info{font-size:12px;color:#444;background:#f4f5f9;border-radius:7px;padding:8px;margin-bottom:10px;max-height:110px;overflow:auto}
 button{background:var(--yel);color:var(--navy);border:0;border-radius:8px;padding:12px 20px;font:bold 15px Arial;width:100%;cursor:pointer}
@@ -44,7 +44,8 @@ button:disabled{opacity:.5}
 <label><span>Nome *</span><input type="text" name="a_nome"></label>
 <label><span>Data di nascita *</span><input type="date" name="a_nascita"></label>
 <label><span>Codice fiscale *</span><input type="text" name="a_cf" maxlength="16" style="text-transform:uppercase"></label>
-</div>
+<label><span>Sesso *</span><select name="a_sesso"><option value="">—</option><option value="M">Maschio</option><option value="F">Femmina</option></select></label>
+</div><p id="cfh" style="font-size:12px;color:#555;margin:-2px 0 10px"></p>
 <label><span>Gruppo / annata di interesse</span><input type="text" name="a_gruppo" placeholder="es. Pulcini, Under 14…"></label>
 <label><span>Note (allergie, esigenze, altro)</span><textarea name="note" rows="3" maxlength="600"></textarea></label>
 </fieldset>
@@ -64,18 +65,46 @@ button:disabled{opacity:.5}
 </main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z]/g,'');
+const cons=s=>s.replace(/[AEIOU]/g,''),vow=s=>s.replace(/[^AEIOU]/g,'');
+const cfSur=s=>{s=norm(s);return(cons(s)+vow(s)+'XXX').slice(0,3)};
+const cfNam=s=>{s=norm(s);let c=cons(s);c=c.length>=4?c[0]+c[2]+c[3]:c+vow(s);return(c+'XXX').slice(0,3)};
+const cfBase=(cg,nm,nas,sx)=>{if(!cg||!nm||!/^\d{4}-\d{2}-\d{2}$/.test(nas||'')||!sx)return'';const[y,m,d]=nas.split('-').map(Number);return cfSur(cg)+cfNam(nm)+String(y%100).padStart(2,'0')+'ABCDEHLMPRST'[m-1]+String(d+(sx==='F'?40:0)).padStart(2,'0')};
+const ODDV=[1,0,5,7,9,13,15,17,19,21,2,4,18,20,11,3,6,8,12,14,16,10,22,25,24,23];
+const cfCtl=c=>{let t=0;for(let i=0;i<15;i++){const ch=c[i],n=/\d/.test(ch)?+ch:ch.charCodeAt(0)-65;t+=i%2===0?ODDV[n]:n}return String.fromCharCode(65+t%26)};
+function cfCheck(cf,cg,nm,nas,sx){
+  cf=cf.toUpperCase();const hard=[],soft=[];
+  if(!/^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/.test(cf)){hard.push('formato non valido (16 caratteri, con lettere e cifre al posto giusto)');return{hard,soft}}
+  if(cfCtl(cf.slice(0,15))!==cf[15]){hard.push('il carattere di controllo non torna: controlla di aver scritto bene lettere e cifre');return{hard,soft}}
+  if(cf.slice(0,3)!==cfSur(cg))soft.push('le prime 3 lettere non corrispondono al cognome');
+  if(cf.slice(3,6)!==cfNam(nm))soft.push('le lettere 4-6 non corrispondono al nome');
+  if(nas){
+    const dg=s=>s.split('').map(ch=>/\d/.test(ch)?ch:'LMNPQRSTUV'.indexOf(ch)).join('');
+    const yy=+dg(cf.slice(6,8)),mm='ABCDEHLMPRST'.indexOf(cf[8])+1,dd=+dg(cf.slice(9,11)),p=nas.split('-').map(Number);
+    if(yy!==p[0]%100||mm!==p[1]||(dd>40?dd-40:dd)!==p[2])soft.push('la data di nascita non coincide');
+    if(sx&&(dd>40?'F':'M')!==sx)soft.push('il sesso non coincide');
+  }
+  return{hard,soft}}
+
 const f=document.getElementById('f'),err=document.getElementById('err'),btn=document.getElementById('b');
 const v=n=>f.elements[n].value.trim();
+function cfHint(){const c=cfBase(v('a_cognome'),v('a_nome'),v('a_nascita'),v('a_sesso'));document.getElementById('cfh').textContent=c?'Le prime 11 lettere/cifre del codice fiscale del ragazzo dovrebbero essere: '+c:''}
+f.addEventListener('input',()=>{window._cfOk=false;cfHint()});
 f.addEventListener('submit',async e=>{
   e.preventDefault();err.textContent='';
-  const need={g_cognome:'cognome del genitore',g_nome:'nome del genitore',g_cf:'codice fiscale del genitore',g_cell:'cellulare',g_email:'email',a_cognome:'cognome del ragazzo',a_nome:'nome del ragazzo',a_nascita:'data di nascita',a_cf:'codice fiscale del ragazzo'};
+  const need={g_cognome:'cognome del genitore',g_nome:'nome del genitore',g_cf:'codice fiscale del genitore',g_cell:'cellulare',g_email:'email',a_cognome:'cognome del ragazzo',a_nome:'nome del ragazzo',a_nascita:'data di nascita',a_cf:'codice fiscale del ragazzo',a_sesso:'sesso del ragazzo'};
   const miss=Object.keys(need).filter(k=>!v(k)).map(k=>'• Manca: '+need[k]);
   if(v('g_email')&&!/^\S+@\S+\.\S+$/.test(v('g_email')))miss.push('• Email non valida');
-  ['g_cf','a_cf'].forEach(k=>{if(v(k)&&v(k).length!==16)miss.push('• Il codice fiscale deve avere 16 caratteri')});
+  const soft=[];
+  [['g_cf','del genitore',v('g_cognome'),v('g_nome'),'',''],['a_cf','del ragazzo',v('a_cognome'),v('a_nome'),v('a_nascita'),v('a_sesso')]].forEach(a=>{
+    if(!v(a[0]))return;const r=cfCheck(v(a[0]),a[2],a[3],a[4],a[5]);
+    r.hard.forEach(m=>miss.push('• Codice fiscale '+a[1]+': '+m));r.soft.forEach(m=>soft.push('• Codice fiscale '+a[1]+': '+m));
+  });
   if(!document.getElementById('c_priv').checked)miss.push('• Serve il consenso privacy');
   if(!document.getElementById('c_safe').checked)miss.push('• Serve la presa visione della policy di tutela dei minori');
   if(miss.length){err.textContent=[...new Set(miss)].join('\n');return}
-  const dati={};['g_cognome','g_nome','g_cf','g_cell','g_email','g_via','g_cap','g_comune','a_cognome','a_nome','a_nascita','a_cf','a_gruppo','note'].forEach(k=>dati[k]=v(k));
+  if(soft.length&&!window._cfOk){err.textContent=soft.join('\n')+'\nSe i dati sono corretti, premi di nuovo «Invia richiesta».';window._cfOk=true;return}
+  const dati={};['g_cognome','g_nome','g_cf','g_cell','g_email','g_via','g_cap','g_comune','a_cognome','a_nome','a_nascita','a_cf','a_sesso','a_gruppo','note'].forEach(k=>dati[k]=v(k));
   dati.g_cf=dati.g_cf.toUpperCase();dati.a_cf=dati.a_cf.toUpperCase();
   dati.consensi={privacy:true,foto:document.getElementById('c_foto').checked,safeguarding:true};
   btn.disabled=true;btn.textContent='Invio in corso…';
