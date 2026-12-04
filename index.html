@@ -142,6 +142,7 @@ body.calw .tools select,body.calw .tools .rst,body.calw .tools b{font-size:15px}
 .lg{display:none}
 }
 @media(min-width:1000px){.agn{width:56px}.agn b{font-size:24px}.agh{font-size:18px}.agt{font-size:14px}.agm{font-size:15px}}
+table.pt{table-layout:fixed;width:100%}table.pt td,table.pt th{overflow:hidden;text-overflow:ellipsis}
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
 <nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Persone</button><button data-a="calendario">Calendario</button><button data-a="presenze" hidden>Presenze</button><button data-a="admin" hidden>Admin</button></nav>
@@ -244,7 +245,7 @@ function paintList(){
   const G={};L.forEach(p=>(G[p.gruppo||'']=G[p.gruppo||'']||[]).push(p));
   const keys=Object.keys(G).sort(byG);
   $('#cnt').textContent=L.length+(L.length===1?' persona':' persone')+(L.length!==PEOPLE.length?' su '+PEOPLE.length:'');
-  $('#plist').innerHTML=L.length?keys.map(k=>`<details class="grp" open><summary>${esc(k||'Senza gruppo')}<span class="n">${G[k].length}</span></summary><div class="card"><table><tr><th>Nome</th><th>Nascita</th><th>Ruolo</th></tr>`
+  $('#plist').innerHTML=L.length?keys.map(k=>`<details class="grp" open><summary>${esc(k||'Senza gruppo')}<span class="n">${G[k].length}</span></summary><div class="card"><table class="pt"><colgroup><col style="width:44%"><col style="width:24%"><col style="width:32%"></colgroup><tr><th>Nome</th><th>Nascita</th><th>Ruolo</th></tr>`
     +G[k].sort((a,b)=>a.nome.localeCompare(b.nome,'it')).map(p=>`<tr class="cl" data-id="${esc(p.id)}"><td>${esc(p.nome)}${p.minorenne?' <small>(minorenne)</small>':''}</td><td>${fd(p.nascita)}</td><td>${esc(p.ruolo)}</td></tr>`).join('')
     +'</table></div></details>').join(''):'<p style="text-align:center">Nessun risultato.</p>';
   document.querySelectorAll('tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
