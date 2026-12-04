@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Richiesta di iscrizione · Daverio Rams</title>
+<style>
+:root{--navy:#222d57;--yel:#ffe100;--bg:#f4f5f9;--bd:#d5d8e3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:15px/1.45 Arial,sans-serif;color:#1b1f33}
+header{background:var(--navy);color:#fff;padding:18px 16px;text-align:center}
+header h1{margin:0;font-size:19px}header p{margin:4px 0 0;font-size:13px;opacity:.85}
+main{max-width:680px;margin:0 auto;padding:16px}
+fieldset{background:#fff;border:1px solid var(--bd);border-radius:10px;margin:0 0 14px;padding:14px 14px 6px}
+legend{font-weight:bold;color:var(--navy);padding:0 6px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:520px){.g{grid-template-columns:1fr}}
+label{display:block;font-size:13px;margin:0 0 10px}
+label span{display:block;margin-bottom:3px;color:#444}
+input[type=text],input[type=email],input[type=tel],input[type=date],textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:7px;font:inherit}
+.ck{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}.ck input{margin-top:3px}
+.info{font-size:12px;color:#444;background:#f4f5f9;border-radius:7px;padding:8px;margin-bottom:10px;max-height:110px;overflow:auto}
+button{background:var(--yel);color:var(--navy);border:0;border-radius:8px;padding:12px 20px;font:bold 15px Arial;width:100%;cursor:pointer}
+button:disabled{opacity:.5}
+#err{color:#b00020;font-size:13px;margin:0 0 10px;white-space:pre-line}
+.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+#ok{display:none;background:#fff;border:1px solid var(--bd);border-radius:10px;padding:22px;text-align:center}
+</style></head><body>
+<header><h1>Richiesta di iscrizione</h1><p>A.S.D. Polisportiva Daverio · Daverio Rams</p></header>
+<main>
+<form id="f" novalidate>
+<fieldset><legend>Genitore / tutore</legend><div class="g">
+<label><span>Cognome *</span><input type="text" name="g_cognome" autocomplete="family-name"></label>
+<label><span>Nome *</span><input type="text" name="g_nome" autocomplete="given-name"></label>
+<label><span>Codice fiscale *</span><input type="text" name="g_cf" maxlength="16" style="text-transform:uppercase"></label>
+<label><span>Cellulare *</span><input type="tel" name="g_cell" autocomplete="tel"></label>
+</div><label><span>Email *</span><input type="email" name="g_email" autocomplete="email"></label>
+<div class="g">
+<label><span>Indirizzo</span><input type="text" name="g_via" autocomplete="street-address"></label>
+<label><span>CAP</span><input type="text" name="g_cap" maxlength="5" autocomplete="postal-code"></label>
+</div><label><span>Comune</span><input type="text" name="g_comune" autocomplete="address-level2"></label>
+</fieldset>
+
+<fieldset><legend>Ragazzo / ragazza</legend><div class="g">
+<label><span>Cognome *</span><input type="text" name="a_cognome"></label>
+<label><span>Nome *</span><input type="text" name="a_nome"></label>
+<label><span>Data di nascita *</span><input type="date" name="a_nascita"></label>
+<label><span>Codice fiscale *</span><input type="text" name="a_cf" maxlength="16" style="text-transform:uppercase"></label>
+</div>
+<label><span>Gruppo / annata di interesse</span><input type="text" name="a_gruppo" placeholder="es. Pulcini, Under 14…"></label>
+<label><span>Note (allergie, esigenze, altro)</span><textarea name="note" rows="3" maxlength="600"></textarea></label>
+</fieldset>
+
+<fieldset><legend>Consensi</legend>
+<div class="info">[SOSTITUIRE CON IL TESTO DELL'INFORMATIVA PRIVACY DELLA SOCIETÀ]</div>
+<div class="ck"><input type="checkbox" id="c_priv"><label for="c_priv" style="margin:0">Ho letto l'informativa e acconsento al trattamento dei dati miei e del minore per l'iscrizione e l'attività sportiva. *</label></div>
+<div class="ck"><input type="checkbox" id="c_foto"><label for="c_foto" style="margin:0">Acconsento all'uso di foto e video del minore per le comunicazioni della società.</label></div>
+<div class="ck"><input type="checkbox" id="c_safe"><label for="c_safe" style="margin:0">Dichiaro di aver preso visione della policy di tutela dei minori (safeguarding). *</label></div>
+</fieldset>
+
+<div class="hp" aria-hidden="true"><label>Non compilare<input type="text" name="hp" tabindex="-1" autocomplete="off"></label></div>
+<p id="err"></p>
+<button type="submit" id="b">Invia richiesta</button>
+</form>
+<div id="ok"><h2>Richiesta inviata</h2><p>Grazie! La segreteria la esaminerà e ti contatterà all'indirizzo email indicato.</p></div>
+</main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
+const f=document.getElementById('f'),err=document.getElementById('err'),btn=document.getElementById('b');
+const v=n=>f.elements[n].value.trim();
+f.addEventListener('submit',async e=>{
+  e.preventDefault();err.textContent='';
+  const need={g_cognome:'cognome del genitore',g_nome:'nome del genitore',g_cf:'codice fiscale del genitore',g_cell:'cellulare',g_email:'email',a_cognome:'cognome del ragazzo',a_nome:'nome del ragazzo',a_nascita:'data di nascita',a_cf:'codice fiscale del ragazzo'};
+  const miss=Object.keys(need).filter(k=>!v(k)).map(k=>'• Manca: '+need[k]);
+  if(v('g_email')&&!/^\S+@\S+\.\S+$/.test(v('g_email')))miss.push('• Email non valida');
+  ['g_cf','a_cf'].forEach(k=>{if(v(k)&&v(k).length!==16)miss.push('• Il codice fiscale deve avere 16 caratteri')});
+  if(!document.getElementById('c_priv').checked)miss.push('• Serve il consenso privacy');
+  if(!document.getElementById('c_safe').checked)miss.push('• Serve la presa visione della policy di tutela dei minori');
+  if(miss.length){err.textContent=[...new Set(miss)].join('\n');return}
+  const dati={};['g_cognome','g_nome','g_cf','g_cell','g_email','g_via','g_cap','g_comune','a_cognome','a_nome','a_nascita','a_cf','a_gruppo','note'].forEach(k=>dati[k]=v(k));
+  dati.g_cf=dati.g_cf.toUpperCase();dati.a_cf=dati.a_cf.toUpperCase();
+  dati.consensi={privacy:true,foto:document.getElementById('c_foto').checked,safeguarding:true};
+  btn.disabled=true;btn.textContent='Invio in corso…';
+  try{
+    const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'modulo',tipo:'iscrizione',hp:v('hp'),dati})});
+    const j=await r.json();
+    if(j.error)throw new Error(j.error);
+    f.style.display='none';document.getElementById('ok').style.display='block';window.scrollTo(0,0);
+  }catch(x){err.textContent='Invio non riuscito: '+x.message+'\nRiprova tra qualche minuto.';btn.disabled=false;btn.textContent='Invia richiesta'}
+});
+</script></body></html>
