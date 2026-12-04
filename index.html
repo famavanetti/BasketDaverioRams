@@ -573,13 +573,13 @@ async function del(tp,it){
 }
 
 /* ---------- Pagina Admin ---------- */
-const AT=['Gruppi','Stagioni','Utenti','Impostazioni','Defibrillatori','Registro'],SING={Gruppi:'gruppo',Stagioni:'stagione',Utenti:'utente',Defibrillatori:'defibrillatore'};let ADT='Gruppi';
+const AT=['Gruppi','Stagioni','Utenti','Impostazioni','Defibrillatori','Anagrafica','Registro'],SING={Gruppi:'gruppo',Stagioni:'stagione',Utenti:'utente',Defibrillatori:'defibrillatore'};let ADT='Gruppi';
 async function adminPage(t,seq){
   if(seq==null)seq=++viewSeq;
   ADT=t||ADT;$('#msg').textContent='';
   $('#out').innerHTML=`<div class="tools">${AT.map(x=>`<button class="rst${x===ADT?' on':''}" data-t="${x}">${x}</button>`).join('')}</div><div id="ad">${LD()}</div>`;
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>adminPage(b.dataset.t));
-  try{ADT==='Impostazioni'?await adminImp(seq):ADT==='Registro'?await adminRegistro(seq):await adminTab(seq)}catch(e){if(seq===viewSeq){$('#ad').innerHTML='';err(e)}}
+  try{ADT==='Impostazioni'?await adminImp(seq):ADT==='Registro'?await adminRegistro(seq):ADT==='Anagrafica'?await adminAna(seq):await adminTab(seq)}catch(e){if(seq===viewSeq){$('#ad').innerHTML='';err(e)}}
 }
 async function adminRegistro(seq){
   const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',ricevuta:'Ricevuta 730',richieste:'Richieste online',modulo:'Modulo web',admin:'Gestione admin',appello:'Appello presenze'};
@@ -642,6 +642,108 @@ async function adminImp(seq){
     try{await post({action:'admin',op:'impsalva',stagione:$('#is').value,soglia:$('#ig').value,liste});refreshL();$('#ime').style.color='#1a7a2e';$('#ime').textContent='Salvato.'}
     catch(e){$('#ime').textContent=e.message}
     $('#isv').disabled=false}
+}
+/* ---------- Anagrafica: esporta / importa (solo Admin) ---------- */
+const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+const ANA_PF=['Cognome','Nome','Codice fiscale','Data di nascita','Luogo di nascita','Sesso','Email','Cellulare','Indirizzo','CAP','Comune','Note'];
+const ANA_G=n=>['G'+n+' ID persona','G'+n+' Cognome','G'+n+' Nome','G'+n+' Codice fiscale','G'+n+' Email','G'+n+' Cellulare','G'+n+' Parentela','G'+n+' Referente'];
+const ANA_HEAD=['Azione','ID persona',...ANA_PF,...ANA_G(1),...ANA_G(2),'Esito'];
+let ANA=null;
+const anaDmy=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)?s.split('-').reverse().join('/'):s;
+function loadXlsx(){
+  if(window.XLSX)return Promise.resolve();
+  return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=XLSX_URL;s.onload=ok;s.onerror=()=>ko(new Error('Impossibile caricare il lettore Excel: serve la connessione a internet. Riprova.'));document.head.append(s)});
+}
+function anaSave(aoa,name){
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols']=aoa[0].map(h=>({wch:/Email|Indirizzo|Note|Esito/.test(h)?32:/Cognome|Nome|Luogo|Comune|Codice/.test(h)?18:12}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Import anagrafica');XLSX.writeFile(wb,name);
+}
+function adminAna(seq){
+  ANA=null;
+  $('#ad').innerHTML=`<div class="card" style="padding:12px 14px;max-width:860px">
+    <h3 style="margin-top:6px">1. Esporta</h3>
+    <p class="hint">Scarica un file Excel con persone e genitori/tutori: una riga per persona (con gli ID), fino a 2 genitori/tutori sulla stessa riga. Puoi modificarlo e reimportarlo per aggiornare i dati, oppure aggiungere righe nuove.</p>
+    <button class="rst" id="ax" style="background:var(--yel);font-weight:700">⬇️ Esporta anagrafica</button> <button class="rst" id="am">📄 Modello vuoto</button>
+    <h3>2. Importa</h3>
+    <p class="hint">Scegli il file (.xlsx o .csv). Prima vedi un’<b>anteprima</b> senza modifiche; poi confermi. Lo script <b>non cancella mai</b> nulla: una cella vuota non cambia il dato esistente, per svuotarlo scrivi «-». Le righe con errori vengono saltate.</p>
+    <input type="file" id="af" accept=".xlsx,.xls,.csv">
+    <div id="ar" style="margin-top:12px"></div>
+    <details class="gq" style="margin-top:14px"><summary>Regole del file</summary>
+      <p><b>Riconoscimento:</b> una persona già presente si trova per ID, poi per codice fiscale, poi per cognome + nome + data di nascita; altrimenti viene creata con un nuovo ID. Se esiste già qualcuno con lo stesso nome e non indichi ID, codice fiscale o data di nascita, la riga va in errore (evita i duplicati).</p>
+      <p><b>Genitori:</b> colonne G1 e G2. Più figli possono condividere lo stesso genitore (stesso ID o stesso codice fiscale). La parentela (Madre, Padre, Tutore, Altro) è obbligatoria per un legame nuovo; se il referente è vuoto, in un legame nuovo G1 = Sì e G2 = No.</p>
+      <p><b>Azione:</b> vuota = importa; <b>IGNORA</b> = la riga viene saltata. <b>Formati:</b> data gg/mm/aaaa, codice fiscale 16 caratteri, CAP 5 cifre, sesso M o F.</p>
+      <p><b>Non inclusi:</b> tesseramenti, certificati, consensi, iscrizioni, pagamenti e materiale si gestiscono dalle schede.</p></details></div>`;
+  $('#ax').onclick=anaEsporta;$('#am').onclick=anaModello;$('#af').onchange=anaScegli;
+}
+async function anaEsporta(){
+  const b=$('#ax');b.disabled=true;$('#ar').innerHTML=LD('Preparo il file…');
+  try{
+    const [r]=await Promise.all([post({action:'admin',op:'anaexp'}),loadXlsx()]),d=r.data,di=d.head.indexOf('Data di nascita');
+    anaSave([d.head].concat(d.rows.map(x=>x.map((v,i)=>i===di?anaDmy(v):v))),'Anagrafica_'+iToday()+'.xlsx');
+    $('#ar').innerHTML=`<div class="ok">✓ ${d.rows.length} righe esportate</div>`+(d.over?`<p class="hint">Attenzione: ${d.over} persone hanno più di 2 genitori/tutori; nel file ne compaiono 2. Gli altri legami restano invariati.</p>`:'');
+  }catch(e){$('#ar').innerHTML='<div class="ko">'+esc(e.message)+'</div>'}
+  b.disabled=false;
+}
+async function anaModello(){
+  try{
+    await loadXlsx();
+    const H=ANA_HEAD,ex={'Azione':'IGNORA','Cognome':'Bianchi','Nome':'Luca','Codice fiscale':'BNCLCU15A01F205X','Data di nascita':'01/01/2015','Luogo di nascita':'Milano','Sesso':'M','Indirizzo':'Via Roma 1','CAP':'21020','Comune':'Daverio','Note':'ESEMPIO: riga ignorata',
+      'G1 Cognome':'Bianchi','G1 Nome':'Anna','G1 Codice fiscale':'BNCNNA80A41F205Z','G1 Email':'anna.bianchi@example.com','G1 Cellulare':'333 1234567','G1 Parentela':'Madre','G1 Referente':'Sì',
+      'G2 Cognome':'Bianchi','G2 Nome':'Paolo','G2 Codice fiscale':'BNCPLA78C15F205K','G2 Parentela':'Padre','G2 Referente':'No'};
+    anaSave([H,H.map(h=>ex[h]||'')],'Modello_import_anagrafica.xlsx');
+  }catch(e){$('#ar').innerHTML='<div class="ko">'+esc(e.message)+'</div>'}
+}
+async function anaScegli(ev){
+  const f=ev.target.files[0];if(!f)return;
+  $('#ar').innerHTML=LD('Leggo il file…');
+  try{
+    await loadXlsx();
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array',raw:true});
+    const ws=wb.Sheets[wb.SheetNames.includes('Import anagrafica')?'Import anagrafica':wb.SheetNames[0]];
+    const A=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true,blankrows:true});
+    if(!A.length)throw new Error('Il file è vuoto.');
+    const head=A[0].map(x=>String(x).trim()),di=head.indexOf('Data di nascita');
+    const cv=(x,j)=>typeof x==='number'?(j===di?new Date(Math.round((Math.floor(x)-25569)*864e5)).toISOString().slice(0,10):String(x)):String(x==null?'':x);
+    const rows=A.slice(1).map((r,i)=>({n:i+2,v:r.map(cv)})).filter(o=>o.v.some(c=>c.trim()!==''));
+    if(!rows.length)throw new Error('Nel file non ci sono righe da importare.');
+    if(rows.length>5000)throw new Error('Troppe righe: massimo 5000 per volta.');
+    ANA={head:head,rows:rows,nome:f.name};
+    await anaProva();
+  }catch(e){$('#ar').innerHTML='<div class="ko">'+esc(e.message)+'</div>'}
+}
+async function anaProva(){
+  $('#ar').innerHTML=LD('Controllo i dati…');
+  const r=await post({action:'admin',op:'anaprova',head:ANA.head,rows:ANA.rows});
+  ANA.res=r.data;anaMostra(false);
+}
+function anaMostra(fatto){
+  const d=ANA.res,s=d.sum,mod=s.nuovePersone+s.aggPersone+s.nuoviLegami+s.aggLegami,err=d.esiti.filter(x=>x.t==='err'),cam=d.esiti.filter(x=>x.t==='ok');
+  const riga=`<b>${s.nuovePersone}</b> persone nuove · <b>${s.aggPersone}</b> aggiornate · <b>${s.nuoviLegami}</b> legami nuovi · <b>${s.aggLegami}</b> aggiornati<br><span class="hint">${s.invariate} righe senza modifiche · ${s.errori} con errori (saltate) · ${s.righe} lette dal file «${esc(ANA.nome)}»</span>`;
+  const tab=(L,n)=>L.length?`<div class="card" style="padding:4px 10px;max-height:340px;overflow:auto"><table><tr><th style="width:60px">Riga</th><th>Esito</th></tr>${L.slice(0,n).map(x=>`<tr><td>${x.n}</td><td>${esc(x.e)}</td></tr>`).join('')}</table></div>${L.length>n?`<p class="hint">…e altre ${L.length-n}: scarica il file con gli esiti.</p>`:''}`:'';
+  $('#ar').innerHTML=(fatto?`<div class="ok">✓ Importazione completata</div>`:`<p style="margin:0 0 6px"><b>Anteprima</b> (nessun dato è stato modificato)</p>`)+`<div class="card" style="padding:10px 14px">${riga}</div>`
+    +(err.length?`<h3>Righe con errori (${err.length})</h3>${tab(err,60)}`:'')
+    +(cam.length?`<details class="gq" style="margin-top:8px"><summary>Dettaglio delle ${cam.length} righe con modifiche</summary>${tab(cam,200)}</details>`:'')
+    +`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">`
+    +(!fatto&&mod?`<button class="rst" id="ai" style="background:var(--yel);font-weight:700">Importa ${mod?'':''}ora</button>`:'')
+    +(!fatto&&!mod?`<span class="hint">Niente da importare.</span>`:'')
+    +(err.length||cam.length?`<button class="rst" id="ae">⬇️ Scarica il file con gli esiti</button>`:'')
+    +`</div><p id="aem" style="margin:8px 0;color:#b00"></p>`;
+  if($('#ae'))$('#ae').onclick=anaEsiti;
+  if($('#ai'))$('#ai').onclick=async()=>{
+    if(!confirm('Importare '+s.nuovePersone+' persone nuove, aggiornare '+s.aggPersone+' persone e gestire '+(s.nuoviLegami+s.aggLegami)+' legami?\n\nNon viene cancellato nessun dato. Consiglio: fai prima una copia del foglio Google.'))return;
+    $('#ai').disabled=true;$('#aem').textContent='';$('#ar').insertAdjacentHTML('afterbegin',LD('Importazione in corso…'));
+    try{
+      const r=await post({action:'admin',op:'anaimp',head:ANA.head,rows:ANA.rows});
+      PEOPLE=null;ANA.res=r.data;anaMostra(true);
+    }catch(e){anaMostra(false);$('#aem').textContent=e.message}
+  };
+}
+function anaEsiti(){
+  const E={};ANA.res.esiti.forEach(x=>E[x.n]=x.e);
+  const head=ANA.head.slice(),ei=head.indexOf('Esito')>=0?head.indexOf('Esito'):head.push('Esito')-1;
+  const aoa=[head].concat(ANA.rows.map(o=>{const v=head.map((h,i)=>i<o.v.length?o.v[i]:'');v[ei]=E[o.n]||'';return v}));
+  anaSave(aoa,'Esiti_import_'+iToday()+'.xlsx');
 }
 /* ---------- Calendario ---------- */
 const CAL={col:'gruppo',v:'agenda',d:'',f:{t:'',l:'',g:''},ev:[],win:null,fo:false};
