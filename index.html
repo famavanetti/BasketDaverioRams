@@ -1136,6 +1136,203 @@ function richModulo(){
     document.querySelectorAll('#md button').forEach(b=>b.disabled=false);
   };
 }
+ (function(){const s=document.createElement('style');s.textContent=`
+.bc{background:#fff;border-radius:12px;padding:12px 14px;margin:0 0 10px;border-left:5px solid #d5d8e6}
+.bc.imp{border-left-color:#d93636}.bc.old{opacity:.6}
+.bh{font-size:17px;font-weight:700;line-height:1.25}.bm{font-size:13px;color:#5b6280;margin:2px 0 8px}.bt{white-space:pre-wrap;word-break:break-word}
+.bc .b{margin-left:6px;vertical-align:middle}
+.mdl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.mdc{background:#fff;border:2px solid var(--yel);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.mdc b{display:block;font-size:16px;color:var(--navy);margin-bottom:4px}.mdc span{font-size:13px;color:#5b6280}
+.cks{max-height:240px;overflow:auto;border:1px solid #d5d8e6;border-radius:10px;padding:6px 10px;background:#fff}
+.ta{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;background:#fff;color:#1a1f36}
+`;document.head.append(s)})();
+Object.assign(DEF,{'Categorie archivio':['Statuto e atti','Assicurazione','Verbale','Modulo firmato','Autorizzazione','Certificato','Fattura/Ricevuta','Altro']}); // si può sostituire con una colonna «Categorie archivio» in Impostazioni
+const linkify=t=>esc(t).replace(/(https:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+const TA=`class="ta"`;
+const pickId=(v,P)=>{v=String(v||'').trim();if(!v)return'';const m=/\[([^\]]+)\]\s*$/.exec(v);if(m)return m[1];const n=norm(v),f=P.filter(p=>norm(p.nome)===n);return f.length===1?f[0].id:null};
+
+/* ---------- Bacheca ---------- */
+const BA={d:null,old:false,g:''};
+async function bachPage(seq){
+  $('#msg').innerHTML=LD();$('#out').innerHTML='';
+  try{
+    const r=await post({action:'bacheca',op:'lista'});
+    if(seq!==viewSeq)return;
+    $('#msg').textContent='';setU(r.user);BA.d=r.data;bachDraw();
+  }catch(e){if(seq===viewSeq)err(e)}
+}
+function bachDraw(){
+  const d=BA.d,gs=[...new Set(d.avvisi.map(a=>a.gruppo).filter(Boolean))].sort(byG),nOld=d.avvisi.filter(a=>a.scaduto).length,lim=Date.now()-3*864e5;
+  const L=d.avvisi.filter(a=>(BA.old||!a.scaduto)&&(!BA.g||a.gruppo===BA.g));
+  $('#out').innerHTML=`<div class="tools"><select id="bg"><option value="">Tutti i gruppi</option>${gs.map(g=>`<option${BA.g===g?' selected':''}>${esc(g)}</option>`).join('')}</select>
+    ${nOld?`<label class="chk"><input type="checkbox" id="bo"${BA.old?' checked':''}> Mostra scaduti (${nOld})</label>`:''}
+    ${d.puo?'<button class="rst" id="bn" style="background:var(--yel);font-weight:700;margin-left:auto">+ Nuovo avviso</button>':''}</div>`
+    +(L.length?L.map(a=>`<div class="bc${a.importante?' imp':''}${a.scaduto?' old':''}"><div class="bh">${esc(a.titolo)}${a.importante?'<span class="b r">Importante</span>':''}${!a.scaduto&&new Date(a.data).getTime()>lim?'<span class="b o">Nuovo</span>':''}${a.scaduto?'<span class="b" style="background:#e6e8f0">Scaduto</span>':''}</div>
+      <div class="bm">${a.gruppo&&a.gruppo!=='Tutti'?esc(a.gruppo):'Tutta la società'} · ${esc(a.autore)} · ${esc(fdt(a.data))}${a.scade?' · visibile fino al '+esc(fiso(a.scade)):''}</div>
+      <div class="bt">${linkify(a.testo)}</div>
+      ${a.mio?`<div style="margin-top:8px"><button class="mini" data-be="${esc(a.id)}">✏️ Modifica</button><button class="mini d" data-bd="${esc(a.id)}">🗑 Elimina</button></div>`:''}</div>`).join(''):'<p style="text-align:center;color:#5b6280">Nessun avviso.</p>');
+  $('#bg').onchange=e=>{BA.g=e.target.value;bachDraw()};
+  if($('#bo'))$('#bo').onchange=e=>{BA.old=e.target.checked;bachDraw()};
+  if($('#bn'))$('#bn').onclick=()=>bachForm(null);
+  const f=id=>d.avvisi.find(a=>a.id===id);
+  document.querySelectorAll('[data-be]').forEach(b=>b.onclick=()=>bachForm(f(b.dataset.be)));
+  document.querySelectorAll('[data-bd]').forEach(b=>b.onclick=async()=>{
+    const a=f(b.dataset.bd);if(!a||!confirm('Eliminare l’avviso «'+a.titolo+'»?'))return;
+    $('#msg').innerHTML=LD('Eliminazione in corso…');
+    try{await post({action:'bacheca',op:'elimina',id:a.id,r:a.r});bachPage(++viewSeq)}catch(e){err(e)}
+  });
+}
+function bachForm(a){
+  a=a||{};const gr=BA.d.gruppi,md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">${a.id?'Modifica':'Nuovo'} avviso</h2>
+    <label>Titolo<input id="avt" maxlength="120" value="${esc(a.titolo||'')}"></label>
+    <label>Testo<textarea id="avx" rows="6" maxlength="3000" ${TA}>${esc(a.testo||'')}</textarea></label>
+    <label>Destinatari<select id="avg">${gr.map(g=>`<option value="${esc(g)}"${(a.gruppo||gr[0])===g?' selected':''}>${g==='Tutti'?'Tutta la società':esc(g)}</option>`).join('')}</select></label>
+    <label>Visibile fino al (facoltativo)<input id="avs" type="date" value="${esc(a.scade||'')}"></label>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="avi"${a.importante?' checked':''}> Segna come importante</label>
+    <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Pubblica</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  $('#ms').onclick=async()=>{
+    $('#ms').disabled=true;$('#me').textContent='';
+    try{await post({action:'bacheca',op:'salva',id:a.id||null,r:a.r||null,dati:{Titolo:$('#avt').value,Testo:$('#avx').value,Gruppo:$('#avg').value,'Scade il':$('#avs').value,Importante:$('#avi').checked?'Sì':'No'}});md.remove();bachPage(++viewSeq)}
+    catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
+  };
+}
+
+/* ---------- Genera documenti ---------- */
+const DC={i:null,r:null};
+async function docPage(seq){
+  $('#msg').innerHTML=LD();$('#out').innerHTML='';
+  try{
+    const r=await post({action:'documenti',op:'info'});
+    if(seq!==viewSeq)return;
+    $('#msg').textContent='';setU(r.user);DC.i=r.data;
+    $('#out').innerHTML=`<p class="hint" style="margin:4px 2px 10px">Scegli un modello: vedi l’anteprima, poi stampi oppure salvi il PDF su Drive (lo ritrovi in Archivio).</p><div class="mdl">${DC.i.modelli.map(m=>`<button class="mdc" data-m="${esc(m.k)}"><b>${esc(m.t)}</b><span>${esc(m.d)}</span></button>`).join('')}</div>`;
+    document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>docForm(b.dataset.m));
+  }catch(e){if(seq===viewSeq)err(e)}
+}
+async function docForm(m){
+  const I=DC.i,T=I.modelli.find(x=>x.k===m).t,md=document.createElement('div');md.id='md';let body='';
+  if(m==='certificato'){
+    if(!PEOPLE){try{PEOPLE=(await post({action:'persone'})).data}catch(e){return err(e)}}
+    body=`<label>Persona (scrivi il cognome e scegli dall’elenco)<input id="dp" list="dpl" autocomplete="off"></label><datalist id="dpl">${PEOPLE.filter(p=>p.gruppo).map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist>
+      <p class="hint">Si può emettere solo per chi è tesserato nella stagione corrente.</p>`;
+  }else if(m==='lettera'){
+    body=`<label>Destinatario<input id="dd" maxlength="150" placeholder="es. Famiglie Under 14"></label><label>Oggetto<input id="do" maxlength="150"></label>
+      <label>Testo<textarea id="dt" rows="9" maxlength="5000" ${TA}></textarea></label>`;
+  }else{
+    if(!I.gruppi.length)return err(new Error('Nessun gruppo disponibile.'));
+    body=`<label>Gruppo<select id="dg">${I.gruppi.map(g=>`<option>${esc(g)}</option>`).join('')}</select></label>
+      <label>Dal calendario (partite e tornei)<select id="dev"><option value="">— compila a mano —</option></select></label>
+      <label>Data<input id="ddt" type="date" value="${esc(I.oggi)}"></label>
+      <label>Ora gara<input id="dor" type="time"></label>
+      ${m==='convocazione'?'<label>Ritrovo alle<input id="drt" type="time"></label>':''}
+      <label>Luogo<input id="dl" maxlength="150"></label>
+      <label>Avversario / evento<input id="dv" maxlength="150"></label>
+      ${m==='convocazione'?`<label>Note<textarea id="dn" rows="3" maxlength="600" ${TA}></textarea></label>`:''}
+      <h3 class="sub">Atleti</h3><p class="hint"><button class="mini" id="dall" type="button">Tutti</button><button class="mini" id="dnon" type="button">Nessuno</button></p><div class="cks wd" id="dra"></div>`;
+  }
+  md.innerHTML=`<div class="box"><h2 style="margin:0">${esc(T)}</h2>${body}<p id="me" style="color:#b00;margin:8px 0"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Anteprima</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  if(m==='convocazione'||m==='distinta'){
+    const caric=async()=>{
+      $('#dra').textContent='Caricamento…';
+      try{
+        const r=(await post({action:'documenti',op:'rosa',gruppo:$('#dg').value})).data;DC.r=r;
+        $('#dra').innerHTML=r.atleti.length?r.atleti.map(a=>`<label><input type="checkbox" data-a="${esc(a.id)}" checked> ${esc(a.nome)}</label>`).join(''):'Nessun atleta in questo gruppo.';
+        $('#dev').innerHTML='<option value="">— compila a mano —</option>'+r.eventi.map((e,i)=>`<option value="${i}">${esc(fiso(e.giorno)+' '+(e.inizio||'')+' · '+e.titolo)}</option>`).join('');
+      }catch(e){$('#dra').textContent=e.message}
+    };
+    $('#dg').onchange=caric;caric();
+    $('#dev').onchange=()=>{const e=DC.r&&DC.r.eventi[$('#dev').value];if(!e)return;$('#ddt').value=e.giorno;$('#dor').value=e.inizio||'';$('#dl').value=e.luogo||'';$('#dv').value=e.titolo||''};
+    $('#dall').onclick=()=>md.querySelectorAll('[data-a]').forEach(x=>x.checked=true);
+    $('#dnon').onclick=()=>md.querySelectorAll('[data-a]').forEach(x=>x.checked=false);
+  }
+  const params=()=>{
+    if(m==='certificato'){const id=pickId($('#dp').value,PEOPLE);if(!id)throw new Error('Scegli la persona dai suggerimenti dell’elenco.');return{modello:m,id}}
+    if(m==='lettera')return{modello:m,dest:$('#dd').value,oggetto:$('#do').value,testo:$('#dt').value};
+    return{modello:m,gruppo:$('#dg').value,data:$('#ddt').value,ora:$('#dor').value,ritrovo:$('#drt')?$('#drt').value:'',luogo:$('#dl').value,avv:$('#dv').value,note:$('#dn')?$('#dn').value:'',convocati:[...md.querySelectorAll('[data-a]:checked')].map(x=>x.dataset.a)};
+  };
+  $('#ms').onclick=async()=>{
+    let P;$('#me').textContent='';try{P=params()}catch(e){$('#me').textContent=e.message;return}
+    $('#ms').disabled=true;
+    try{const r=(await post({action:'documenti',op:'genera',p:P})).data;md.remove();docView(r,P)}
+    catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
+  };
+}
+function docView(r,P){
+  const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box w"><h2 style="margin:0">${esc(r.titolo)}</h2>
+    <iframe id="rf" style="width:100%;height:55vh;border:1px solid #d5d8e6;border-radius:10px;margin-top:8px;background:#fff"></iframe>
+    <p id="me" style="margin:8px 0"></p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+    <button class="rst" id="mc">Chiudi</button><button class="rst" id="rpr">🖨 Stampa / PDF</button><button class="rst" id="rdr" style="background:var(--yel);font-weight:700">💾 Salva su Drive</button></div></div>`;
+  document.body.append(md);$('#rf').srcdoc=r.html;$('#mc').onclick=()=>md.remove();
+  $('#rpr').onclick=()=>{const w=window.open('','_blank');if(!w){$('#me').textContent='Consenti i popup per stampare.';return}w.document.write(r.html);w.document.close();w.focus();setTimeout(()=>w.print(),400)};
+  $('#rdr').onclick=async()=>{
+    $('#rdr').disabled=true;$('#me').style.color='';$('#me').textContent='Salvataggio in corso…';
+    try{const x=(await post({action:'documenti',op:'salva',p:P})).data;$('#me').style.color='#1a7a2e';$('#me').innerHTML='✓ Salvato su Drive'+(/^https:\/\//.test(x.link)?` · <a href="${esc(x.link)}" target="_blank" rel="noopener">apri</a>`:'')}
+    catch(e){$('#me').style.color='#b00';$('#me').textContent=e.message;$('#rdr').disabled=false}
+  };
+}
+
+/* ---------- Archivio documenti ---------- */
+const ARC={d:null,q:'',c:''};
+async function archPage(seq){
+  $('#msg').innerHTML=LD();$('#out').innerHTML='';
+  try{
+    const r=await post({action:'archivio',op:'lista'});
+    if(seq!==viewSeq)return;
+    $('#msg').textContent='';setU(r.user);ARC.d=r.data;archDraw();
+  }catch(e){if(seq===viewSeq)err(e)}
+}
+function archDraw(){
+  const d=ARC.d,cats=[...new Set(d.voci.map(v=>v.categoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+  $('#out').innerHTML=`<div class="tools"><input id="aq" type="search" placeholder="🔍 Cerca per titolo, categoria o persona…" value="${esc(ARC.q)}" autocomplete="off">
+    <select id="ac"><option value="">Tutte le categorie</option>${cats.map(c=>`<option${ARC.c===c?' selected':''}>${esc(c)}</option>`).join('')}</select>
+    ${d.puo?'<button class="rst" id="an2" style="background:var(--yel);font-weight:700">+ Nuovo documento</button>':''}</div><div id="cnt"></div><div id="alist"></div>`;
+  $('#aq').oninput=e=>{ARC.q=e.target.value;archPaint()};
+  $('#ac').onchange=e=>{ARC.c=e.target.value;archPaint()};
+  if($('#an2'))$('#an2').onclick=()=>archForm(null);
+  archPaint();
+}
+function archPaint(){
+  const q=norm(ARC.q).split(/\s+/).filter(Boolean),d=ARC.d;
+  const L=d.voci.filter(v=>(!ARC.c||v.categoria===ARC.c)&&q.every(w=>norm(v.titolo+' '+v.categoria+' '+v.persona+' '+v.desc).includes(w)));
+  $('#cnt').textContent=L.length+(L.length===1?' documento':' documenti')+(L.length!==d.voci.length?' su '+d.voci.length:'');
+  $('#alist').innerHTML=L.length?`<div class="card"><table class="rt"><tr class="hd"><th>Titolo</th><th>Categoria</th><th>Persona</th><th>Data</th><th></th></tr>${L.map(v=>`<tr><td data-l="Titolo"><b>${esc(v.titolo)}</b>${v.visib==='Segreteria'&&v.src==='manuale'?' <span class="b o">riservato</span>':''}${v.desc?'<br><small style="color:#5b6280">'+esc(v.desc)+'</small>':''}</td><td data-l="Categoria">${esc(v.categoria)}</td><td data-l="Persona">${esc(v.persona)}</td><td data-l="Data">${esc(fiso(v.data))}</td><td class="ac" style="white-space:nowrap">${/^https:\/\//.test(v.link)?`<a class="mini" href="${esc(v.link)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">📂 Apri</a>`:''}${v.mod?`<button class="mini" data-ae="${esc(v.id)}">✏️</button><button class="mini d" data-ad="${esc(v.id)}">🗑</button>`:''}</td></tr>`).join('')}</table></div>`:'<p style="text-align:center;color:#5b6280">Nessun documento.</p>';
+  const f=id=>d.voci.find(v=>v.id===id&&v.src==='manuale');
+  document.querySelectorAll('[data-ae]').forEach(b=>b.onclick=()=>archForm(f(b.dataset.ae)));
+  document.querySelectorAll('[data-ad]').forEach(b=>b.onclick=async()=>{
+    const v=f(b.dataset.ad);if(!v||!confirm('Togliere «'+v.titolo+'» dall’archivio?\nIl file su Drive non viene cancellato.'))return;
+    $('#msg').innerHTML=LD('Eliminazione in corso…');
+    try{await post({action:'archivio',op:'elimina',id:v.id,r:v.r});archPage(++viewSeq)}catch(e){err(e)}
+  });
+}
+async function archForm(v){
+  v=v||{};
+  if(!PEOPLE){try{PEOPLE=(await post({action:'persone'})).data}catch(e){return err(e)}}
+  const P=PEOPLE,md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">${v.id?'Modifica':'Nuovo'} documento</h2>
+    <label>Titolo<input id="art" maxlength="120" value="${esc(v.titolo||'')}"></label>
+    <label>Categoria${selHtml('id','arc','Categorie archivio',v.categoria||'')}</label>
+    <label>Persona (facoltativa: scrivi il cognome e scegli dall’elenco)<input id="arp" list="arpl" value="${esc(v.idp?v.persona+' ['+v.idp+']':'')}" autocomplete="off"></label>
+    <datalist id="arpl">${P.map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist>
+    <label>Descrizione (facoltativa)<textarea id="ard" rows="2" maxlength="500" ${TA}>${esc(v.desc||'')}</textarea></label>
+    <label>Link al file (Drive o altro, https://)<input id="arl" type="url" value="${esc(v.link||'')}" placeholder="https://drive.google.com/…"></label>
+    <label>Data<input id="ara" type="date" value="${esc(v.data||iToday())}"></label>
+    <label>Chi lo può vedere<select id="arv"><option value="Tutti"${v.visib!=='Segreteria'?' selected':''}>Tutti gli utenti (allenatori solo per i propri gruppi)</option><option value="Segreteria"${v.visib==='Segreteria'?' selected':''}>Solo Admin e Segreteria</option></select></label>
+    <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  $('#ms').onclick=async()=>{
+    const idp=pickId($('#arp').value,P);
+    if(idp===null){$('#me').textContent='Scegli la persona dai suggerimenti dell’elenco (oppure lascia vuoto).';return}
+    $('#ms').disabled=true;$('#me').textContent='';
+    try{await post({action:'archivio',op:'salva',id:v.id||null,r:v.r||null,dati:{Titolo:$('#art').value,Categoria:$('#arc').value,'ID persona':idp,Descrizione:$('#ard').value,Link:$('#arl').value,Data:$('#ara').value,'Visibilità':$('#arv').value}});md.remove();archPage(++viewSeq)}
+    catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
+  };
+}
 function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
