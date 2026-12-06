@@ -258,11 +258,12 @@ async function load(a){
   if(a==='presenze')return presenzePage(seq);
   if(a==='richieste')return richPage(seq);
   if(a==='calendario')return calPage(seq);
+ if(a==='bacheca')return bachPage(seq);if(a==='documenti')return docPage(seq);if(a==='archivio')return archPage(seq);
   const cv=cVer,hit=cGet(a);
   if(!hit){$('#msg').innerHTML=LD();$('#out').innerHTML=''}
   const show=r=>{
     $('#who').textContent=r.user.nome+' · '+r.user.ruolo+(r.user.gruppo?' · '+r.user.gruppo:'');$('#msg').textContent='';
-    setU(r.user);const d=r.data;$('#nav [data-a=admin]').hidden=!ADM;$('#nav [data-a=richieste]').hidden=!NEW;$('#nav [data-a=presenze]').hidden=!(ROLE==='Allenatore'||ROLE==='Admin'||(ROLE==='Segreteria'&&CAN));$('#exit').hidden=false;
+    setU(r.user);const d=r.data;$('#nav [data-a=admin]').hidden=!ADM;$('#nav [data-a=documenti]').hidden=!(ROLE==='Allenatore'||NEW);$('#nav [data-a=richieste]').hidden=!NEW;$('#nav [data-a=presenze]').hidden=!(ROLE==='Allenatore'||ROLE==='Admin'||(ROLE==='Segreteria'&&CAN));$('#exit').hidden=false;
     if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',ricevuta:'Ricevuta 730',richieste:'Richieste online',modulo:'Modulo web',admin:'Gestione admin',appello:'Appello presenze'};
       $('#out').innerHTML='<div class="card"><table><tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Dettaglio</th><th>Esito</th></tr>'+d.map(x=>`<tr><td>${new Date(x.data).toLocaleString('it-IT')}</td><td>${esc(x.utente)}</td><td>${esc(L[x.azione]||x.azione)}</td><td>${esc(x.dettaglio)}</td><td>${x.esito==='OK'?'OK':'<span class="b r">'+esc(x.esito)+'</span>'}</td></tr>`).join('')+'</table></div>';return}
     if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
