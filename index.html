@@ -1219,6 +1219,16 @@ async function docForm(m){
     if(!PEOPLE){try{PEOPLE=(await post({action:'persone'})).data}catch(e){return err(e)}}
     body=`<label>Persona (scrivi il cognome e scegli dall’elenco)<input id="dp" list="dpl" autocomplete="off"></label><datalist id="dpl">${PEOPLE.filter(p=>p.gruppo).map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist>
       <p class="hint">Si può emettere solo per chi è tesserato nella stagione corrente.</p>`;
+     }else if(m==='informativa'){
+    body=`<label>Contatti del titolare (email / PEC / telefono)<input id="dco" maxlength="200" placeholder="es. segreteria@..."></label>
+      <p class="hint">Se lasci vuoto, nel documento resta una riga da completare a mano.</p>`;
+  }else if(m==='liberatoria'){
+    if(!PEOPLE){try{PEOPLE=(await post({action:'persone'})).data}catch(e){return err(e)}}
+    body=`<label>Minore (facoltativo: scrivi il cognome e scegli dall’elenco)<input id="dp" list="dpl" autocomplete="off"></label><datalist id="dpl">${PEOPLE.filter(p=>p.gruppo).map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist>
+      <label>Genitore/tutore (facoltativo)<input id="dgn" maxlength="150"></label>
+      <p class="hint">Se lasci i campi vuoti, il documento ha righe da compilare a mano: utile per stampare copie da far firmare.</p>`;
+  }else if(m==='safeguarding'){
+    body=`<label>Responsabile tutela minori (nome e contatto, facoltativo)<input id="dre" maxlength="200"></label>`;
   }else if(m==='lettera'){
     body=`<label>Destinatario<input id="dd" maxlength="150" placeholder="es. Famiglie Under 14"></label><label>Oggetto<input id="do" maxlength="150"></label>
       <label>Testo<textarea id="dt" rows="9" maxlength="5000" ${TA}></textarea></label>`;
