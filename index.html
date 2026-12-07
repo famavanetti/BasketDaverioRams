@@ -1449,11 +1449,25 @@ async function magSto(){
   try{
     if(!MG.st)MG.st=(await post({action:'magazzino',op:'storico'})).data;
     if(MG.tab!=='s'||!$('#mgb'))return;
-    $('#mgb').innerHTML=MG.st.length?`<div class="card"><table><tr><th>Atleta</th><th>Materiale</th><th>Taglia</th><th>Consegnato</th><th>Data</th><th>Restituito</th></tr>`
-      +MG.st.map(x=>`<tr class="cl" data-id="${esc(x.id)}"><td>${esc(x.nome)}</td><td>${esc(x.materiale)}<br><small style="color:#5b6280">${esc(x.note)}</small></td><td>${esc(x.taglia)}</td><td>${x.cons==='Sì'?'✓':'—'}</td><td>${fd(x.dc)}</td><td>${x.rest==='Sì'?'✓':'—'}</td></tr>`).join('')+'</table></div>'
+    $('#mgb').innerHTML=MG.st.length?`<div class="card"><table><tr><th>Atleta</th><th>Materiale</th><th>Taglia</th><th>Consegnato</th><th>Data</th><th>Restituito</th><th></th></tr>`
+      +MG.st.map((x,i)=>`<tr class="cl" data-id="${esc(x.id)}"><td>${esc(x.nome)}</td><td>${esc(x.materiale)}<br><small style="color:#5b6280">${esc(x.note)}</small></td><td>${esc(x.taglia)}</td><td>${x.cons==='Sì'?'✓':'—'}</td><td>${fd(x.dc)}</td><td>${x.rest==='Sì'?'✓ '+fd(x.dr):'—'}</td><td>${x.cons==='Sì'&&x.rest!=='Sì'?`<button class="mini" data-rs="${i}">↩ Reso</button>`:''}</td></tr>`).join('')+'</table></div>'
       :'<p style="text-align:center;color:#5b6280">Nessun materiale assegnato dal magazzino.</p>';
     document.querySelectorAll('#mgb tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
+    document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=e=>{e.stopPropagation();magReso(MG.st[b.dataset.rs])});
   }catch(e){err(e)}
+}
+function magReso(x){
+  const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">Reso materiale</h2>
+    <p class="hint" style="font-size:14px"><b>${esc(x.materiale)}</b> · taglia ${esc(x.taglia)} · ${esc(x.nome)}</p>
+    <label>Condizione del pezzo<select id="rrn"><option value="1">Rientra in magazzino (rivendibile)</option><option value="0">Non rientra (danneggiato / da scartare)</option></select></label>
+    <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Registra reso</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  $('#ms').onclick=async()=>{
+    $('#ms').disabled=true;$('#me').textContent='';
+    try{await post({action:'magazzino',op:'reso',mr:x.r,pid:x.id,rientra:$('#rrn').value==='1'});md.remove();cClear();await magPage(++viewSeq);$('#msg').innerHTML='<div class="ok">✓ Reso registrato</div>'}
+    catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
+  };
 }
 function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
