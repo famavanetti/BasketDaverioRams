@@ -536,8 +536,7 @@ function form(tp,it){
         $('#me').textContent=e.message.startsWith('CONFLITTO|')?'Salvataggio annullato: numero di maglia già in uso.':e.message;$('#ms').disabled=false}
     };
     go(false)}
-    catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}}
-}
+   
 async function formLegame(it){
   const pid=S.persona.id,edit=!!it.r;
   if(!PEOPLE){try{PEOPLE=(await post({action:'persone'})).data}catch(e){return err(e)}}
