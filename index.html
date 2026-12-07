@@ -535,8 +535,8 @@ function form(tp,it){
         if(!forza&&e.message.startsWith('CONFLITTO|')&&confirm(e.message.slice(10)+'\n\nSalvare comunque?'))return go(true);
         $('#me').textContent=e.message.startsWith('CONFLITTO|')?'Salvataggio annullato: numero di maglia già in uso.':e.message;$('#ms').disabled=false}
     };
-    go(false)}
-   
+       go(false)}
+}
 async function formLegame(it){
   const pid=S.persona.id,edit=!!it.r;
   if(!PEOPLE){try{PEOPLE=(await post({action:'persone'})).data}catch(e){return err(e)}}
