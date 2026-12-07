@@ -528,8 +528,14 @@ function form(tp,it){
         legame={modo:'esistente',id:g,parentela:par,referente:ref};
       }
     }
-    $('#ms').disabled=true;
-    try{const r=await post({action:'salva',tipo:tp,id:pid,r:it.r||null,dati,extra,legame});md.remove();PEOPLE=null;scheda(tp==='persona'?r.data.id:pid)}
+        $('#ms').disabled=true;
+    const go=async forza=>{
+      try{const r=await post({action:'salva',tipo:tp,id:pid,r:it.r||null,dati,extra,legame,forza:!!forza});md.remove();PEOPLE=null;scheda(tp==='persona'?r.data.id:pid)}
+      catch(e){
+        if(!forza&&e.message.startsWith('CONFLITTO|')&&confirm(e.message.slice(10)+'\n\nSalvare comunque?'))return go(true);
+        $('#me').textContent=e.message.startsWith('CONFLITTO|')?'Salvataggio annullato: numero di maglia già in uso.':e.message;$('#ms').disabled=false}
+    };
+    go(false)}
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}}
 }
 async function formLegame(it){
