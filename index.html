@@ -1262,6 +1262,9 @@ async function docForm(m){
     $('#dnon').onclick=()=>md.querySelectorAll('[data-a]').forEach(x=>x.checked=false);
   }
   const params=()=>{
+       if(m==='informativa')return{modello:m,contatti:$('#dco').value};
+    if(m==='liberatoria'){const v=$('#dp').value.trim(),id=v?pickId(v,PEOPLE):'';if(id===null)throw new Error('Scegli il minore dai suggerimenti dell’elenco (oppure lascia vuoto).');return{modello:m,id,genitore:$('#dgn').value}}
+    if(m==='safeguarding')return{modello:m,resp:$('#dre').value};
     if(m==='certificato'){const id=pickId($('#dp').value,PEOPLE);if(!id)throw new Error('Scegli la persona dai suggerimenti dell’elenco.');return{modello:m,id}}
     if(m==='lettera')return{modello:m,dest:$('#dd').value,oggetto:$('#do').value,testo:$('#dt').value};
     return{modello:m,gruppo:$('#dg').value,data:$('#ddt').value,ora:$('#dor').value,ritrovo:$('#drt')?$('#drt').value:'',luogo:$('#dl').value,avv:$('#dv').value,note:$('#dn')?$('#dn').value:'',convocati:[...md.querySelectorAll('[data-a]:checked')].map(x=>x.dataset.a)};
