@@ -467,14 +467,15 @@ const FM={
 const fm=(n,a)=>({n,f:a.map(x=>typeof x==='string'?[x,x]:[x[0],x[0],x[1]])});
 FM.iscrizione=fm('iscrizione',[['Stagione','sel:@stagioni'],['Data iscrizione','date'],['Data rinnovo','date'],['Stato iscrizione','sel:Stato iscrizione'],['Modulo iscrizione','yn'],'Quota prevista',['Agevolazioni','sel:Agevolazioni']]);
 FM.pagamento=fm('pagamento',[['Stagione','sel:@stagioni'],['Causale','sel:Causale'],['Tipo quota','sel:Tipo quota'],'Importo','Importo pagato',['Data pagamento','date'],['Modalità','sel:Modalità'],['Scadenza','date']]);
-FM.materiale=fm('materiale',[['Stagione','sel:@stagioni'],['Materiale','sel:Materiale'],['Taglia','sel:Taglia'],['Consegnato','yn'],['Data consegna','date'],['Restituito','yn'],['Data restituzione','date'],'Note']);
+FM.materiale=fm('materiale',[['Stagione','sel:@stagioni'],['Materiale','sel:Materiale'],['Taglia','sel:Taglia'],'N° maglia',['Consegnato','yn'],['Data consegna','date'],['Restituito','yn'],['Data restituzione','date'],'Note']);
 const eur=n=>n===''||n==null?'':Number(String(n).replace(',','.')).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
 const num=n=>Number(String(n||0).replace(',','.'))||0;
 const dv=d=>{if(!d)return'';const x=new Date(d);return isNaN(x)?'':x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 function form(tp,it){
   it=it||{};if(tp==='legame')return formLegame(it);
   const F=FM[tp],pid=tp==='persona'?(it.id||null):S.persona.id;
-  const fld=([l,k,t])=>{let v=it[k]??'';if(!it.r&&(k==='stagione'||k==='Stagione')&&!v)v=(S&&S.stagione)||'';
+   const fld=([l,k,t])=>{let v=it[k]??'';if(!it.r&&(k==='stagione'||k==='Stagione')&&!v)v=(S&&S.stagione)||'';
+    if(!it.r&&k==='N° maglia'&&!v){const tt=((S&&S.tesseramenti)||[]).find(x=>x.stagione===S.stagione);v=tt?tt.maglia:''}
     const sp=t==='yn'?'Sì/No':(t&&t.startsWith('sel:')?t.slice(4):null);
     const i=sp?selHtml('data-f',k,sp,v):`<input data-f="${k}" type="${t==='date'?'date':t||'text'}" value="${esc(t==='date'?dv(v):v)}">`;
     return `<label>${l}${i}</label>`};
