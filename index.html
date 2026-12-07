@@ -1354,6 +1354,107 @@ async function archForm(v){
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
   };
 }
+ /* ---------- Magazzino ---------- */
+const MG={d:null,tab:'a',q:'',st:null};
+(function(){const s=document.createElement('style');s.textContent=`.mgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.mgp{font-size:20px;font-weight:700;color:var(--navy);margin:2px 0 6px}.mgs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}.mgs .b{background:#e6e8f0}`;document.head.append(s)})();
+const mgLst=s=>String(s||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean);
+function mgT(a){const g={};mgLst(a.giac).forEach(x=>{const m=/^(.+?)\s*[=:]\s*(-?\d+)$/.exec(x);if(m)g[m[1].trim()]=Number(m[2])});
+  const t=mgLst(a.taglie);return(t.length?t:['Unica']).map(x=>({t:x,q:Object.prototype.hasOwnProperty.call(g,x)?g[x]:null}))}
+async function magPage(seq){
+  $('#msg').innerHTML=LD();$('#out').innerHTML='';
+  try{
+    const r=await post({action:'magazzino',op:'lista'});
+    if(seq!==viewSeq)return;
+    $('#msg').textContent='';setU(r.user);MG.d=r.data;MG.st=null;magDraw();
+  }catch(e){if(seq===viewSeq)err(e)}
+}
+function magDraw(){
+  $('#out').innerHTML=`<div class="tools"><button class="rst${MG.tab==='a'?' on':''}" data-mt="a">Articoli</button><button class="rst${MG.tab==='s'?' on':''}" data-mt="s">Assegnazioni</button></div><div id="mgb"></div>`;
+  document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{MG.tab=b.dataset.mt;magDraw()});
+  MG.tab==='a'?magArt():magSto();
+}
+function magArt(){
+  $('#mgb').innerHTML=`<div class="tools"><input id="mq" type="search" placeholder="🔍 Cerca per codice o descrizione…" value="${esc(MG.q)}" autocomplete="off"><button class="rst" id="mn" style="background:var(--yel);font-weight:700">+ Nuovo articolo</button></div><div id="cnt"></div><div id="mgl"></div>`;
+  $('#mq').oninput=e=>{MG.q=e.target.value;magList()};
+  $('#mn').onclick=()=>magForm(null);
+  magList();
+}
+function magList(){
+  const q=norm(MG.q).split(/\s+/).filter(Boolean),all=MG.d.articoli,L=all.filter(a=>q.every(w=>norm(a.codice+' '+a.desc).includes(w)));
+  $('#cnt').textContent=L.length+(L.length===1?' articolo':' articoli')+(L.length!==all.length?' su '+all.length:'');
+  $('#mgl').innerHTML=L.length?'<div class="mgg">'+L.map(a=>`<div class="bc${a.attivo?'':' old'}"><div class="bh">${esc(a.desc)}${a.attivo?'':'<span class="b" style="background:#e6e8f0">Non attivo</span>'}</div>
+    <div class="bm">Cod. ${esc(a.codice)}</div><div class="mgp">${eur(a.prezzo)}</div>
+    <div class="mgs">${mgT(a).map(x=>`<span class="b${x.q!=null?(x.q<=0?' r':x.q<=2?' o':''):''}">${esc(x.t)}${x.q!=null?' · '+x.q:''}</span>`).join('')}</div>
+    <div><button class="mini" data-as="${esc(a.id)}" style="background:var(--yel);font-weight:700">Assegna</button><button class="mini" data-me="${esc(a.id)}">✏️</button><button class="mini d" data-md="${esc(a.id)}">🗑</button></div></div>`).join('')+'</div>'
+    :'<p style="text-align:center;color:#5b6280">Nessun articolo. Aggiungi il primo con «+ Nuovo articolo».</p>';
+  const f=id=>all.find(a=>a.id===id);
+  document.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>magAss(f(b.dataset.as)));
+  document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>magForm(f(b.dataset.me)));
+  document.querySelectorAll('[data-md]').forEach(b=>b.onclick=async()=>{
+    const a=f(b.dataset.md);if(!a||!confirm('Eliminare «'+a.desc+'» dal magazzino?\nLe assegnazioni già fatte restano nelle schede.'))return;
+    $('#msg').innerHTML=LD('Eliminazione in corso…');
+    try{await post({action:'magazzino',op:'elimina',id:a.id,r:a.r});magPage(++viewSeq)}catch(e){err(e)}
+  });
+}
+function magForm(a){
+  a=a||{};const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">${a.id?'Modifica':'Nuovo'} articolo</h2>
+    <label>Codice<input id="mgc" maxlength="30" value="${esc(a.codice||'')}"></label>
+    <label>Descrizione<input id="mgd" maxlength="120" value="${esc(a.desc||'')}"></label>
+    <label>Prezzo (€)<input id="mgp" inputmode="decimal" value="${esc(a.id?String(a.prezzo).replace('.',','):'')}" placeholder="es. 39,00"></label>
+    <label>Taglie (separate da virgola)<input id="mgt" value="${esc(a.taglie||'')}" placeholder="es. S, M, L, XL"></label>
+    <p class="hint">Se lasci vuoto, l’articolo è a taglia unica.</p>
+    <label>Giacenze per taglia (facoltativo)<input id="mgg" value="${esc(a.giac||'')}" placeholder="es. S=5, M=3, L=2"></label>
+    <p class="hint">Se compilato, ogni assegnazione scala la giacenza e le taglie a zero non si assegnano. Taglia unica: scrivi Unica=10.</p>
+    <label>Stato<select id="mga"><option value="Sì"${a.attivo===false?'':' selected'}>Attivo</option><option value="No"${a.attivo===false?' selected':''}>Non più disponibile</option></select></label>
+    <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  $('#ms').onclick=async()=>{
+    $('#ms').disabled=true;$('#me').textContent='';
+    try{await post({action:'magazzino',op:'salva',id:a.id||null,r:a.r||null,dati:{Codice:$('#mgc').value,Descrizione:$('#mgd').value,Prezzo:$('#mgp').value,Taglie:$('#mgt').value,Giacenze:$('#mgg').value,Attivo:$('#mga').value}});md.remove();magPage(++viewSeq)}
+    catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
+  };
+}
+async function magAss(a){
+  if(!PEOPLE){try{PEOPLE=(await post({action:'persone'})).data}catch(e){return err(e)}}
+  const T=mgT(a),md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">Assegna materiale</h2>
+    <p class="hint" style="font-size:14px"><b>${esc(a.desc)}</b> · cod. ${esc(a.codice)} · ${eur(a.prezzo)}</p>
+    <label>Atleta (scrivi il cognome e scegli dall’elenco)<input id="ma" list="mapl" autocomplete="off"></label>
+    <datalist id="mapl">${PEOPLE.filter(p=>p.gruppo).map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist>
+    <label>Taglia<select id="mt">${T.map(x=>`<option value="${esc(x.t)}"${x.q!=null&&x.q<=0?' disabled':''}>${esc(x.t)}${x.q!=null?(x.q>0?' ('+x.q+' disp.)':' (esaurita)'):''}</option>`).join('')}</select></label>
+    <label>Consegna<select id="mcn"><option value="Sì">Consegnato adesso</option><option value="No">Da consegnare</option></select></label>
+    <label>Pagamento<select id="mpg"><option value="no">Solo assegnazione (nessun addebito)</option>${a.prezzo>0?`<option value="da">Addebita ${eur(a.prezzo)}: da pagare</option><option value="pagato">Già pagato (${eur(a.prezzo)})</option>`:''}</select></label>
+    <div id="mpm" hidden><label>Modalità${selHtml('id','mmo','Modalità','')}</label></div>
+    <div id="mps" hidden><label>Scadenza pagamento (facoltativa)<input id="msc" type="date"></label></div>
+    <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Assegna</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  $('#mpg').onchange=()=>{$('#mpm').hidden=$('#mpg').value!=='pagato';$('#mps').hidden=$('#mpg').value!=='da'};
+  $('#ms').onclick=async()=>{
+    const pid=pickId($('#ma').value,PEOPLE);
+    if(!pid){$('#me').textContent='Scegli l’atleta dai suggerimenti dell’elenco.';return}
+    const pg=$('#mpg').value;
+    if(pg==='pagato'&&!$('#mmo').value){$('#me').textContent='Scegli la modalità di pagamento.';return}
+    $('#ms').disabled=true;$('#me').textContent='';
+    try{
+      await post({action:'magazzino',op:'assegna',id:a.id,r:a.r,pid:pid,taglia:$('#mt').value,consegnato:$('#mcn').value,addebito:pg,modalita:$('#mmo').value,scadenza:$('#msc').value});
+      const p=PEOPLE.find(x=>x.id===pid);md.remove();cClear();
+      await magPage(++viewSeq);
+            $('#msg').innerHTML='<div class="ok">✓ '+esc(a.desc)+' assegnato a '+esc(p?p.nome:'')+'</div>';
+    }catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
+  };
+}
+async function magSto(){
+  $('#mgb').innerHTML=LD();
+  try{
+    if(!MG.st)MG.st=(await post({action:'magazzino',op:'storico'})).data;
+    if(MG.tab!=='s'||!$('#mgb'))return;
+    $('#mgb').innerHTML=MG.st.length?`<div class="card"><table><tr><th>Atleta</th><th>Materiale</th><th>Taglia</th><th>Consegnato</th><th>Data</th><th>Restituito</th></tr>`
+      +MG.st.map(x=>`<tr class="cl" data-id="${esc(x.id)}"><td>${esc(x.nome)}</td><td>${esc(x.materiale)}<br><small style="color:#5b6280">${esc(x.note)}</small></td><td>${esc(x.taglia)}</td><td>${x.cons==='Sì'?'✓':'—'}</td><td>${fd(x.dc)}</td><td>${x.rest==='Sì'?'✓':'—'}</td></tr>`).join('')+'</table></div>'
+      :'<p style="text-align:center;color:#5b6280">Nessun materiale assegnato dal magazzino.</p>';
+    document.querySelectorAll('#mgb tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
+  }catch(e){err(e)}
+}
 function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
