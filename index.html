@@ -1444,17 +1444,39 @@ async function magAss(a){
     }catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
   };
 }
+const MF={q:'',materiale:'',stato:'',da:'',a:''};let mfT=0,mfN=0;
 async function magSto(){
-  $('#mgb').innerHTML=LD();
+  const arts=[...new Set((MG.d.articoli||[]).map(a=>a.desc))].sort((a,b)=>a.localeCompare(b,'it'));
+  const o=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
+  $('#mgb').innerHTML=`<div class="tools"><input id="mfq" type="search" placeholder="🔍 Cerca atleta o materiale…" value="${esc(MF.q)}" autocomplete="off">
+    <select id="mfm">${o('','Tutti i materiali',!MF.materiale)}${arts.map(x=>o(x,x,MF.materiale===x)).join('')}</select>
+    <select id="mfs">${o('','Tutti gli stati',!MF.stato)}${o('da_consegnare','Da consegnare',MF.stato==='da_consegnare')}${o('in_carico','In carico (da restituire)',MF.stato==='in_carico')}${o('restituito','Restituito',MF.stato==='restituito')}</select>
+    <input id="mfd" type="date" title="Consegna dal" value="${esc(MF.da)}"><input id="mfa" type="date" title="Consegna fino al" value="${esc(MF.a)}">
+    <button class="rst" id="mfx">Azzera</button></div><div id="cnt"></div><div id="mgl2"></div>`;
+  $('#mfq').oninput=e=>{MF.q=e.target.value;clearTimeout(mfT);mfT=setTimeout(magStoLoad,300)};
+  $('#mfm').onchange=e=>{MF.materiale=e.target.value;magStoLoad()};
+  $('#mfs').onchange=e=>{MF.stato=e.target.value;magStoLoad()};
+  $('#mfd').onchange=e=>{MF.da=e.target.value;magStoLoad()};
+  $('#mfa').onchange=e=>{MF.a=e.target.value;magStoLoad()};
+  $('#mfx').onclick=()=>{Object.assign(MF,{q:'',materiale:'',stato:'',da:'',a:''});magSto()};
+  magStoLoad();
+}
+async function magStoLoad(){
+  const n=++mfN;if(!$('#mgl2'))return;$('#mgl2').innerHTML=LD();
   try{
-    if(!MG.st)MG.st=(await post({action:'magazzino',op:'storico'})).data;
-    if(MG.tab!=='s'||!$('#mgb'))return;
-    $('#mgb').innerHTML=MG.st.length?`<div class="card"><table><tr><th>Atleta</th><th>Materiale</th><th>Taglia</th><th>Consegnato</th><th>Data</th><th>Restituito</th><th></th></tr>`
-      +MG.st.map((x,i)=>`<tr class="cl" data-id="${esc(x.id)}"><td>${esc(x.nome)}</td><td>${esc(x.materiale)}<br><small style="color:#5b6280">${esc(x.note)}</small></td><td>${esc(x.taglia)}</td><td>${x.cons==='Sì'?'✓':'—'}</td><td>${fd(x.dc)}</td><td>${x.rest==='Sì'?'✓ '+fd(x.dr):'—'}</td><td>${x.cons==='Sì'&&x.rest!=='Sì'?`<button class="mini" data-rs="${i}">↩ Reso</button>`:''}</td></tr>`).join('')+'</table></div>'
-      :'<p style="text-align:center;color:#5b6280">Nessun materiale assegnato dal magazzino.</p>';
-    document.querySelectorAll('#mgb tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
-    document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=e=>{e.stopPropagation();magReso(MG.st[b.dataset.rs])});
-  }catch(e){err(e)}
+    const r=(await post({action:'magazzino',op:'storico',...MF})).data;
+    if(n!==mfN||MG.tab!=='s'||!$('#mgl2'))return;
+    MG.st=r;magStoPaint();
+  }catch(e){if(n===mfN&&$('#mgl2'))$('#mgl2').innerHTML='<div class="ko">'+esc(e.message)+'</div>'}
+}
+function magStoPaint(){
+  const L=MG.st,fil=MF.q||MF.materiale||MF.stato||MF.da||MF.a;
+  $('#cnt').textContent=L.length>=300?'Primi 300 risultati: restringi la ricerca':L.length+(L.length===1?' assegnazione':' assegnazioni');
+  $('#mgl2').innerHTML=L.length?`<div class="card"><table><tr><th>Atleta</th><th>Materiale</th><th>Taglia</th><th>Consegnato</th><th>Data</th><th>Restituito</th><th></th></tr>`
+    +L.map((x,i)=>`<tr class="cl" data-id="${esc(x.id)}"><td>${esc(x.nome)}</td><td>${esc(x.materiale)}<br><small style="color:#5b6280">${esc(x.note)}</small></td><td>${esc(x.taglia)}</td><td>${x.cons==='Sì'?'✓':'—'}</td><td>${fd(x.dc)}</td><td>${x.rest==='Sì'?'✓ '+fd(x.dr):'—'}</td><td>${x.cons==='Sì'&&x.rest!=='Sì'?`<button class="mini" data-rs="${i}">↩ Reso</button>`:''}</td></tr>`).join('')+'</table></div>'
+    :`<p style="text-align:center;color:#5b6280">${fil?'Nessun risultato con questi filtri.':'Nessun materiale assegnato dal magazzino.'}</p>`;
+  document.querySelectorAll('#mgl2 tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
+  document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=e=>{e.stopPropagation();magReso(MG.st[b.dataset.rs])});
 }
 function magReso(x){
   const md=document.createElement('div');md.id='md';
