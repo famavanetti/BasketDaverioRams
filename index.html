@@ -257,7 +257,7 @@ const backPersone=()=>{viewSeq++;if(PEOPLE)renderPersone();else load(PV)};
 async function load(a){
   const seq=++viewSeq;document.body.classList.toggle('calw',a==='calendario');
    if(a==='persone'||a==='staff'){if(PV!==a){F.q=F.g=F.r='';F.m=false}PV=a}
-  const act=a==='staff'?'persone':a;
+   
    if(a==='persone'||a==='staff'){if(PV!==a){F.q=F.g=F.r='';F.m=false}PV=a}
   const act=a==='staff'?'persone':a;
   if(a==='admin')return adminPage(undefined,seq);
