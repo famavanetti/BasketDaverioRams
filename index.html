@@ -217,65 +217,71 @@ const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const ORD=['Pulcini','Aquilotti','Esordienti','Under 13','Under 14','Under 15','Under 16','Under 17','Under 18','Under 19'];
 const gk=g=>!g?1e3:(ORD.indexOf(g)<0?500:ORD.indexOf(g));
 const byG=(a,b)=>gk(a)-gk(b)||a.localeCompare(b,'it');
+let PV='persone',PRD='';
+const isStaff=p=>!!p.ruolo&&!/atlet|giocator/i.test(p.ruolo);
+const baseP=()=>PEOPLE.filter(p=>PV==='staff'?isStaff(p):(!isStaff(p)&&(p.gruppo||p.ruolo)));
+const gkeyP=p=>PV==='staff'?(p.ruolo||''):(p.gruppo||'');
 function renderPersone(){
-  const d=PEOPLE,gs=[...new Set(d.map(p=>p.gruppo).filter(Boolean))].sort(byG),rs=[...new Set(d.map(p=>p.ruolo).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+  const stf=PV==='staff',d=baseP(),gs=[...new Set(d.map(p=>p.gruppo).filter(Boolean))].sort(byG),rs=[...new Set(d.map(p=>p.ruolo).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
   const o=(v,t,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(t)}</option>`;
-  $('#out').innerHTML=`<div class="tools"><input id="q" type="search" placeholder="🔍 Cerca per nome, gruppo o ruolo…" value="${esc(F.q)}" autocomplete="off">
+  $('#out').innerHTML=`<div class="tools"><input id="q" type="search" placeholder="🔍 Cerca per nome${stf?' o ruolo':' o gruppo'}…" value="${esc(F.q)}" autocomplete="off">
     <select id="fg">${o('','Tutti i gruppi',!F.g)}${gs.map(g=>o(g,g,F.g===g)).join('')}${d.some(p=>!p.gruppo)?o('__none','Senza gruppo',F.g==='__none'):''}</select>
-    <select id="fr">${o('','Tutti i ruoli',!F.r)}${rs.map(r=>o(r,r,F.r===r)).join('')}</select>
-    <label class="chk"><input type="checkbox" id="fm"${F.m?' checked':''}> Solo minorenni</label>
-    <button id="fx" class="rst">Azzera</button>${NEW?'<button id="fn" class="rst" style="background:var(--yel);font-weight:700">+ Nuova persona</button>':''}</div><div id="cnt"></div><div id="plist"></div>`;
+    ${stf?`<select id="fr">${o('','Tutti i ruoli',!F.r)}${rs.map(r=>o(r,r,F.r===r)).join('')}</select>`:`<label class="chk"><input type="checkbox" id="fm"${F.m?' checked':''}> Solo minorenni</label>`}
+    <button id="fx" class="rst">Azzera</button>${NEW?`<button id="fn" class="rst" style="background:var(--yel);font-weight:700">${stf?'+ Nuovo staff':'+ Nuovo atleta'}</button>`:''}</div><div id="cnt"></div><div id="plist"></div>`;
   $('#q').oninput=e=>{F.q=e.target.value;paintList()};
   $('#fg').onchange=e=>{F.g=e.target.value;paintList()};
-  $('#fr').onchange=e=>{F.r=e.target.value;paintList()};
-  $('#fm').onchange=e=>{F.m=e.target.checked;paintList()};
+  if($('#fr'))$('#fr').onchange=e=>{F.r=e.target.value;paintList()};
+  if($('#fm'))$('#fm').onchange=e=>{F.m=e.target.checked;paintList()};
   $('#fx').onclick=()=>{F.q=F.g=F.r='';F.m=false;renderPersone()};
-  if($('#fn'))$('#fn').onclick=()=>form('persona',null);
+  if($('#fn'))$('#fn').onclick=()=>{PRD=stf?'Tecnico':'Atleta';form('persona',null)};
   paintList();
 }
 function paintList(){
-  const q=norm(F.q).split(/\s+/).filter(Boolean);
-  const L=PEOPLE.filter(p=>{
+  const stf=PV==='staff',B=baseP(),q=norm(F.q).split(/\s+/).filter(Boolean);
+  const L=B.filter(p=>{
     if(F.g&&(F.g==='__none'?p.gruppo:p.gruppo!==F.g))return false;
     if(F.r&&p.ruolo!==F.r)return false;
     if(F.m&&!p.minorenne)return false;
     const h=norm(p.nome+' '+p.gruppo+' '+p.ruolo);
     return q.every(w=>h.includes(w));
   });
-  const G={};L.forEach(p=>(G[p.gruppo||'']=G[p.gruppo||'']||[]).push(p));
+  const G={};L.forEach(p=>(G[gkeyP(p)]=G[gkeyP(p)]||[]).push(p));
   const keys=Object.keys(G).sort(byG);
-  $('#cnt').textContent=L.length+(L.length===1?' persona':' persone')+(L.length!==PEOPLE.length?' su '+PEOPLE.length:'');
-  $('#plist').innerHTML=L.length?keys.map(k=>`<details class="grp" open><summary>${esc(k||'Senza gruppo')}<span class="n">${G[k].length}</span></summary><div class="card"><table class="pt"><colgroup><col style="width:44%"><col style="width:24%"><col style="width:32%"></colgroup><tr><th>Nome</th><th>Nascita</th><th>Ruolo</th></tr>`
-    +G[k].sort((a,b)=>a.nome.localeCompare(b.nome,'it')).map(p=>`<tr class="cl" data-id="${esc(p.id)}"><td>${esc(p.nome)}${p.minorenne?' <small>(minorenne)</small>':''}</td><td>${fd(p.nascita)}</td><td>${esc(p.ruolo)}</td></tr>`).join('')
+  $('#cnt').textContent=L.length+(L.length===1?' persona':' persone')+(L.length!==B.length?' su '+B.length:'');
+  $('#plist').innerHTML=L.length?keys.map(k=>`<details class="grp" open><summary>${esc(k||(stf?'Senza ruolo':'Senza gruppo'))}<span class="n">${G[k].length}</span></summary><div class="card"><table class="pt"><colgroup><col style="width:44%"><col style="width:24%"><col style="width:32%"></colgroup><tr><th>Nome</th><th>Nascita</th><th>${stf?'Gruppo':'Ruolo'}</th></tr>`
+    +G[k].sort((a,b)=>a.nome.localeCompare(b.nome,'it')).map(p=>`<tr class="cl" data-id="${esc(p.id)}"><td>${esc(p.nome)}${p.minorenne?' <small>(minorenne)</small>':''}</td><td>${fd(p.nascita)}</td><td>${esc(stf?p.gruppo:p.ruolo)}</td></tr>`).join('')
     +'</table></div></details>').join(''):'<p style="text-align:center">Nessun risultato.</p>';
   document.querySelectorAll('tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
 }
-const backPersone=()=>{viewSeq++;if(PEOPLE)renderPersone();else load('persone')};
-
+const backPersone=()=>{viewSeq++;if(PEOPLE)renderPersone();else load(PV)};
 async function load(a){
   const seq=++viewSeq;document.body.classList.toggle('calw',a==='calendario');
+   if(a==='persone'||a==='staff'){if(PV!==a){F.q=F.g=F.r='';F.m=false}PV=a}
+  const act=a==='staff'?'persone':a;
+   if(a==='persone'||a==='staff'){if(PV!==a){F.q=F.g=F.r='';F.m=false}PV=a}
+  const act=a==='staff'?'persone':a;
   if(a==='admin')return adminPage(undefined,seq);
   if(a==='presenze')return presenzePage(seq);
   if(a==='richieste')return richPage(seq);
    if(a==='magazzino')return magPage(seq);
   if(a==='calendario')return calPage(seq);
  if(a==='bacheca')return bachPage(seq);if(a==='documenti')return docPage(seq);if(a==='archivio')return archPage(seq);
-  const cv=cVer,hit=cGet(a);
+  const cv=cVer,hit=cGet(act);
   if(!hit){$('#msg').innerHTML=LD();$('#out').innerHTML=''}
   const show=r=>{
     $('#who').textContent=r.user.nome+' · '+r.user.ruolo+(r.user.gruppo?' · '+r.user.gruppo:'');$('#msg').textContent='';
-    setU(r.user);const d=r.data;$('#nav [data-a=admin]').hidden=!ADM;$('#nav [data-a=documenti]').hidden=!(ROLE==='Allenatore'||NEW);$('#nav [data-a=richieste]').hidden=!NEW;$('#nav [data-a=magazzino]').hidden=!NEW;$('#nav [data-a=presenze]').hidden=!(ROLE==='Allenatore'||ROLE==='Admin'||(ROLE==='Segreteria'&&CAN));$('#exit').hidden=false;
+       setU(r.user);const d=r.data;$('#nav [data-a=admin]').hidden=!ADM;$('#nav [data-a=documenti]').hidden=!(ROLE==='Allenatore'||NEW);$('#nav [data-a=richieste]').hidden=!NEW;$('#nav [data-a=magazzino]').hidden=!NEW;$('#nav [data-a=staff]').hidden=!canOpen();$('#nav [data-a=presenze]').hidden=!(ROLE==='Allenatore'||ROLE==='Admin'||(ROLE==='Segreteria'&&CAN));$('#exit').hidden=false;
     if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',ricevuta:'Ricevuta 730',richieste:'Richieste online',modulo:'Modulo web',admin:'Gestione admin',appello:'Appello presenze'};
       $('#out').innerHTML='<div class="card"><table><tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Dettaglio</th><th>Esito</th></tr>'+d.map(x=>`<tr><td>${new Date(x.data).toLocaleString('it-IT')}</td><td>${esc(x.utente)}</td><td>${esc(L[x.azione]||x.azione)}</td><td>${esc(x.dettaglio)}</td><td>${x.esito==='OK'?'OK':'<span class="b r">'+esc(x.esito)+'</span>'}</td></tr>`).join('')+'</table></div>';return}
     if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
-    if(a==='persone'){PEOPLE=d;renderPersone();return}
+       if(a==='persone'||a==='staff'){PEOPLE=d;renderPersone();return}
     SCD=d;renderScad();
   };
   try{
-    if(hit)show(hit.r); // copia locale subito, poi si controlla il server
-    const r=await post({action:a});
+        if(hit)show(hit.r); // copia locale subito, poi si controlla il server
+    const r=await post({action:act});
     if(seq!==viewSeq)return; // ignora risposte di schermate ormai superate
-    cPut(a,r,cv);
+    cPut(act,r,cv);
     if(hit&&JSON.stringify(hit.r.data)===JSON.stringify(r.data))return; // nessuna novità: non si ridisegna
     show(r);
   }catch(e){if(seq===viewSeq&&!hit)err(e)}
