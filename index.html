@@ -574,7 +574,7 @@ async function cfScan(cb){
         if(tp==='persona'&&k==='cf')return `<label>${l}<div style="display:flex;gap:6px"><input data-f="cf" value="${esc(v)}" maxlength="16" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase">${CAMOK?'<button type="button" class="rst" id="cfcam" title="Scansiona la tessera sanitaria">📷</button>':''}</div><span class="hint" id="cfh"></span></label>`;
     return `<label>${l}${i}</label>`};
   const ext=tp==='persona'&&!it.r?`<h3 class="sub">Tesseramento (stagione corrente)</h3><p class="hint">Scegli il ruolo (es. Atleta) e il gruppo. Lascia vuoto se la persona non è tesserata.</p>
-    <label>Ruolo${selHtml('data-x','Ruolo','Ruoli tesserato','')}</label>
+    <label>Ruolo${selHtml('data-x','Ruolo','Ruoli tesserato',PRD))}</label>
     <label>Gruppo${selHtml('data-x','Gruppo','@gruppi','')}</label>
     <label>N° maglia<input data-x="N° maglia"></label>
     <label>Matricola/Tessera<input data-x="Matricola/Tessera"></label>
