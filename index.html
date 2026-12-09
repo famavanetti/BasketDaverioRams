@@ -494,7 +494,7 @@ function optsOf(sp){return sp==='@gruppi'?((LISTE&&LISTE.gruppi&&LISTE.gruppi.le
 function selHtml(attr,k,sp,v){v=String(v??'');let a=optsOf(sp).map(String);if(v&&!a.includes(v))a=[...a,v];
   return `<select ${attr}="${esc(k)}"><option value=""></option>${a.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`}
 const FM={
- persona:{n:'persona',f:[['Cognome','cog'],['Nome','nm'],['Data di nascita','nascita','date'],['Codice fiscale','cf'],['Email','email','email'],['Cellulare','cellulare','tel'],['Indirizzo','via'],['CAP','cap'],['Comune','comune']]},
+  persona:{n:'persona',f:[['Cognome','cog'],['Nome','nm'],['Data di nascita','nascita','date'],['Luogo di nascita','luogo'],['Sesso','sesso','sel:Sesso'],['Codice fiscale','cf'],['Email','email','email'],['Cellulare','cellulare','tel'],['Indirizzo','via'],['CAP','cap'],['Comune','comune'],['Note','note']]},
  tesseramento:{n:'tesseramento',f:[['Stagione','stagione','sel:@stagioni'],['Ruolo','ruolo','sel:Ruoli tesserato'],['Gruppo','gruppo','sel:@gruppi'],['N° maglia','maglia'],['Matricola/Tessera','matricola'],['Scadenza tesseramento','scadenza','date']]},
  certificato:{n:'certificato',f:[['Tipo','tipo','sel:Tipi di certificato/scadenza'],['Data visita/rilascio','data','date'],['Scadenza','scadenza','date'],['Link file (Drive)','link','url']]},
  consenso:{n:'consenso',f:[['Stagione','stagione','sel:@stagioni'],['Privacy e dati','privacy','yn'],['Liberatoria foto/video','foto','yn'],['Safeguarding','safeguarding','yn'],['Data raccolta','data','date'],['Esito','esito','sel:Esito consensi']]},
