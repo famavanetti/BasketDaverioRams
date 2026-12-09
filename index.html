@@ -571,6 +571,7 @@ async function cfScan(cb){
     if(!it.r&&k==='N° maglia'&&!v){const tt=((S&&S.tesseramenti)||[]).find(x=>x.stagione===S.stagione);v=tt?tt.maglia:''}
     const sp=t==='yn'?'Sì/No':(t&&t.startsWith('sel:')?t.slice(4):null);
     const i=sp?selHtml('data-f',k,sp,v):`<input data-f="${k}" type="${t==='date'?'date':t||'text'}" value="${esc(t==='date'?dv(v):v)}">`;
+        if(tp==='persona'&&k==='cf')return `<label>${l}<div style="display:flex;gap:6px"><input data-f="cf" value="${esc(v)}" maxlength="16" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase">${CAMOK?'<button type="button" class="rst" id="cfcam" title="Scansiona la tessera sanitaria">📷</button>':''}</div><span class="hint" id="cfh"></span></label>`;
     return `<label>${l}${i}</label>`};
   const ext=tp==='persona'&&!it.r?`<h3 class="sub">Tesseramento (stagione corrente)</h3><p class="hint">Scegli il ruolo (es. Atleta) e il gruppo. Lascia vuoto se la persona non è tesserata.</p>
     <label>Ruolo${selHtml('data-x','Ruolo','Ruoli tesserato','')}</label>
@@ -597,6 +598,7 @@ async function cfScan(cb){
   md.innerHTML=`<div class="box"><h2 style="margin:0">${it.r?'Modifica':'Aggiungi'} ${F.n}</h2>${F.f.map(fld).join('')}${lgb}${ext}
     <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
+    if(tp==='persona')cfInit(md);
   if(lgb){
     const nasc=md.querySelector('[data-f="nascita"]');
     const upd=()=>{let min=false;const v=nasc.value;
