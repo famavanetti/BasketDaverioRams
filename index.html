@@ -322,7 +322,7 @@ async function scheda(id){
   try{
     const r=await post({action:'scheda',id});
     if(seq!==viewSeq)return;
-    $('#msg').textContent='';setU(r.user);const s=r.data,p=s.persona;S=s;
+    $('#msg').textContent='';setU(r.user);const s=r.data,p=s.persona;S=s; const stf=(s.tesseramenti||[]).some(t=>t.ruolo&&!/atlet|giocator/i.test(t.ruolo))&&!(s.tesseramenti||[]).some(t=>/atlet|giocator/i.test(t.ruolo));
     const bd=(g,d)=>g===''||g==null?fd(d):`${fd(d)} <span class="b ${g<0?'r':g<=s.soglia?'o':'k'}">${g<0?'SCADUTO':'tra '+g+' gg'}</span>`;
     const yn=x=>x==='Sì'?'✓':x==='No'?'✗':'';
     const lk=l=>/^https:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">apri</a>`:'';
