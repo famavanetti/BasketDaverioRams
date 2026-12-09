@@ -298,19 +298,22 @@ function renderScad(){
   $('#sp').onchange=e=>{SF.p=e.target.value;paintScad()};
   paintScad();
 }
+let SCL=[];const AVV=['Certificato','Tesseramento','Iscrizione','Pagamento'];
 function paintScad(){
   const q=norm(SF.q).split(/\s+/).filter(Boolean);
   const L=SCD.filter(i=>(!SF.t||i.tipo===SF.t)&&(SF.p==='t'||(SF.p==='s'?i.st==='s':i.st!=='k'))&&q.every(w=>norm(i.chi+' '+i.cosa+' '+i.tipo+' '+(i.gruppo||'')).includes(w)));
-  // defibrillatori in scadenza/scaduti per primi, poi certificati, tesseramenti e defibrillatori non ancora in scadenza; dentro: gruppo (raggruppati), poi data
-    const rk=i=>i.tipo==='Defibrillatore'?(i.st==='k'?6:0):({Certificato:1,Tesseramento:2,Iscrizione:3,Pagamento:4}[i.tipo]??5);
+  const rk=i=>i.tipo==='Defibrillatore'?(i.st==='k'?6:0):({Certificato:1,Tesseramento:2,Iscrizione:3,Pagamento:4}[i.tipo]??5);
   L.sort((a,b)=>rk(a)-rk(b)||byG(a.gruppo||'',b.gruppo||'')||a.giorni-b.giorni||String(a.chi).localeCompare(String(b.chi),'it'));
+  SCL=L;
   const cn={};L.forEach(i=>{const k=i.tipo+'|'+(i.gruppo||'');cn[k]=(cn[k]||0)+1});
+  const av=i=>NEW&&i.id&&AVV.includes(i.tipo)&&i.st!=='k';
   let pk='';
   $('#cnt').textContent=L.length+(L.length===1?' scadenza':' scadenze');
-  $('#sl').innerHTML=L.length?`<div class="card"><table><tr class="hd"><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Gruppo</th><th>Scadenza</th><th>Stato</th></tr>`
-    +L.map(i=>{const k=i.tipo+'|'+(i.gruppo||''),gh=k!==pk&&i.tipo!=='Defibrillatore'?`<tr class="gh"><td colspan="6">${esc(i.tipo)} · ${esc(i.gruppo||'Senza gruppo')}<span class="n">${cn[k]}</span></td></tr>`:'';pk=k;return gh+`<tr class="${canOpen()&&i.id?'cl ':''}${{Defibrillatore:'r-d',Certificato:'r-c',Iscrizione:'r-i',Pagamento:'r-p'}[i.tipo]||'r-t'}"${canOpen()&&i.id?` data-id="${esc(i.id)}"`:''}><td class="tp ${{Defibrillatore:'tp-d',Certificato:'tp-c',Iscrizione:'tp-i',Pagamento:'tp-p'}[i.tipo]||'tp-t'}">${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${esc(i.gruppo)}</td><td>${fd(i.data)}</td><td><span class="b ${i.st==='s'?'r':i.st==='o'?'o':'k'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></td></tr>`}).join('')
+  $('#sl').innerHTML=L.length?`<div class="card"><table><tr class="hd"><th>Tipo</th><th>Chi</th><th>Cosa</th><th>Gruppo</th><th>Scadenza</th><th>Stato</th><th></th></tr>`
+    +L.map((i,n)=>{const k=i.tipo+'|'+(i.gruppo||''),gh=k!==pk&&i.tipo!=='Defibrillatore'?`<tr class="gh"><td colspan="7">${esc(i.tipo)} · ${esc(i.gruppo||'Senza gruppo')}<span class="n">${cn[k]}</span></td></tr>`:'';pk=k;return gh+`<tr class="${canOpen()&&i.id?'cl ':''}${{Defibrillatore:'r-d',Certificato:'r-c',Iscrizione:'r-i',Pagamento:'r-p'}[i.tipo]||'r-t'}"${canOpen()&&i.id?` data-id="${esc(i.id)}"`:''}><td class="tp ${{Defibrillatore:'tp-d',Certificato:'tp-c',Iscrizione:'tp-i',Pagamento:'tp-p'}[i.tipo]||'tp-t'}">${esc(i.tipo)}</td><td>${esc(i.chi)}</td><td>${esc(i.cosa)}</td><td>${esc(i.gruppo)}</td><td>${fd(i.data)}</td><td><span class="b ${i.st==='s'?'r':i.st==='o'?'o':'k'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></td><td>${av(i)?`<button class="mini" data-av="${n}">✉ Avvisa</button>`:''}</td></tr>`}).join('')
     +'</table></div>':'<p style="text-align:center">Nessuna scadenza.</p>';
   document.querySelectorAll('#sl tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
+  document.querySelectorAll('#sl [data-av]').forEach(b=>b.onclick=e=>{e.stopPropagation();avviso(SCL[b.dataset.av])});
 }
 async function scheda(id){
   const seq=++viewSeq;
@@ -349,6 +352,30 @@ async function scheda(id){
       document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.del.split(':');del(t,s[AR[t]][i])});
       if($('#pe'))$('#pe').onclick=()=>form('persona',p);if($('#pd'))$('#pd').onclick=()=>del('persona',p)}
   }catch(e){if(seq===viewSeq)err(e)}
+}
+ async function avviso(i){
+  const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">Avviso di scadenza</h2><p class="hint">${esc(i.chi)} · ${esc(i.cosa)}</p><div id="awb">${LD('Preparo il messaggio…')}</div></div>`;
+  document.body.append(md);
+  const close='<div style="display:flex;justify-content:flex-end"><button class="rst" id="mc">Chiudi</button></div>';
+  const base={action:'avviso',id:i.id,tipo:i.tipo,cosa:i.cosa,data:i.data};
+  try{
+    const r=(await post({...base,op:'anteprima'})).data;
+    if(!r.dest.length){$('#awb').innerHTML='<div class="ko">Nessun indirizzo email disponibile: aggiungi l’email del genitore (o dell’atleta) nella scheda.</div>'+close;$('#mc').onclick=()=>md.remove();return}
+    $('#awb').innerHTML=`<label class="fl">A<select id="awd">${r.dest.map(d=>`<option value="${esc(d.email)}">${esc(d.nome)} (${esc(d.rel)}) · ${esc(d.email)}</option>`).join('')}</select></label>
+      <label class="fl">Oggetto<input id="awo" value="${esc(r.oggetto)}"></label>
+      <label class="fl">Messaggio<textarea id="awt" rows="9">${esc(r.testo)}</textarea></label>
+      ${r.ultimo?`<p class="hint" style="color:#b36b00">Già avvisato: ${esc(r.ultimo)}</p>`:''}
+      <p id="me" style="margin:8px 0;color:#b00"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Invia</button></div>`;
+    $('#mc').onclick=()=>md.remove();
+    $('#ms').onclick=async()=>{
+      $('#ms').disabled=true;$('#me').textContent='';
+      try{await post({...base,op:'invia',to:$('#awd').value,oggetto:$('#awo').value,testo:$('#awt').value});
+        $('#awb').innerHTML='<div class="ok">✓ Avviso inviato</div>'+close;$('#mc').onclick=()=>md.remove()}
+      catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
+    };
+  }catch(e){$('#awb').innerHTML='<div class="ko">'+esc(e.message)+'</div>'+close;$('#mc').onclick=()=>md.remove()}
 }
 /* ---------- Presenze: appello dell'allenatore e statistiche ---------- */
 const PA={g:'',d:'',t:'Allenamento',tab:'a'};let PI=null,PD=null,pseq=0;
