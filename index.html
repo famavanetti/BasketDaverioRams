@@ -506,7 +506,65 @@ FM.materiale=fm('materiale',[['Stagione','sel:@stagioni'],['Materiale','sel:Mate
 const eur=n=>n===''||n==null?'':Number(String(n).replace(',','.')).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
 const num=n=>Number(String(n||0).replace(',','.'))||0;
 const dv=d=>{if(!d)return'';const x=new Date(d);return isNaN(x)?'':x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
-function form(tp,it){
+/* ---------- Codice fiscale: controllo, decodifica, lettura tessera sanitaria ---------- */
+const CAMOK='BarcodeDetector' in window&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+function cfInfo(cf){
+  cf=String(cf||'').trim().toUpperCase();
+  if(!/^[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPR-T][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/.test(cf))return null;
+  const OM='LMNPQRSTUV',dg=i=>{const k=OM.indexOf(cf[i]);return k>=0?k:+cf[i]};
+  const ODD=[1,0,5,7,9,13,15,17,19,21,2,4,18,20,11,3,6,8,12,14,16,10,22,25,24,23];
+  const val=c=>/\d/.test(c)?+c:c.charCodeAt(0)-65;
+  let s=0;for(let i=0;i<15;i++)s+=i%2===0?ODD[val(cf[i])]:val(cf[i]);
+  const ok=String.fromCharCode(65+s%26)===cf[15];
+  const yy=dg(6)*10+dg(7),m='ABCDEHLMPRST'.indexOf(cf[8])+1;let dd=dg(9)*10+dg(10);const f=dd>40;if(f)dd-=40;
+  const y=(yy>new Date().getFullYear()%100?1900:2000)+yy,d=new Date(y,m-1,dd);
+  const valida=d.getFullYear()===y&&d.getMonth()===m-1&&d.getDate()===dd;
+  return{ok:ok,nascita:valida?y+'-'+String(m).padStart(2,'0')+'-'+String(dd).padStart(2,'0'):'',sesso:f?'F':'M'};
+}
+function cfInit(md){
+  const el=md.querySelector('[data-f="cf"]'),h=md.querySelector('#cfh');if(!el||!h)return;
+  const fld=k=>md.querySelector(`[data-f="${k}"]`);
+  const set=(k,v)=>{const x=fld(k);if(x&&v&&!x.value){x.value=v;x.dispatchEvent(new Event('input'));x.dispatchEvent(new Event('change'))}};
+  const run=()=>{
+    el.value=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    h.style.color='';h.textContent='';
+    if(el.value.length<16){if(el.value)h.textContent=el.value.length+'/16 caratteri';return}
+    const r=cfInfo(el.value);
+    if(!r){h.style.color='#b00';h.textContent='Codice fiscale non valido';return}
+    set('nascita',r.nascita);set('sesso',r.sesso);
+    const n=fld('nascita');
+    if(!r.ok){h.style.color='#b36b00';h.textContent='Il carattere di controllo non torna: ricontrolla il codice.'}
+    else if(n&&n.value&&r.nascita&&n.value!==r.nascita){h.style.color='#b36b00';h.textContent='La data di nascita inserita non coincide con quella del codice fiscale ('+iFull(r.nascita)+').'}
+    else{h.style.color='#1a7a2e';h.textContent='Codice valido'+(r.nascita?' · nato/a il '+iFull(r.nascita):'')+' · '+r.sesso}
+  };
+  el.oninput=run;el.onchange=run;
+  const cam=md.querySelector('#cfcam');
+  if(cam)cam.onclick=()=>cfScan(cf=>{el.value=cf;run()});
+}
+async function cfScan(cb){
+  const ov=document.createElement('div');ov.id='scn';
+  ov.style.cssText='position:fixed;inset:0;background:#000c;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px';
+  ov.innerHTML='<video playsinline muted style="width:100%;max-width:520px;border-radius:12px;background:#000"></video><div id="scm" style="color:#fff;text-align:center">Inquadra il codice a barre sul retro della tessera sanitaria</div><button class="rst" id="scx">Annulla</button>';
+  document.body.append(ov);
+  let stream=null,stop=false;
+  const end=()=>{stop=true;if(stream)stream.getTracks().forEach(t=>t.stop());ov.remove()};
+  $('#scx').onclick=end;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    const v=ov.querySelector('video');v.srcObject=stream;await v.play();
+    const det=new BarcodeDetector({formats:['code_39','code_128']});
+    while(!stop){
+      let r=[];try{r=await det.detect(v)}catch(e){}
+      for(const b of r){
+        const t=String(b.rawValue||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+        if(cfInfo(t)){end();cb(t);return}
+        if(t&&$('#scm'))$('#scm').textContent='Codice letto ma non è un codice fiscale: riprova'
+      }
+      await new Promise(ok=>setTimeout(ok,250));
+    }
+  }catch(e){if($('#scm'))$('#scm').textContent='Fotocamera non disponibile: '+(e.message||e)}
+}
+ function form(tp,it){
   it=it||{};if(tp==='legame')return formLegame(it);
   const F=FM[tp],pid=tp==='persona'?(it.id||null):S.persona.id;
    const fld=([l,k,t])=>{let v=it[k]??'';if(!it.r&&(k==='stagione'||k==='Stagione')&&!v)v=(S&&S.stagione)||'';
