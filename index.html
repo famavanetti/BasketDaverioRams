@@ -316,7 +316,9 @@ function paintScad(){
   document.querySelectorAll('#sl tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
   document.querySelectorAll('#sl [data-av]').forEach(b=>b.onclick=e=>{e.stopPropagation();avviso(SCL[b.dataset.av])});
 }
-async function scheda(id){
+let SH=[];
+async function scheda(id,mode){
+  if(!mode)SH=[]; // apertura da elenco, scadenze o altro: la cronologia riparte
   const seq=++viewSeq;
   $('#msg').innerHTML=LD();$('#out').innerHTML='';
   try{
@@ -335,7 +337,8 @@ async function scheda(id){
     const mail=p.email?`<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`:'';
     const ind=p.indirizzo?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.indirizzo)}" target="_blank" rel="noopener">${esc(p.indirizzo)}</a>`:'';
     const nl=l=>CAN&&l.altro?`<a href="#" data-go="${esc(l.altro)}">${esc(l.nome)}</a>`:esc(l.nome);
-    $('#out').innerHTML=`<button class="back bkp" id="bk">← ${PV==='staff'?'Staff':'Atleti'}</button><h2 style="margin:0 0 6px">${esc(p.nome)}${CAN?'<button class="mini" id="pe">✏️ Modifica</button>':''}${ADM?'<button class="mini d" id="pd">🗑 Elimina</button>':''}</h2>
+    const prev=SH[SH.length-1];
+$('#out').innerHTML=`<button class="back bkp" id="bk">← ${prev?esc(prev.nome):(PV==='staff'?'Staff':'Atleti')}</button><h2 style="margin:0 0 6px">${esc(p.nome)}${CAN?'<button class="mini" id="pe">✏️ Modifica</button>':''}${ADM?'<button class="mini d" id="pd">🗑 Elimina</button>':''}</h2>
             <div class="card" style="padding:10px 14px">${ln('🎂',nascita)}${ln('🪪','CF '+esc(p.cf))}${ln('📞',tel)}${ln('✉️',mail)}${ln('📍',ind)}${ln('📝',esc(p.note))}</div><div id="pres"></div>`
     +sec('👪 Legami',['Relazione','Nome','Codice fiscale','Email','Cellulare','Referente avvisi'],s.legami.map(l=>[esc(l.ruolo),nl(l),esc(l.cf),esc(l.email),esc(l.cellulare),esc(l.referente)]),ROLE==='Allenatore'?'':'legame')
       +sec('🏀 Tesseramenti e gruppo',['Stagione','Ruolo','Gruppo','Maglia','Matricola','Scadenza'],s.tesseramenti.map(t=>[esc(t.stagione),esc(t.ruolo),esc(t.gruppo),esc(t.maglia),esc(t.matricola),bd(t.giorni,t.scadenza)]),'tesseramento')
