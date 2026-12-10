@@ -348,9 +348,9 @@ $('#out').innerHTML=`<button class="back bkp" id="bk">← ${prev?esc(prev.nome):
            +(s.pagamenti&&!stf?sec('💶 Pagamenti',['Stagione','Causale','Tipo','Importo','Pagato','Residuo','Data pag.','Modalità','Scadenza'],s.pagamenti.map(x=>{const rs=num(x['Importo'])-num(x['Importo pagato']);return [esc(x['Stagione']),esc(x['Causale']),esc(x['Tipo quota']),eur(x['Importo']),eur(x['Importo pagato']),rs>0.005?`<span class="b o">${eur(rs)}</span>`:'<span class="b k">✓ Saldato</span>',fd(x['Data pagamento']),esc(x['Modalità']),fd(x['Scadenza'])]}),'pagamento',CAN?'<button class="mini" id="rc">🧾 Ricevuta 730</button><span id="rcl">'+ricevuteLinks()+'</span>':''):'')
            +(s.materiale&&!stf?sec('👕 Materiale sportivo',['Stagione','Materiale','Taglia','N° maglia','Consegnato','Data consegna','Restituito','Data rest.','Note'],s.materiale.map(x=>[esc(x['Stagione']),esc(x['Materiale']),esc(x['Taglia']),esc(x['N° maglia']),yn(x['Consegnato']),fd(x['Data consegna']),yn(x['Restituito']),fd(x['Data restituzione']),esc(x['Note'])]),'materiale'):'');
     document.querySelectorAll('#out table.rt').forEach(t=>{const L=[...t.querySelectorAll('tr.hd th')].map(x=>x.textContent);t.querySelectorAll('tr:not(.hd)').forEach(r=>[...r.children].forEach((td,i)=>{if(!td.classList.contains('ac'))td.dataset.l=L[i]||''}))});
-    $('#bk').onclick=backPersone;if($('#rc'))$('#rc').onclick=ricevutaForm;
+    $('#bk').onclick=()=>{const p=SH.pop();p?scheda(p.id,'nav'):backPersone()};
     if((s.tesseramenti||[]).some(t=>t.ruolo==='Atleta'))presScheda(p.id,seq);
-    document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();scheda(a.dataset.go)});
+    document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();SH.push({id:S.persona.id,nome:S.persona.nome});scheda(a.dataset.go,'nav')});
     if(CAN){document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>form(b.dataset.add,null));
       document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.ed.split(':');form(t,s[AR[t]][i])});
       document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.del.split(':');del(t,s[AR[t]][i])});
