@@ -1275,7 +1275,7 @@ function legamiUI(inp,box,onFill){
       box.innerHTML=L.length?'<p class="hint" style="margin:6px 0 2px">👪 Legami</p>'+L.map((g,i)=>`<div class="an"><span class="ic">👪</span><span>${esc(g.nome)} <small>(${esc(g.parentela)}${g.referente?' · referente':''})</small>${onFill?`<button type="button" class="mini" data-gu="${i}">Usa</button>`:''}</span></div>`).join('')
         :'<p class="hint" style="color:#b36b00">Nessun genitore collegato.</p>';
       if(onFill){box.querySelectorAll('[data-gu]').forEach(b=>b.onclick=()=>onFill(L[b.dataset.gu],true));if(L.length)onFill(L[0],false)}
-    }catch(e){if(k===n)box.innerHTML=''}
+   }catch(e){if(k===n)box.innerHTML='<p class="hint" style="color:#b00">'+esc(e.message)+'</p>'}
   };
   inp.addEventListener('change',upd);
   inp.addEventListener('input',()=>{if(/\[[^\]]+\]\s*$/.test(inp.value))upd();else{n++;box.innerHTML=''}});
