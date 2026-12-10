@@ -23,6 +23,8 @@ button:disabled{opacity:.5}
 #err{color:#b00020;font-size:13px;margin:0 0 10px;white-space:pre-line}
 .hp{position:absolute;left:-9999px;height:0;overflow:hidden}
 #ok{display:none;background:#fff;border:1px solid var(--bd);border-radius:10px;padding:22px;text-align:center}
+  [hidden]{display:none!important}
+summary{cursor:pointer;font-weight:bold;color:var(--navy);padding:4px 0 10px}
 </style></head><body>
 <header><h1>Richiesta di iscrizione</h1><p>A.S.D. Polisportiva Daverio · Daverio Rams</p></header>
 <main>
@@ -45,7 +47,22 @@ button:disabled{opacity:.5}
 <label><span>Data di nascita *</span><input type="date" name="a_nascita"></label>
 <label><span>Codice fiscale *</span><input type="text" name="a_cf" maxlength="16" style="text-transform:uppercase"></label>
 <label><span>Sesso *</span><select name="a_sesso"><option value="">—</option><option value="M">Maschio</option><option value="F">Femmina</option></select></label>
+  <label><span>Luogo di nascita</span><input type="text" name="a_luogo"></label>
 </div><p id="cfh" style="font-size:12px;color:#555;margin:-2px 0 10px"></p>
+
+<div class="g">
+<label><span>Email del ragazzo (se ne ha una)</span><input type="email" name="a_email"></label>
+<label><span>Cellulare del ragazzo (se ne ha uno)</span><input type="tel" name="a_cell"></label>
+</div>
+<div class="ck"><input type="checkbox" id="a_stesso" checked><label for="a_stesso" style="margin:0">Stesso indirizzo del genitore</label></div>
+<div id="a_ind" hidden>
+<div class="g">
+<label><span>Indirizzo</span><input type="text" name="a_via"></label>
+<label><span>CAP</span><input type="text" name="a_cap" maxlength="5"></label>
+</div>
+<label><span>Comune</span><input type="text" name="a_comune"></label>
+</div>
+
 <label><span>Gruppo / annata di interesse</span><input type="text" name="a_gruppo" placeholder="es. Pulcini, Under 14…"></label>
 <label><span>Note (allergie, esigenze, altro)</span><textarea name="note" rows="3" maxlength="600"></textarea></label>
 </fieldset>
