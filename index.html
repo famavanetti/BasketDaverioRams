@@ -655,6 +655,8 @@ async function formLegame(it){
       <datalist id="dla">${P.filter(p=>p.id!==pid).map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist>
       <label>Email<input id="le" type="email" value="${esc(it.email||'')}" autocomplete="off" placeholder="email della persona scelta"></label>
       <label>Cellulare<input id="lt" type="tel" value="${esc(it.cellulare||'')}" autocomplete="off" placeholder="cellulare della persona scelta"></label>
+            <label>Codice fiscale<input id="lf" value="${esc(it.cf||'')}" maxlength="16" autocomplete="off" style="text-transform:uppercase" placeholder="codice fiscale della persona scelta"></label>
+      <p class="hint" id="lfh"></p>
       <p class="hint">Email e cellulare sono quelli della persona scelta: se li modifichi, si aggiornano anche nella sua scheda.</p>
     </div>
     <div id="lnw" hidden>
@@ -669,8 +671,14 @@ async function formLegame(it){
     <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
   const resolve=v=>{const m=/\[([^\]]+)\]\s*$/.exec(v);if(m)return m[1];const n=norm(v).trim(),f=P.filter(p=>p.id!==pid&&norm(p.nome)===n);return f.length===1?f[0].id:''};
-  const fillC=()=>{const o=resolve($('#la').value),x=o&&P.find(p=>p.id===o);if(x){$('#le').value=x.email||'';$('#lt').value=x.cellulare||''}};
+    const fillC=()=>{const o=resolve($('#la').value),x=o&&P.find(p=>p.id===o);if(x){$('#le').value=x.email||'';$('#lt').value=x.cellulare||'';if(x.cf!==undefined)$('#lf').value=x.cf||''}};
   $('#la').onchange=fillC;$('#la').oninput=()=>{if(/\[[^\]]+\]\s*$/.test($('#la').value))fillC()};
+   const lfc=()=>{const e=$('#lf'),h=$('#lfh');e.value=e.value.toUpperCase().replace(/[^A-Z0-9]/g,'');h.style.color='';h.textContent='';
+    if(!e.value)return;if(e.value.length<16){h.textContent=e.value.length+'/16 caratteri';return}
+    const r=cfInfo(e.value);if(!r){h.style.color='#b00';h.textContent='Codice fiscale non valido'}
+    else if(!r.ok){h.style.color='#b36b00';h.textContent='Il carattere di controllo non torna: ricontrolla il codice.'}
+    else{h.style.color='#1a7a2e';h.textContent='Codice valido'}};
+  $('#lf').oninput=lfc;lfc();
   if(!edit){
     const upd=()=>{const nu=$('#lm').value==='nuovo';$('#lex').hidden=nu;$('#lnw').hidden=!nu;
       $('#lmn').textContent=$('#lc').value==='minore'?'Nuovo genitore/tutore':'Nuova persona (figlio/a)'};
@@ -686,7 +694,9 @@ async function formLegame(it){
     }else{
       const o=resolve($('#la').value);if(!o){$('#me').textContent='Scegli la persona dai suggerimenti dell’elenco (oppure «Nuovo genitore/tutore»).';return}
       dati={'ID minore':m?pid:o,'ID genitore/tutore':m?o:pid,'Parentela':$('#lp').value,'Referente per gli avvisi':$('#lr').value};
-      contatti={Email:$('#le').value.trim(),Cellulare:$('#lt').value.trim()};
+            const cfv=$('#lf').value.trim().toUpperCase();
+      if(cfv&&!cfInfo(cfv)){$('#me').textContent='Codice fiscale non valido.';return}
+      contatti={Email:$('#le').value.trim(),Cellulare:$('#lt').value.trim(),'Codice fiscale':cfv};
     }
     $('#ms').disabled=true;
     try{await post({action:'salva',tipo:'legame',id:pid,r:it.r||null,dati,contatti,nuova});md.remove();PEOPLE=null;scheda(pid)}
