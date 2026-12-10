@@ -1540,7 +1540,7 @@ async function magAss(a){
   md.innerHTML=`<div class="box"><h2 style="margin:0">Assegna materiale</h2>
     <p class="hint" style="font-size:14px"><b>${esc(a.desc)}</b> · cod. ${esc(a.codice)} · ${eur(a.prezzo)}</p>
     <label>Atleta (scrivi il cognome e scegli dall’elenco)<input id="ma" list="mapl" autocomplete="off"></label>
-    <datalist id="mapl">${PEOPLE.filter(p=>p.gruppo).map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist>
+    <datalist id="mapl">${PEOPLE.filter(p=>p.gruppo).map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist><div id="mal"></div>
     <label>Taglia<select id="mt">${T.map(x=>`<option value="${esc(x.t)}"${x.q!=null&&x.q<=0?' disabled':''}>${esc(x.t)}${x.q!=null?(x.q>0?' ('+x.q+' disp.)':' (esaurita)'):''}</option>`).join('')}</select></label>
     <label>Consegna<select id="mcn"><option value="Sì">Consegnato adesso</option><option value="No">Da consegnare</option></select></label>
     <label>Pagamento<select id="mpg"><option value="no">Solo assegnazione (nessun addebito)</option>${a.prezzo>0?`<option value="da">Addebita ${eur(a.prezzo)}: da pagare</option><option value="pagato">Già pagato (${eur(a.prezzo)})</option>`:''}</select></label>
@@ -1548,6 +1548,7 @@ async function magAss(a){
     <div id="mps" hidden><label>Scadenza pagamento (facoltativa)<input id="msc" type="date"></label></div>
     <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Assegna</button></div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
+  legamiUI($('#ma'),$('#mal'));
   $('#mpg').onchange=()=>{$('#mpm').hidden=$('#mpg').value!=='pagato';$('#mps').hidden=$('#mpg').value!=='da'};
   $('#ms').onclick=async()=>{
     const pid=pickId($('#ma').value,PEOPLE);
