@@ -1317,7 +1317,7 @@ async function docPage(seq){
 }
 async function docForm(m){
   const I=DC.i,T=I.modelli.find(x=>x.k===m).t,md=document.createElement('div');md.id='md';let body='';
-  if(m==='certificato'){
+ if(m==='certificato'){
     if(!PEOPLE){try{PEOPLE=(await post({action:'persone'})).data}catch(e){return err(e)}}
     body=`<label>Persona (scrivi il cognome e scegli dall’elenco)<input id="dp" list="dpl" autocomplete="off"></label><datalist id="dpl">${PEOPLE.filter(p=>p.gruppo).map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist>
       <p class="hint">Si può emettere solo per chi è tesserato nella stagione corrente.</p>`;
@@ -1331,6 +1331,10 @@ async function docForm(m){
       <p class="hint">Se lasci i campi vuoti, il documento ha righe da compilare a mano: utile per stampare copie da far firmare.</p>`;
   }else if(m==='safeguarding'){
     body=`<label>Responsabile tutela minori (nome e contatto, facoltativo)<input id="dre" maxlength="200"></label>`;
+  }else if(m==='foto'){
+    if(!I.gruppi.length)return err(new Error('Nessun gruppo disponibile.'));
+    body=`<label>Gruppo<select id="dg">${I.gruppi.map(g=>`<option>${esc(g)}</option>`).join('')}</select></label>
+      <p class="hint">Elenco aggiornato a oggi: ✗ NO significa non fotografare né filmare.</p>`;
   }else if(m==='lettera'){
     body=`<label>Destinatario<input id="dd" maxlength="150" placeholder="es. Famiglie Under 14"></label><label>Oggetto<input id="do" maxlength="150"></label>
       <label>Testo<textarea id="dt" rows="9" maxlength="5000" ${TA}></textarea></label>`;
@@ -1365,6 +1369,7 @@ async function docForm(m){
   }
   const params=()=>{
        if(m==='informativa')return{modello:m,contatti:$('#dco').value};
+       if(m==='foto')return{modello:m,gruppo:$('#dg').value};
     if(m==='liberatoria'){const v=$('#dp').value.trim(),id=v?pickId(v,PEOPLE):'';if(id===null)throw new Error('Scegli il minore dai suggerimenti dell’elenco (oppure lascia vuoto).');return{modello:m,id,genitore:$('#dgn').value}}
     if(m==='safeguarding')return{modello:m,resp:$('#dre').value};
     if(m==='certificato'){const id=pickId($('#dp').value,PEOPLE);if(!id)throw new Error('Scegli la persona dai suggerimenti dell’elenco.');return{modello:m,id}}
