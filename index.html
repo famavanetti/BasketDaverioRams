@@ -599,6 +599,14 @@ async function cfScan(cb){
   md.innerHTML=`<div class="box"><h2 style="margin:0">${it.r?'Modifica':'Aggiungi'} ${F.n}</h2>${F.f.map(fld).join('')}${lgb}${ext}
     <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
+  if(m==='liberatoria'||m==='certificato'){
+  let auto='';
+  const fill=m==='liberatoria'?(g,force)=>{
+    const x=$('#dgn');
+    if(x&&(force||!x.value||x.value===auto)){x.value=g.nome;if(!force)auto=g.nome}
+  }:null;
+  legamiUI($('#dp'),$('#dgl'),fill);
+}
     if(tp==='persona')cfInit(md);
   if(lgb){
     const nasc=md.querySelector('[data-f="nascita"]');
