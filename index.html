@@ -1457,13 +1457,14 @@ async function archForm(v){
     <label>Titolo<input id="art" maxlength="120" value="${esc(v.titolo||'')}"></label>
     <label>Categoria${selHtml('id','arc','Categorie archivio',v.categoria||'')}</label>
     <label>Persona (facoltativa: scrivi il cognome e scegli dall’elenco)<input id="arp" list="arpl" value="${esc(v.idp?v.persona+' ['+v.idp+']':'')}" autocomplete="off"></label>
-    <datalist id="arpl">${P.map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist>
+    <datalist id="arpl">${P.map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist><div id="arg"></div>
     <label>Descrizione (facoltativa)<textarea id="ard" rows="2" maxlength="500" ${TA}>${esc(v.desc||'')}</textarea></label>
     <label>Link al file (Drive o altro, https://)<input id="arl" type="url" value="${esc(v.link||'')}" placeholder="https://drive.google.com/…"></label>
     <label>Data<input id="ara" type="date" value="${esc(v.data||iToday())}"></label>
     <label>Chi lo può vedere<select id="arv"><option value="Tutti"${v.visib!=='Segreteria'?' selected':''}>Tutti gli utenti (allenatori solo per i propri gruppi)</option><option value="Segreteria"${v.visib==='Segreteria'?' selected':''}>Solo Admin e Segreteria</option></select></label>
     <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
+  legamiUI($('#arp'),$('#arg'))();
   $('#ms').onclick=async()=>{
     const idp=pickId($('#arp').value,P);
     if(idp===null){$('#me').textContent='Scegli la persona dai suggerimenti dell’elenco (oppure lascia vuoto).';return}
