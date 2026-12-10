@@ -176,7 +176,7 @@ function cPut(a,r,v){
   const e={t:Date.now(),r:r};CK[a]=e;
   try{sessionStorage.setItem('c_'+a,JSON.stringify(e))}catch(x){}
 }
-function cClear(){cVer++;CN.forEach(a=>{delete CK[a];try{sessionStorage.removeItem('c_'+a)}catch(x){}})}
+function cClear(){cVer++;CN.forEach(a=>{delete CK[a];try{sessionStorage.removeItem('c_'+a)}catch(x){}});Object.keys(GEN).forEach(k=>delete GEN[k]);}
 async function post(b){
   const startedAt=performance.now(),action=String(b&&b.action||'unknown');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
