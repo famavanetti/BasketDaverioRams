@@ -1,0 +1,298 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Guida al Gestionale Rams</title>
+<style>
+:root{--navy:#222d57;--yel:#ffe100}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:16px/1.5 Arial,sans-serif;background:#f4f5f9;color:#1a1f36}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+header img{height:40px}header h1{font-size:18px;margin:0;flex:1}header small{color:var(--yel)}
+body.emb header{display:none}
+.wrap{max-width:900px;margin:auto;padding:12px 16px 40px}
+.bar{position:sticky;top:0;z-index:5;background:#f4f5f9;padding:8px 0 6px}
+.bar input{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #d5d8e6;border-radius:10px;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.chips button{border:0;border-radius:20px;padding:7px 14px;background:#fff;font:inherit;font-size:14px;cursor:pointer}
+.chips button.on{background:var(--yel);font-weight:700}
+.chips .pr{margin-left:auto;background:#e6e8f0}
+.toc{background:#fff;border-radius:12px;padding:10px 14px;margin:10px 0}
+.toc b{display:block;margin-bottom:4px}
+.toc a{display:inline-block;margin:3px 10px 3px 0;color:var(--navy);text-decoration:none;border-bottom:2px solid var(--yel)}
+h2.ch{font-size:20px;color:var(--navy);margin:26px 0 8px;scroll-margin-top:110px}
+details.t{background:#fff;border-radius:12px;margin:0 0 8px;padding:0 14px}
+details.t>summary{cursor:pointer;font-weight:700;padding:12px 0;list-style:none;display:flex;gap:8px;align-items:center}
+details.t>summary::before{content:"▸";color:var(--navy);transition:transform .15s}
+details.t[open]>summary::before{transform:rotate(90deg)}
+details.t>div{padding:0 0 12px}
+.rl{font-size:11px;font-weight:700;border-radius:8px;padding:1px 7px;margin-left:auto;white-space:nowrap;background:#e6e8f0;color:#5b6280}
+.ex{background:#fffbe0;border-left:5px solid var(--yel);border-radius:8px;padding:8px 12px;margin:10px 0}
+.ex b:first-child{color:var(--navy)}
+.nt{background:#eef0f7;border-radius:8px;padding:8px 12px;margin:10px 0;font-size:14px}
+.wr{background:#fde2e2;border-radius:8px;padding:8px 12px;margin:10px 0;font-size:14px}
+ol,ul{padding-left:22px;margin:6px 0}li{margin:3px 0}
+kbd,.bt{display:inline-block;background:#e6e8f0;border-radius:6px;padding:0 7px;font:inherit;font-size:14px;font-weight:700;white-space:nowrap}
+.bt.y{background:var(--yel);color:var(--navy)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{text-align:left;padding:6px;border-bottom:1px solid #e6e8f0;vertical-align:top}
+.none{text-align:center;color:#5b6280;padding:30px 0}
+@media print{.bar,.toc,header{display:none}details.t{break-inside:avoid}body{background:#fff}}
+</style></head><body>
+<header><img src="logo.png" alt="Rams"><h1>Guida al Gestionale<br><small>Istruzioni ed esempi</small></h1></header>
+<div class="wrap">
+<div class="bar"><input id="q" type="search" placeholder="🔍 Cerca nella guida (es. presenze, ricevuta, codice, maglia)…" autocomplete="off">
+<div class="chips" id="chips"><button data-r="" class="on">Tutta la guida</button><button data-r="A">Allenatore</button><button data-r="S">Segreteria</button><button data-r="D">Admin</button><button class="pr" id="pr">🖨 Stampa</button></div></div>
+<div class="toc" id="toc"><b>Indice</b></div>
+<div id="body">
+
+<h2 class="ch" id="c1">1. Primi passi</h2>
+
+<details class="t" data-r="ASD" open><summary>Come si entra<span class="rl">Tutti</span></summary><div>
+<p>Il gestionale funziona dal browser di telefono, tablet o computer. Non servono nome utente e password: si usa un <b>codice numerico personale</b> (da 6 a 10 cifre) che ti dà l’amministratore.</p>
+<ol><li>Apri il gestionale.</li><li>Tocca le cifre sul tastierino (i puntini mostrano quante ne hai scritte). Sul computer puoi usare la tastiera.</li><li>Premi <span class="bt y">OK</span> (o Invio). Il tasto <span class="bt">⌫</span> cancella l’ultima cifra.</li></ol>
+<div class="ex"><b>Esempio.</b> Il tuo codice è 482913: tocca 4-8-2-9-1-3 e poi OK. In alto compaiono il tuo nome, il ruolo e il gruppo (es. «Marco Verdi · Allenatore · Under 14»).</div>
+<div class="nt">Se il codice è sbagliato, il tastierino si svuota e puoi riprovare. Se l’hai dimenticato, chiedi alla segreteria o all’amministratore: ne imposta uno nuovo e quello vecchio smette di funzionare.</div>
+</div></details>
+
+<details class="t" data-r="ASD"><summary>I tre ruoli: chi vede e fa cosa<span class="rl">Tutti</span></summary><div>
+<table><tr><th>Ruolo</th><th>Cosa vede</th><th>Cosa può fare</th></tr>
+<tr><td><b>Allenatore</b></td><td>Solo gli atleti dei <b>propri gruppi</b></td><td>Consultare schede e scadenze, fare l’appello delle presenze, leggere la bacheca e il calendario, generare documenti</td></tr>
+<tr><td><b>Segreteria</b></td><td>Tutti i gruppi e anche lo Staff</td><td>Tutto quanto sopra, più avvisi di scadenza, iscrizioni, pagamenti, ricevute, magazzino, richieste online, calendario e bacheca. Modificare i dati delle persone richiede il permesso «Può modificare»</td></tr>
+<tr><td><b>Admin</b></td><td>Tutto</td><td>Tutto, più la sezione <b>Admin</b> (utenti, gruppi, impostazioni, import/export, registro) e l’eliminazione delle persone</td></tr></table>
+<p>Il menu in alto mostra solo le voci che il tuo ruolo può usare: se una voce di questa guida non compare nel tuo menu, non è prevista per te.</p>
+</div></details>
+
+<details class="t" data-r="ASD"><summary>Il menu, uscire e sessione scaduta<span class="rl">Tutti</span></summary><div>
+<ul><li>Le voci del menu (Scadenze, Atleti, Calendario, Bacheca…) sono i pulsanti sotto l’intestazione. Quella attiva è gialla.</li>
+<li><span class="bt">Esci</span> in alto a destra chiude la sessione. Usalo sempre sui dispositivi condivisi.</li>
+<li>Dopo un periodo di inattività compare «Sessione scaduta: inserisci di nuovo il codice»: basta rifare l’accesso.</li>
+<li>Per averlo come un’app: dal browser scegli «Aggiungi a schermata Home» (telefono) o «Installa» (computer).</li></ul>
+</div></details>
+
+<h2 class="ch" id="c2">2. Scadenze</h2>
+
+<details class="t" data-r="ASD" open><summary>Leggere l’elenco delle scadenze<span class="rl">Tutti</span></summary><div>
+<p>È la prima pagina che vedi. Raccoglie tutto ciò che sta per scadere, raggruppato per tipo e gruppo:</p>
+<table><tr><th>Tipo</th><th>Che cos’è</th></tr><tr><td>Certificato</td><td>Visita medica agonistica/non agonistica, BLSD</td></tr><tr><td>Tesseramento</td><td>Scadenza del tesseramento</td></tr><tr><td>Iscrizione</td><td>Data di rinnovo dell’iscrizione</td></tr><tr><td>Pagamento</td><td>Quote da saldare</td></tr><tr><td>Defibrillatore</td><td>Scadenze delle apparecchiature</td></tr></table>
+<p>Il colore del badge dice l’urgenza: <span class="bt" style="background:#f8cbad">SCADUTO</span> è già oltre la data, <span class="bt" style="background:#ffe699">tra N gg</span> è vicino, verde è tutto in regola. Dopo quanti giorni una scadenza diventa «vicina» lo decide l’Admin nelle Impostazioni.</p>
+<p><b>Filtri:</b> la casella di ricerca (nome, tipo o gruppo), il menu dei tipi e il menu «Scaduti e in scadenza / Solo scaduti / Tutte le scadenze».</p>
+<div class="ex"><b>Esempio.</b> Vuoi sapere chi ha la visita medica scaduta nell’Under 14. Scrivi «under 14» nella ricerca, scegli il tipo <i>Certificato</i> e «Solo scaduti».</div>
+<div class="nt">Segreteria e Admin possono toccare una riga per aprire la scheda della persona.</div>
+</div></details>
+
+<details class="t" data-r="SD"><summary>Mandare un avviso di scadenza per email<span class="rl">Segreteria · Admin</span></summary><div>
+<ol><li>Sulla riga della scadenza tocca <span class="bt">✉ Avvisa</span> (disponibile per certificati, tesseramenti, iscrizioni e pagamenti).</li>
+<li>Scegli a chi mandarlo nel menu <b>A</b>: elenca i genitori/tutori (e l’atleta) con email.</li>
+<li>Controlla oggetto e messaggio, già compilati: puoi modificarli.</li>
+<li>Premi <span class="bt y">Invia</span>. Sulla riga compare <span class="bt" style="background:#c6e0b4">✓ 10/12</span> con la data dell’invio.</li></ol>
+<p>Se hai già avvisato, il pulsante diventa <span class="bt">↻ Rinvia</span> e nella finestra vedi la data dell’ultimo avviso, per non scrivere due volte alla stessa famiglia.</p>
+<div class="ex"><b>Esempio.</b> Il certificato di Luca Bianchi scade tra 9 giorni. Tocca «✉ Avvisa», scegli la madre (referente avvisi) e invia. Il giorno dopo vedi «✓ 11/12» e non ti serve ricordarlo.</div>
+<div class="wr">Se compare «Nessun indirizzo email disponibile», apri la scheda e aggiungi l’email del genitore (vedi «Legami»).</div>
+</div></details>
+
+<h2 class="ch" id="c3">3. Atleti, Staff e schede persona</h2>
+
+<details class="t" data-r="ASD" open><summary>Cercare e filtrare gli atleti<span class="rl">Tutti</span></summary><div>
+<p>Nella voce <b>Atleti</b> trovi le persone divise per gruppo (Pulcini, Aquilotti, Esordienti, Under 13…). Ogni gruppo si può chiudere toccando il titolo; il numero giallo indica quante persone contiene.</p>
+<ul><li><b>Ricerca:</b> scrivi parte del nome o del gruppo, anche senza accenti.</li><li><b>Tutti i gruppi:</b> mostra un solo gruppo.</li><li><b>Solo minorenni</b> e <span class="bt">Azzera</span> per ripartire.</li></ul>
+<div class="ex"><b>Esempio.</b> Scrivi «ross» per trovare Rossi, Rossetti, Rosso… Tocca il nome per aprire la scheda.</div>
+<p>La voce <b>Staff</b> (Segreteria e Admin) funziona allo stesso modo per tecnici, dirigenti e arbitri, raggruppati per ruolo.</p>
+</div></details>
+
+<details class="t" data-r="ASD"><summary>Che cosa c’è nella scheda di una persona<span class="rl">Tutti</span></summary><div>
+<p>In alto trovi i dati anagrafici. Sono cliccabili: il telefono avvia la chiamata, l’email apre la posta, l’indirizzo apre la mappa. Sotto ci sono le sezioni:</p>
+<ul><li>📊 <b>Presenze</b> (solo atleti): percentuale, allenamenti e partite, grafico mensile e confronto con la media del gruppo.</li>
+<li>👪 <b>Legami</b>: genitori/tutori o figli, con email, cellulare e chi è il referente degli avvisi. Toccando il nome salti alla scheda dell’altra persona.</li>
+<li>🏀 <b>Tesseramenti e gruppo</b>: stagione, ruolo, gruppo, maglia, matricola, scadenza.</li>
+<li>🩺 <b>Certificati</b>, ✅ <b>Consensi</b> (privacy, foto/video, safeguarding).</li>
+<li>📝 <b>Iscrizione</b>, 💶 <b>Pagamenti</b>, 👕 <b>Materiale sportivo</b> (Segreteria e Admin).</li></ul>
+<p>Il pulsante <span class="bt">← Atleti</span> in alto riporta all’elenco; se sei arrivato da un genitore, torna alla persona di prima.</p>
+</div></details>
+
+<details class="t" data-r="SD"><summary>Aggiungere un nuovo atleta<span class="rl">Segreteria · Admin</span></summary><div>
+<ol><li>In <b>Atleti</b> premi <span class="bt y">+ Nuovo atleta</span>.</li>
+<li>Scrivi cognome e nome. Nel <b>codice fiscale</b> il sistema controlla subito la correttezza e compila da solo data di nascita e sesso. Dal telefono puoi toccare 📷 e inquadrare il codice a barre sul retro della tessera sanitaria.</li>
+<li>In «Tesseramento (stagione corrente)» scegli ruolo <i>Atleta</i> e gruppo; maglia e matricola sono facoltative.</li>
+<li>Se la data indica un <b>minorenne</b>, compare il blocco <b>Genitore / tutore</b>: scegli un genitore già in anagrafica (scrivi il cognome e seleziona dall’elenco) oppure «Nuovo genitore», poi la parentela e se è il referente degli avvisi.</li>
+<li>Premi <span class="bt y">Salva</span>: si apre la scheda appena creata.</li></ol>
+<div class="ex"><b>Esempio.</b> Nuovo atleta Giulia Neri, nata il 12/03/2013, gruppo Under 13. Inserisci il CF, la data si compila da sola, appare il blocco genitore: scegli «Neri Paola [P0123]», parentela Madre, referente Sì.</div>
+<div class="nt">Se il numero di maglia è già usato nello stesso gruppo, ricevi un avviso e puoi decidere se salvare comunque.</div>
+</div></details>
+
+<details class="t" data-r="SD"><summary>Modificare, aggiungere ed eliminare dati nella scheda<span class="rl">Segreteria · Admin</span></summary><div>
+<ul><li><span class="bt">✏️ Modifica</span> accanto al nome cambia l’anagrafica.</li>
+<li>Ogni sezione ha <span class="bt">+ Aggiungi</span>; ogni riga ha <span class="bt">✏️</span> per correggerla e <span class="bt" style="background:#f8cbad">🗑</span> per eliminarla (viene chiesta conferma).</li>
+<li>L’eliminazione di una <b>persona intera</b> (con tutti i suoi dati) è riservata all’Admin ed è definitiva.</li></ul>
+<div class="ex"><b>Esempio: nuovo certificato.</b> Nella sezione 🩺 Certificati premi «+ Aggiungi», scegli «Visita medica agonistica», data della visita, scadenza e, se vuoi, il link al file su Drive. Salva: la scadenza compare subito nell’elenco Scadenze.</div>
+<div class="nt">Le liste a tendina (ruoli, tipi di certificato, taglie…) si gestiscono da Admin → Impostazioni.</div>
+</div></details>
+
+<details class="t" data-r="SD"><summary>Collegare genitori e figli (Legami)<span class="rl">Segreteria · Admin</span></summary><div>
+<p>Nella sezione 👪 Legami premi «+ Aggiungi». Indica se la persona è <i>figlio/a (minore) di…</i> oppure <i>genitore o tutore di…</i>, poi scegli l’altra persona dall’elenco o creane una nuova.</p>
+<ul><li><b>Parentela:</b> Madre, Padre, Tutore, Altro.</li><li><b>Referente per gli avvisi:</b> è la persona a cui proporre le email di scadenza.</li><li>Email, cellulare e codice fiscale mostrati sono quelli della persona scelta: se li cambi, si aggiornano anche nella sua scheda.</li></ul>
+<div class="ex"><b>Esempio: fratelli.</b> Per due fratelli collega lo stesso genitore a entrambi: non serve crearlo due volte, basta sceglierlo dall’elenco.</div>
+</div></details>
+
+<details class="t" data-r="SD"><summary>Iscrizione, pagamenti e materiale<span class="rl">Segreteria · Admin</span></summary><div>
+<ul><li><b>Iscrizione:</b> stagione, data iscrizione e rinnovo, stato (Confermata, In attesa, Ritirata), modulo ricevuto, quota prevista, agevolazioni.</li>
+<li><b>Pagamenti:</b> una riga per ogni rata o causale, con importo e importo pagato. Il <b>Residuo</b> si calcola da solo: se è zero vedi <span class="bt" style="background:#c6e0b4">✓ Saldato</span>.</li>
+<li><b>Materiale:</b> divise, kit, taglie, numero maglia, consegna e restituzione.</li></ul>
+<div class="ex"><b>Esempio: acconto.</b> Quota 300 €. Aggiungi un pagamento: causale «Iscrizione», tipo «Acconto», importo 300, pagato 100, modalità «Bonifico», data odierna. Il residuo mostra 200 €. Quando arriva il saldo, modifica la riga o aggiungine una nuova.</div>
+</div></details>
+
+<details class="t" data-r="SD"><summary>Ricevuta per detrazione 730<span class="rl">Segreteria · Admin</span></summary><div>
+<p>Nella sezione 💶 Pagamenti il pulsante <span class="bt">🧾 Ricevuta 730</span> crea la ricevuta per le spese sportive dei ragazzi.</p>
+<ol><li>Scegli <b>stagione</b>, <b>anno d’imposta</b> (l’anno in cui sono stati fatti i pagamenti) e <b>pagato da</b> (il genitore collegato).</li>
+<li>Premi «Crea ricevuta»: vedi l’anteprima con il numero progressivo.</li>
+<li>Usa <span class="bt">🖨 Stampa / PDF</span>, <span class="bt">💾 Salva su Drive</span> oppure <span class="bt y">✉️ Invia</span> alla famiglia.</li></ol>
+<div class="nt">Servono: ragazzo tra 5 e 18 anni, quota saldata, pagamenti tracciabili. I pagamenti in <b>contanti</b> vengono esclusi e il sistema te lo segnala. Le ricevute già emesse restano come link 📄 accanto al pulsante.</div>
+<div class="wr">Se non vedi genitori nel menu, collega prima un genitore o tutore in «Legami».</div>
+</div></details>
+
+<h2 class="ch" id="c4">4. Calendario</h2>
+
+<details class="t" data-r="ASD" open><summary>Consultare il calendario<span class="rl">Tutti</span></summary><div>
+<p>Si apre sull’<b>Agenda di oggi</b>. Le viste cambiano con i pulsanti in alto: su telefono <i>Agenda, 3 giorni, Mese</i>; su computer anche <i>Settimana</i> e <i>Giorno</i>. Le frecce ‹ › spostano il periodo, <span class="bt">Oggi</span> torna a oggi.</p>
+<ul><li><b>Filtri</b> per tipo (Allenamento, Partita, Torneo…), luogo e gruppo.</li>
+<li><b>Colori</b> per gruppo oppure per tipo di evento, a scelta.</li>
+<li>Tocca un evento per vedere orario, luogo, ricorrenza e descrizione. Nella vista Mese, toccare un giorno apre quel giorno.</li></ul>
+<div class="ex"><b>Esempio.</b> Per sapere dove giochi sabato con l’Under 15: filtra Gruppo «Under 15» e Tipo «Partita», vista Agenda; il luogo compare sotto il titolo.</div>
+</div></details>
+
+<details class="t" data-r="SD"><summary>Creare, modificare ed eliminare eventi<span class="rl">Segreteria · Admin</span></summary><div>
+<ol><li>Premi <span class="bt y">+ Nuovo evento</span>.</li>
+<li>Compila titolo, tipo, gruppo («Tutti» per eventi di società), luogo, data e orari, oppure spunta «Tutto il giorno».</li>
+<li>Scegli la <b>ripetizione</b>: non si ripete, ogni giorno lavorativo (lun–ven), ogni settimana (con i giorni scelti) o ogni mese. Si ripete fino a una data finale; se non la scegli, il sistema propone il 30 giugno.</li>
+<li>Salva.</li></ol>
+<div class="ex"><b>Esempio: allenamenti fissi.</b> Titolo «Allenamento Under 14», Tipo Allenamento, Gruppo Under 14, Luogo «Daverio Palestra comunale», data di lunedì, 18:00–19:30, Ripetizione «Ogni settimana» con Lun e Gio spuntati, fino al 30/06.</div>
+<ul><li><b>Palestra occupata:</b> se in quell’orario il luogo è già usato, compare l’elenco dei conflitti e puoi scegliere se salvare comunque.</li>
+<li><b>Modifica</b> di un evento ripetuto cambia tutta la serie.</li>
+<li><span class="bt">Annulla solo questa data</span> toglie un singolo giorno (es. festività) senza toccare gli altri.</li>
+<li><span class="bt">Elimina serie</span> cancella tutto.</li></ul>
+</div></details>
+
+<h2 class="ch" id="c5">5. Presenze</h2>
+
+<details class="t" data-r="ASD" open><summary>Fare l’appello<span class="rl">Allenatore · Admin · Segreteria (se può modificare)</span></summary><div>
+<ol><li>Apri <b>Presenze</b> e scegli il <b>gruppo</b>, la <b>data</b> (di default oggi) e se è <i>Allenamento</i> o <i>Partita</i>.</li>
+<li>Tutti gli atleti compaiono già <b>presenti</b> (gialli). Tocca il nome di chi è <b>assente</b>: diventa bianco. Se tocchi per sbaglio, tocca di nuovo.</li>
+<li>In basso vedi «N presenti su M». <span class="bt">Tutti presenti</span> e <span class="bt">Nessuno</span> sono scorciatoie.</li>
+<li>Premi <span class="bt y">Salva appello</span>: compare il messaggio verde di conferma.</li></ol>
+<div class="ex"><b>Esempio.</b> Allenamento Under 14 con 15 atleti, mancano Rossi e Verdi: apri il gruppo, tocca «Rossi» e «Verdi», premi Salva. Messaggio: «Appello salvato: 13 presenti su 15».</div>
+<div class="nt">Hai segnato male? Riapri la stessa data e tipo: l’appello già salvato si può correggere e salvare di nuovo, ma solo entro pochi giorni; oltre, chiedi alla segreteria. Non si possono registrare presenze future.</div>
+</div></details>
+
+<details class="t" data-r="ASD"><summary>Leggere le statistiche<span class="rl">Allenatore · Admin · Segreteria</span></summary><div>
+<p>Nella scheda <b>Statistiche gruppo</b> vedi, per ogni atleta, presenze su appelli, percentuale e assenze consecutive.</p>
+<ul><li>Percentuale <span class="bt" style="background:#ffe699">gialla</span> = sotto la soglia stabilita dalla società.</li><li>Numero <span class="bt" style="background:#f8cbad">rosso</span> = due o più assenze di fila: forse vale la pena sentire la famiglia.</li><li>Tocca un nome per aprire la scheda, dove trovi anche il grafico mese per mese (barra blu = atleta, linea gialla = media del gruppo).</li></ul>
+</div></details>
+
+<h2 class="ch" id="c6">6. Bacheca e comunicazioni</h2>
+
+<details class="t" data-r="ASD" open><summary>Leggere e pubblicare avvisi<span class="rl">Tutti (pubblica chi ha il permesso)</span></summary><div>
+<p>La <b>Bacheca</b> contiene gli avvisi interni. I badge ti aiutano: <span class="bt" style="background:#f8cbad">Importante</span>, <span class="bt" style="background:#ffe699">Nuovo</span> (ultimi 3 giorni). Gli avvisi scaduti sono nascosti: spunta «Mostra scaduti» per vederli.</p>
+<p>Chi può pubblicare preme <span class="bt y">+ Nuovo avviso</span>, scrive titolo e testo, sceglie i destinatari (un gruppo o «Tutta la società»), una data facoltativa di fine visibilità e se è importante. I link https:// nel testo diventano cliccabili. Ognuno può modificare ed eliminare i <b>propri</b> avvisi.</p>
+<div class="ex"><b>Esempio.</b> Titolo «Cambio orario di giovedì», Destinatari Under 13, visibile fino al 20/12, spunta «Importante». Gli allenatori e la segreteria lo vedranno in cima con il badge rosso.</div>
+</div></details>
+
+<h2 class="ch" id="c7">7. Documenti e archivio</h2>
+
+<details class="t" data-r="ASD"><summary>Generare un documento<span class="rl">Allenatore · Segreteria · Admin</span></summary><div>
+<p>In <b>Documenti</b> scegli un modello; compili pochi campi, vedi l’<b>anteprima</b> e poi stampi (<span class="bt">🖨 Stampa / PDF</span>) oppure salvi il PDF su Drive (<span class="bt y">💾 Salva su Drive</span>). Quelli salvati si ritrovano in Archivio.</p>
+<table><tr><th>Modello</th><th>A cosa serve</th></tr><tr><td>Convocazione</td><td>Elenco convocati per una gara, con orario di ritrovo</td></tr><tr><td>Distinta</td><td>Elenco atleti per la gara</td></tr><tr><td>Elenco consensi foto/video</td><td>Per gruppo, indica chi può essere fotografato (✗ NO = non fotografare né filmare)</td></tr><tr><td>Liberatoria</td><td>Con o senza nominativi, anche in bianco da far firmare</td></tr><tr><td>Informativa privacy, Safeguarding</td><td>Documenti della società pronti da stampare</td></tr><tr><td>Certificato di appartenenza</td><td>Per una persona tesserata nella stagione corrente</td></tr><tr><td>Lettera</td><td>Comunicazione libera a un destinatario</td></tr></table>
+<div class="ex"><b>Esempio: convocazione.</b> Modello Convocazione, gruppo Under 14. Dal menu «Dal calendario» scegli la partita di sabato: data, ora e luogo si compilano da soli. Aggiungi l’ora di ritrovo, togli la spunta a chi è infortunato, premi Anteprima, poi Stampa o Salva su Drive.</div>
+</div></details>
+
+<details class="t" data-r="ASD"><summary>Archivio documenti<span class="rl">Tutti</span></summary><div>
+<p>L’<b>Archivio</b> è l’elenco dei documenti della società (statuto, assicurazione, verbali, moduli firmati…). Cerca per titolo, categoria o persona e filtra per categoria. <span class="bt">📂 Apri</span> apre il file.</p>
+<p>Segreteria e Admin possono aggiungere documenti con <span class="bt y">+ Nuovo documento</span>: titolo, categoria, persona (facoltativa), link al file (https://, ad esempio Drive), data e chi lo può vedere. I documenti «riservati» sono visibili solo a Segreteria e Admin.</p>
+<div class="nt">Eliminando una voce si toglie solo dall’elenco: il file su Drive non viene cancellato.</div>
+</div></details>
+
+<h2 class="ch" id="c8">8. Richieste online e magazzino</h2>
+
+<details class="t" data-r="SD" open><summary>Richieste di iscrizione online<span class="rl">Segreteria · Admin</span></summary><div>
+<p>I genitori compilano un modulo web; la richiesta arriva nella voce <b>Richieste</b>, divisa in Nuove, Respinte, Approvate e Tutte.</p>
+<ol><li><span class="bt y">✉ Invia modulo</span>: scrivi l’email del genitore (e il nome, se vuoi) e invia; oppure «Copia link» per mandarlo su WhatsApp.</li>
+<li>Quando la richiesta arriva, aprila: vedi ragazzo/a, genitore e consensi. Il sistema avvisa se il codice fiscale è già in anagrafica.</li>
+<li><span class="bt y">Approva…</span>: scegli gruppo, ruolo, parentela, stato iscrizione ed eventuale scadenza del tesseramento. Puoi spuntare l’invio del riepilogo PDF alla famiglia.</li>
+<li>Oppure <span class="bt" style="background:#f8cbad">Respingi</span> (si può sempre <span class="bt">Riaprire</span>).</li></ol>
+<div class="ex"><b>Esempio.</b> Arriva la richiesta di Sara Gallo (Under 12). L’approvazione crea in un colpo ragazza, genitore, legame, tesseramento, iscrizione e consensi. Se il genitore c’è già (fratello iscritto), viene collegato e non duplicato.</div>
+</div></details>
+
+<details class="t" data-r="SD"><summary>Magazzino: articoli, assegnazioni e resi<span class="rl">Segreteria · Admin</span></summary><div>
+<ul><li><b>Articoli:</b> <span class="bt y">+ Nuovo articolo</span> con codice, descrizione, prezzo, taglie (separate da virgola) e giacenze facoltative nel formato <kbd>S=5, M=3, L=2</kbd>. I pezzi a 2 o meno sono segnati in giallo, a zero in rosso e non si possono assegnare.</li>
+<li><b>Assegna:</b> scegli l’atleta, la taglia, se è già consegnato e il pagamento: nessun addebito, da pagare (crea la riga in Pagamenti) o già pagato (con modalità). La giacenza si aggiorna da sola e il materiale compare nella scheda.</li>
+<li><b>Assegnazioni:</b> storico con filtri per atleta, materiale, stato (da consegnare, in carico, restituito) e date. <span class="bt">↩ Reso</span> registra la restituzione e chiede se il pezzo rientra in magazzino o va scartato.</li></ul>
+<div class="ex"><b>Esempio.</b> Articolo «Divisa gara» 39,00 €, taglie «8 anni, 10 anni, 12 anni», giacenze «8 anni=4, 10 anni=6, 12 anni=2». Assegni la taglia 10 a Luca, «Da pagare»: la giacenza scende a 5 e in Pagamenti trovi 39,00 € da incassare.</div>
+</div></details>
+
+<h2 class="ch" id="c9">9. Amministrazione</h2>
+
+<details class="t" data-r="D" open><summary>Utenti, codici e permessi<span class="rl">Admin</span></summary><div>
+<p>In <b>Admin → Utenti</b> aggiungi chi può accedere.</p>
+<ul><li><b>Ruolo:</b> Admin, Segreteria, Allenatore.</li><li><b>Attivo:</b> «No» blocca l’accesso senza cancellare l’utente.</li><li><b>Può modificare:</b> «Sì» permette di cambiare i dati delle persone che l’utente vede.</li><li><b>Gruppi (per allenatori):</b> spunta i gruppi che può vedere, oppure «Tutti».</li></ul>
+<p>Il codice si imposta con <span class="bt">🔑</span> (da 6 a 10 cifre); la colonna Codice mostra se manca. Il codice precedente smette subito di funzionare.</p>
+<div class="ex"><b>Esempio: nuovo allenatore.</b> Nuovo utente «Marco Verdi», Ruolo Allenatore, Attivo Sì, Può modificare No, Gruppi Under 14 e Under 15. Salva, poi 🔑 e comunica il codice di persona.</div>
+</div></details>
+
+<details class="t" data-r="D"><summary>Gruppi, stagioni, impostazioni e defibrillatori<span class="rl">Admin</span></summary><div>
+<ul><li><b>Gruppi e Stagioni:</b> elenchi usati nei menu a tendina di tutta l’app.</li>
+<li><b>Impostazioni:</b> stagione corrente, soglia «in scadenza» in giorni e le liste (ruoli, parentela, taglie, tipi evento, luoghi…): una voce per riga.</li>
+<li><b>Defibrillatori:</b> le apparecchiature con le loro scadenze, che finiscono nell’elenco Scadenze.</li></ul>
+<div class="nt">Cambiare la stagione corrente a inizio anno sportivo aggiorna i valori proposti nelle nuove schede.</div>
+</div></details>
+
+<details class="t" data-r="D"><summary>Importare ed esportare l’anagrafica (Excel)<span class="rl">Admin</span></summary><div>
+<ol><li>Admin → <b>Anagrafica</b> → <span class="bt y">⬇️ Esporta anagrafica</span> scarica un file Excel: una riga per persona, con fino a due genitori/tutori sulla stessa riga.</li>
+<li>Modificalo, oppure aggiungi righe nuove. <span class="bt">📄 Modello vuoto</span> fornisce un esempio.</li>
+<li>Scegli il file: vedi un’<b>anteprima</b> (persone nuove, aggiornate, legami, errori) <b>senza modificare nulla</b>.</li>
+<li>Se è tutto corretto premi <span class="bt y">Importa ora</span>. Puoi scaricare il file con gli esiti riga per riga.</li></ol>
+<ul><li>Non cancella mai niente: una cella vuota lascia il dato com’è; per svuotarlo scrivi «-».</li><li>Scrivi <b>IGNORA</b> nella colonna Azione per saltare una riga.</li><li>Date gg/mm/aaaa, codice fiscale di 16 caratteri, CAP di 5 cifre, sesso M o F.</li></ul>
+<div class="wr">Prima di un grosso import fai una copia del foglio Google.</div>
+</div></details>
+
+<details class="t" data-r="D"><summary>Registro delle attività<span class="rl">Admin</span></summary><div>
+<p>Admin → <b>Registro</b> elenca data, utente, azione, dettaglio ed esito di quanto è stato fatto (accessi, modifiche, eliminazioni, avvisi inviati…). Serve per capire chi ha cambiato un dato e quando.</p>
+</div></details>
+
+<h2 class="ch" id="c10">10. Problemi frequenti</h2>
+
+<details class="t" data-r="ASD"><summary>Qualcosa non va: che cosa controllare<span class="rl">Tutti</span></summary><div>
+<table><tr><th>Messaggio / situazione</th><th>Cosa fare</th></tr>
+<tr><td>«Sessione scaduta»</td><td>Inserisci di nuovo il codice.</td></tr>
+<tr><td>«Connessione non riuscita»</td><td>Controlla la rete e riprova.</td></tr>
+<tr><td>«Il server sta impiegando troppo tempo»</td><td>Riprova dopo qualche istante; se si ripete, avvisa l’amministratore.</td></tr>
+<tr><td>Non vedo un’atleta del mio gruppo</td><td>Chiedi all’Admin di controllare i gruppi assegnati al tuo utente e il tesseramento della stagione corrente.</td></tr>
+<tr><td>Una voce del menu non c’è</td><td>Non è prevista per il tuo ruolo.</td></tr>
+<tr><td>Non riesco a modificare</td><td>Al tuo utente manca il permesso «Può modificare».</td></tr>
+<tr><td>I dati non sembrano aggiornati</td><td>Esci e rientra, oppure ricarica la pagina.</td></tr>
+<tr><td>«Appello» non salvabile per una data passata</td><td>Oltre i giorni consentiti la correzione spetta alla segreteria.</td></tr></table>
+<div class="nt">Se sbagli a salvare qualcosa, non agitarti: quasi tutto si può correggere con ✏️. Per dubbi sulle modifiche l’Admin può consultare il Registro.</div>
+</div></details>
+
+</div>
+<p class="none" id="none" hidden>Nessun argomento trovato. Prova con un’altra parola.</p>
+</div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+if(self!==top)document.body.classList.add('emb');
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let role='';
+function toc(){
+  $('#toc').innerHTML='<b>Indice</b>'+$$('h2.ch').filter(h=>!h.hidden).map(h=>`<a href="#${h.id}">${h.textContent}</a>`).join('');
+  $$('#toc a').forEach(a=>a.onclick=e=>{e.preventDefault();const h=$(a.getAttribute('href'));h.scrollIntoView({behavior:'smooth'})});
+}
+function apply(){
+  const q=norm($('#q').value).split(/\s+/).filter(Boolean);let any=false;
+  const ts=$$('details.t');
+  ts.forEach(t=>{
+    const okR=!role||t.dataset.r.includes(role),okQ=q.every(w=>norm(t.textContent).includes(w));
+    t.hidden=!(okR&&okQ);
+    if(q.length&&!t.hidden)t.open=true;
+  });
+  $$('h2.ch').forEach(h=>{let n=h.nextElementSibling,vis=false;while(n&&n.tagName==='DETAILS'){if(!n.hidden)vis=true;n=n.nextElementSibling}h.hidden=!vis;if(vis)any=true});
+  $('#none').hidden=any;toc();
+}
+$('#q').oninput=apply;
+$$('#chips [data-r]').forEach(b=>b.onclick=()=>{role=b.dataset.r;$$('#chips [data-r]').forEach(x=>x.classList.toggle('on',x===b));apply()});
+$('#pr').onclick=()=>{const o=$$('details.t').map(t=>t.open);$$('details.t').forEach(t=>t.open=true);window.print();$$('details.t').forEach((t,i)=>t.open=o[i])};
+apply();
+</script></body></html>
