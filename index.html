@@ -1254,7 +1254,25 @@ Object.assign(DEF,{'Categorie archivio':['Statuto e atti','Assicurazione','Verba
 const linkify=t=>esc(t).replace(/(https:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
 const TA=`class="ta"`;
 const pickId=(v,P)=>{v=String(v||'').trim();if(!v)return'';const m=/\[([^\]]+)\]\s*$/.exec(v);if(m)return m[1];const n=norm(v),f=P.filter(p=>norm(p.nome)===n);return f.length===1?f[0].id:null};
-
+const GEN={};
+async function genitoriDi(id){if(GEN[id])return GEN[id];const r=(await post({action:'documenti',op:'genitori',id})).data;return GEN[id]=r}
+function legamiUI(inp,box,onFill){
+  let n=0;
+  const upd=async()=>{
+    const k=++n,id=pickId(inp.value,PEOPLE||[]);
+    if(!id){box.innerHTML='';return}
+    box.innerHTML='<p class="hint">Cerco i legami…</p>';
+    try{
+      const L=await genitoriDi(id);if(k!==n)return;
+      box.innerHTML=L.length?'<p class="hint" style="margin:6px 0 2px">👪 Legami</p>'+L.map((g,i)=>`<div class="an"><span class="ic">👪</span><span>${esc(g.nome)} <small>(${esc(g.parentela)}${g.referente?' · referente':''})</small>${onFill?`<button type="button" class="mini" data-gu="${i}">Usa</button>`:''}</span></div>`).join('')
+        :'<p class="hint" style="color:#b36b00">Nessun genitore collegato.</p>';
+      if(onFill){box.querySelectorAll('[data-gu]').forEach(b=>b.onclick=()=>onFill(L[b.dataset.gu],true));if(L.length)onFill(L[0],false)}
+    }catch(e){if(k===n)box.innerHTML=''}
+  };
+  inp.addEventListener('change',upd);
+  inp.addEventListener('input',()=>{if(/\[[^\]]+\]\s*$/.test(inp.value))upd();else{n++;box.innerHTML=''}});
+  return upd;
+}
 /* ---------- Bacheca ---------- */
 const BA={d:null,old:false,g:''};
 async function bachPage(seq){
