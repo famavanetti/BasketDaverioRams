@@ -34,7 +34,13 @@ kbd,.bt{display:inline-block;background:#e6e8f0;border-radius:6px;padding:0 7px;
 table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{text-align:left;padding:6px;border-bottom:1px solid #e6e8f0;vertical-align:top}
 .none{text-align:center;color:#5b6280;padding:30px 0}
 @media print{.bar,.toc,header{display:none}details.t{break-inside:avoid}body{background:#fff}}
-</style></head><body>
+</style>
+</head>
+  <body>
+    #tornaApp{position:sticky;top:0;z-index:50;display:block;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top,0px));
+  background:#dbeafe;color:#1e4e8c;font:700 15px Arial,sans-serif;text-decoration:none;border-bottom:1px solid #bfd6f3}
+#tornaApp:hover{background:#c3dafe}
+  <a href="index.html" id="tornaApp">← Torna al gestionale</a>
 <header><img src="logo.png" alt="Rams"><h1>Guida al Gestionale<br><small>Istruzioni ed esempi</small></h1></header>
 <div class="wrap">
 <div class="bar"><input id="q" type="search" placeholder="🔍 Cerca nella guida (es. presenze, ricevuta, codice, maglia)…" autocomplete="off">
