@@ -301,4 +301,17 @@ $('#q').oninput=apply;
 $$('#chips [data-r]').forEach(b=>b.onclick=()=>{role=b.dataset.r;$$('#chips [data-r]').forEach(x=>x.classList.toggle('on',x===b));apply()});
 $('#pr').onclick=()=>{const o=$$('details.t').map(t=>t.open);$$('details.t').forEach(t=>t.open=true);window.print();$$('details.t').forEach((t,i)=>t.open=o[i])};
 apply();
-</script></body></html>
+</script>
+<script>
+(function(){
+  var b=[].slice.call(document.querySelectorAll('button,a,span,div')).find(function(x){
+    return x.children.length===0&&x.textContent.trim()==='Tutta la guida';
+  });
+  if(!b)return;
+  var a=document.createElement('a');
+  a.id='tornaApp';a.href='index.html';a.textContent='← Gestionale';
+  a.onclick=function(e){if(history.length>1){e.preventDefault();history.back()}};
+  b.parentNode.insertBefore(a,b);
+})();
+</script>
+</body></html>
