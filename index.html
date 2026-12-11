@@ -759,7 +759,7 @@ async function del(tp,it){
 }
 
 /* ---------- Pagina Admin ---------- */
-const AT=['Gruppi','Stagioni','Palestre','Defibrillatori','Estintori','Utenti','Impostazioni','Anagrafica','Registro'],SING={Gruppi:'gruppo',Stagioni:'stagione',Palestre:'palestra',Utenti:'utente',Defibrillatori:'defibrillatore',Estintori:'estintore'};
+const AT=['Gruppi','Stagioni','Palestre','Defibrillatori','Estintori','Utenti','Impostazioni','Anagrafica','Registro'],SING={Gruppi:'gruppo',Stagioni:'stagione',Palestre:'palestra',Utenti:'utente',Defibrillatori:'defibrillatore',Estintori:'estintore'};let ADT='Gruppi';
 async function adminPage(t,seq){
   if(seq==null)seq=++viewSeq;
   ADT=t||ADT;$('#msg').textContent='';
