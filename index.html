@@ -292,7 +292,7 @@ let SCD=[];const SF={t:'',p:'a',q:''};
 function renderScad(){
   const o=(v,t,s)=>`<option value="${v}"${s?' selected':''}>${t}</option>`;
   $('#out').innerHTML=`<div class="tools"><input id="sq" type="search" placeholder="🔍 Cerca per nome, tipo o gruppo…" value="${esc(SF.q)}" autocomplete="off">
-    <select id="st">${o('','Tutti i tipi',!SF.t)}${['Certificato','Tesseramento','Iscrizione','Pagamento','Defibrillatore'].map(x=>o(x,x,SF.t===x)).join('')}</select>
+    <select id="st">${o('','Tutti i tipi',!SF.t)}${['Certificato','Tesseramento','Iscrizione','Pagamento','Defibrillatore','Estintore'].map(x=>o(x,x,SF.t===x)).join('')}</select>
     <select id="sp">${o('a','Scaduti e in scadenza',SF.p==='a')}${o('s','Solo scaduti',SF.p==='s')}${o('t','Tutte le scadenze',SF.p==='t')}</select></div><div id="cnt"></div><div id="sl"></div>`;
   $('#sq').oninput=e=>{SF.q=e.target.value;paintScad()};
   $('#st').onchange=e=>{SF.t=e.target.value;paintScad()};
@@ -303,7 +303,7 @@ let SCL=[];const AVV=['Certificato','Tesseramento','Iscrizione','Pagamento'];
 function paintScad(){
   const q=norm(SF.q).split(/\s+/).filter(Boolean);
   const L=SCD.filter(i=>(!SF.t||i.tipo===SF.t)&&(SF.p==='t'||(SF.p==='s'?i.st==='s':i.st!=='k'))&&q.every(w=>norm(i.chi+' '+i.cosa+' '+i.tipo+' '+(i.gruppo||'')).includes(w)));
-  const rk=i=>i.tipo==='Defibrillatore'?(i.st==='k'?6:0):({Certificato:1,Tesseramento:2,Iscrizione:3,Pagamento:4}[i.tipo]??5);
+  const rk=i=>i.tipo==='Defibrillatore'?(i.st==='k'?6:0):i.tipo==='Estintore'?(i.st==='k'?6.5:0.5):({Certificato:1,Tesseramento:2,Iscrizione:3,Pagamento:4}[i.tipo]??5);
   L.sort((a,b)=>rk(a)-rk(b)||byG(a.gruppo||'',b.gruppo||'')||a.giorni-b.giorni||String(a.chi).localeCompare(String(b.chi),'it'));
   SCL=L;
   const cn={};L.forEach(i=>{const k=i.tipo+'|'+(i.gruppo||'');cn[k]=(cn[k]||0)+1});
