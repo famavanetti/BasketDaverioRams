@@ -266,7 +266,7 @@ async function load(a){
   if(a==='richieste')return richPage(seq);
    if(a==='magazzino')return magPage(seq);
   if(a==='calendario')return calPage(seq);
- if(a==='bacheca')return bachPage(seq);if(a==='documenti')return docPage(seq);if(a==='archivio')return archPage(seq);
+ if(a==='bacheca')return bachPage(seq);if(a==='documenti')return docPage(seq);if(a==='archivio')return archPage(seq);if(a==='guida')return guidaPage();
   const cv=cVer,hit=cGet(act);
   if(!hit){$('#msg').innerHTML=LD();$('#out').innerHTML=''}
   const show=r=>{
