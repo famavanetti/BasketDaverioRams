@@ -1653,6 +1653,10 @@ function magReso(x){
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
   };
 }
-function err(e){$('#msg').textContent='Errore: '+e.message}
+function guidaPage(){
+  $('#msg').textContent='';
+  $('#out').innerHTML='<iframe src="guida.html" title="Guida" style="width:100%;height:calc(100vh - 170px);min-height:480px;border:0;border-radius:10px;background:#f4f5f9"></iframe>';
+}
+ function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
