@@ -146,8 +146,7 @@ table.pt{table-layout:fixed;width:100%}table.pt td,table.pt th{overflow:hidden;t
 @media(max-width:700px){#sl td:nth-child(7){grid-area:3/1/4/3;justify-self:end;margin-top:4px}#sl td:nth-child(7):empty{display:none}} 
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
-<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Atleti</button><button data-a="staff" hidden>Staff</button><button data-a="calendario">Calendario</button><button data-a="bacheca">Bacheca</button><button data-a="documenti" hidden>Documenti</button><button data-a="archivio">Archivio</button><button data-a="presenze" hidden>Presenze</button><button data-a="richieste" hidden>Richieste</button><button data-a="magazzino" hidden>Magazzino</button><button data-a="admin" hidden>Admin</button></nav><button data-a="guida" style="margin-left:auto">❓ Guida</button>
-<main><div id="login"></div><div id="msg"></div><div id="out"></div></main>
+<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Atleti</button><button data-a="staff" hidden>Staff</button><button data-a="calendario">Calendario</button><button data-a="bacheca">Bacheca</button><button data-a="documenti" hidden>Documenti</button><button data-a="archivio">Archivio</button><button data-a="presenze" hidden>Presenze</button><button data-a="richieste" hidden>Richieste</button><button data-a="magazzino" hidden>Magazzino</button><button data-a="admin" hidden>Admin</button><button data-a="guida" style="margin-left:auto;font-weight:700" title="Guida">?</button></nav>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
 let token=sessionStorage.getItem('s'); let viewSeq=0, listSeq=0; const $=s=>document.querySelector(s);
