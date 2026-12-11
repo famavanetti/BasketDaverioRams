@@ -778,7 +778,7 @@ async function adminTab(seq){
   if(seq!==viewSeq)return;
   const isU=ADT==='Utenti';AD=d;
   const cell=(x,row)=>x.date?fd(row.v[x.n]):esc(row.v[x.n]);
-  $('#ad').innerHTML=`<p style="margin:4px 0 8px"><button class="rst" id="an" style="background:var(--yel);font-weight:700">+ Nuovo ${SING[ADT]}</button></p>`
+  $('#ad').innerHTML=`<p style="margin:4px 0 8px"><button class="rst" id="an" style="background:var(--yel);font-weight:700">+ ${ADT==='Palestre'?'Nuova':'Nuovo'} ${SING[ADT]}</button></p>`
     +(d.rows.length?`<div class="card"><table><tr>${d.cols.map(x=>`<th>${esc(x.n)}</th>`).join('')}${isU?'<th>Codice</th>':''}<th></th></tr>`
     +d.rows.map((row,i)=>`<tr>${d.cols.map(x=>`<td>${cell(x,row)}</td>`).join('')}${isU?`<td>${row.cod?'✓':'<span class="b o">mancante</span>'}</td>`:''}<td style="white-space:nowrap">${isU?`<button class="mini" data-k="${i}">🔑</button>`:''}<button class="mini" data-e="${i}">✏️</button><button class="mini d" data-d="${i}">🗑</button></td></tr>`).join('')+'</table></div>':'<p>Nessun dato.</p>');
   $('#an').onclick=()=>adminForm(null);
@@ -794,6 +794,8 @@ function adminForm(row){
     else if(isU&&(x.n==='Attivo'||x.n==='Può modificare'))i=so(x.n,['Sì','No'],v||(x.n==='Attivo'?'Sì':'No'));
     else if(isU&&x.n==='Gruppo (per allenatori)'){const cur=String(v||'').split(/[,;]/).map(s=>s.trim()).filter(Boolean),all=[...new Set([...(L.gruppi||[]),...cur.filter(g=>g.toLowerCase()!=='tutti')])];
       i=`<div data-a="${esc(x.n)}" data-grp>${['Tutti',...all].map(g=>`<label style="display:inline-flex;align-items:center;gap:4px;margin:4px 10px 0 0;color:#1a1f36"><input type="checkbox" value="${esc(g)}" style="width:auto"${cur.some(c=>c.toLowerCase()===g.toLowerCase())?' checked':''}> ${esc(g)}</label>`).join('')}</div>`}
+        else if((ADT==='Defibrillatori'||ADT==='Estintori')&&x.n==='Nome palestra')i=so(x.n,L.palestre||[],v);
+    else if(ADT==='Palestre'&&x.n==='Attiva')i=so(x.n,['Sì','No'],v||'Sì');
     else i=`<input data-a="${esc(x.n)}" type="${x.date?'date':'text'}" value="${esc(x.date?dv(v):v)}">`;
     return `<label>${esc(x.n)}${i}</label>`};
   const md=document.createElement('div');md.id='md';
