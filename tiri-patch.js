@@ -42,6 +42,12 @@ saveR=function(){_sr();if(!R.g)return;
  var g=G();if(!g||JSON.stringify(g.ft||[])===JSON.stringify(f))return;
  mutD(function(){var x=D.games.filter(function(z){return z.id===R.g})[0];if(x){x.ft=f;delete x.sent}})};
 
+/* ---- elenco partite sul tablet: anche quelle con soli tiri liberi ---- */
+savedCard=function(){var n=function(g){return D.shots.filter(function(z){return z.g===g.id}).length};
+ var gs=D.games.filter(function(g){return n(g)||(g.ft||[]).length});if(!gs.length)return'';
+ return'<div class="card"><b>🎯 Partite con tiri su questo tablet</b>'+gs.map(function(g){var k=n(g),f=(g.ft||[]).length;
+  return'<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--ln)"><b>'+esc(g.sq||'')+'</b> vs <b>'+esc(g.av||'')+'</b><div class="hint">'+esc(g.d||'')+' · '+k+' tiri · '+f+' liberi · '+(g.sent===k?'✓ inviata':'non ancora inviata')+'</div><div class="row">'+(g.sent===k?'':'<button class="gold" data-a="gsend" data-v="'+g.id+'">Invia all\'archivio</button>')+'<button data-a="gdel" data-v="'+g.id+'" style="color:#ff8a96">Elimina dal tablet</button></div></div>'}).join('')+'</div>'};
+
 /* ---- invio dei tiri al foglio "Tiri" ---- */
 sendTiri=function(id,quiet){var g=D.games.filter(function(z){return z.id===id})[0];if(!g)return Promise.resolve(0);
  var sh=D.shots.filter(function(z){return z.g===id}),ft=g.ft||[];
