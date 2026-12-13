@@ -34,13 +34,27 @@ startGame=function(id){var g=D.games.filter(function(z){return z.id===id})[0];
  _sg(id)};
 function loadRoster(){return api({action:'tiri',op:'rosa'}).then(function(r){localStorage.setItem(KRO,JSON.stringify({ts:Date.now(),gruppi:r.data.gruppi}));toast('Rose aggiornate');render()}).catch(function(e){toast(e.message)})}
 
+/* ---- tiri liberi: copiati nella partita, cosi' restano anche quando il registro si azzera ---- */
+var _sr=saveR;
+saveR=function(){_sr();if(!R.g)return;
+ var f=R.log.filter(function(e){return e.k==='ft'}).map(function(e){return{pk:e.pk,n:e.n,r:e.r,q:e.q}});
+ if(!f.length&&!R.hadFt)return;if(f.length&&!R.hadFt){R.hadFt=1;_sr()}
+ var g=G();if(!g||JSON.stringify(g.ft||[])===JSON.stringify(f))return;
+ mutD(function(){var x=D.games.filter(function(z){return z.id===R.g})[0];if(x){x.ft=f;delete x.sent}})};
+
 /* ---- invio dei tiri al foglio "Tiri" ---- */
 sendTiri=function(id,quiet){var g=D.games.filter(function(z){return z.id===id})[0];if(!g)return Promise.resolve(0);
- var sh=D.shots.filter(function(z){return z.g===id});
- if(!sh.length){if(!quiet)toast('Nessun tiro da inviare');return Promise.resolve(0)}
- return api({action:'tiri',op:'invia',partita:{id:id,gruppo:g.sq,avv:g.av,data:g.d||today()},
-  tiri:sh.map(function(z){return{i:z.pk.indexOf('p|')===0?z.pk.slice(2):'',n:z.n,nm:z.nm,q:z.q,v:z.v,r:z.r,x:z.x,y:z.y}})})
- .then(function(){mutD(function(){var x=D.games.filter(function(z){return z.id===id})[0];if(x)x.sent=sh.length});if(!quiet)toast('Inviati '+sh.length+' tiri');render();return sh.length},
+ var sh=D.shots.filter(function(z){return z.g===id}),ft=g.ft||[];
+ if(!sh.length&&!ft.length){if(!quiet)toast('Nessun tiro da inviare');return Promise.resolve(0)}
+ var idp=function(pk){return pk.indexOf('p|')===0?pk.slice(2):''},noFt=false;
+ var check=ft.length?api({action:'tiri',op:'rosa'}).then(function(r){noFt=!r.data.tl}):Promise.resolve();
+ return check.then(function(){
+  var nm={};ours(g).forEach(function(p){nm[p.pk]=p.nm});
+  var tiri=sh.map(function(z){return{i:idp(z.pk),n:z.n,nm:z.nm,q:z.q,v:z.v,r:z.r,x:z.x,y:z.y}});
+  if(!noFt)tiri=tiri.concat(ft.map(function(z){return{i:idp(z.pk),n:z.n,nm:nm[z.pk]||('N° '+z.n),q:z.q,v:1,r:z.r,x:0,y:0}}));
+  return api({action:'tiri',op:'invia',partita:{id:id,gruppo:g.sq,avv:g.av,data:g.d||today()},tiri:tiri})})
+ .then(function(){mutD(function(){var x=D.games.filter(function(z){return z.id===id})[0];if(x){if(noFt)delete x.sent;else x.sent=sh.length}});
+  if(noFt)toast('Tiri liberi NON inviati: aggiorna lo script e invia di nuovo');else if(!quiet)toast('Inviati '+sh.length+' tiri e '+ft.length+' liberi');render();return sh.length},
   function(e){if(!quiet)toast('Invio non riuscito: '+e.message);return 0})};
 
 /* ---- schermata iniziale: tolgo il calendario, aggiungo Scarica rose e Statistiche ---- */
@@ -60,17 +74,17 @@ function drawStat(){var o=$('stv');if(!o)return;
  var back='<div class="row"><button data-a="sback">← Indietro</button></div></div>';
  if(!ST){o.innerHTML=h+'<p class="hint">Caricamento…</p>'+back;return}
  if(ST.err){o.innerHTML=h+'<div class="card">'+esc(ST.err)+'</div>'+back;return}
- var base=ST.tiri.filter(function(t){return(!SF.gm||t.p===SF.gm)&&(!SF.q||t.q===SF.q)}),A={};
- base.forEach(function(t){var k=t.i||('x|'+t.nm),x=A[k]||(A[k]={nm:t.nm,n:t.n,a:0,m:0,a2:0,m2:0,a3:0,m3:0,pt:0});x.a++;if(t.v===3)x.a3++;else x.a2++;if(t.r){x.m++;x.pt+=t.v;if(t.v===3)x.m3++;else x.m2++}});
- var ks=Object.keys(A).sort(function(a,b){return A[a].nm.localeCompare(A[b].nm)}),sh=base.filter(function(t){return!SF.a||(t.i||('x|'+t.nm))===SF.a}),mk=sh.filter(function(t){return t.r}).length;
+ var tutti=ST.tiri.filter(function(t){return(!SF.gm||t.p===SF.gm)&&(!SF.q||t.q===SF.q)}),base=tutti.filter(function(t){return t.v!==1}),A={};
+ tutti.forEach(function(t){var k=t.i||('x|'+t.nm),x=A[k]||(A[k]={nm:t.nm,n:t.n,a:0,m:0,a2:0,m2:0,a3:0,m3:0,f:0,fm:0,pt:0});if(t.v===1){x.f++;if(t.r){x.fm++;x.pt++}return}x.a++;if(t.v===3)x.a3++;else x.a2++;if(t.r){x.m++;x.pt+=t.v;if(t.v===3)x.m3++;else x.m2++}});
+ var ks=Object.keys(A).sort(function(a,b){return A[a].nm.localeCompare(A[b].nm)}),sh=base.filter(function(t){return!SF.a||(t.i||('x|'+t.nm))===SF.a}),mk=sh.filter(function(t){return t.r}).length,fl=tutti.filter(function(t){return t.v===1&&(!SF.a||(t.i||('x|'+t.nm))===SF.a)}),fm=fl.filter(function(t){return t.r}).length;
  h+='<div class="card"><div class="row"><div><label>Partita</label><select data-s="gm">'+op('','Tutte le partite',!SF.gm)+ST.partite.map(function(p){return op(p.id,p.d.split('-').reverse().join('/')+' vs '+p.av,SF.gm===p.id)}).join('')+'</select></div>'
   +'<div><label>Giocatore</label><select data-s="a">'+op('','Tutta la squadra',!SF.a)+ks.map(function(k){return op(k,'#'+A[k].n+' '+A[k].nm,SF.a===k)}).join('')+'</select></div></div>'
   +'<div class="row"><div><label>Quarto</label><select data-s="q">'+[0,1,2,3,4,5].map(function(q){return op(q,q?(q<5?'Q'+q:'OT'):'Tutta la gara',SF.q===q)}).join('')+'</select></div>'
   +'<div><label>Mappa</label><select data-s="m">'+op('z','Zone',SF.m==='z')+op('d','Punti sul campo',SF.m==='d')+'</select></div></div></div>'
-  +'<div class="card"><div class="hint"><b>'+mk+'/'+sh.length+'</b>'+(sh.length?' ('+Math.round(100*mk/sh.length)+'%)':'')+' · '+sh.reduce(function(s,t){return s+(t.r?t.v:0)},0)+' pt dal campo</div>'
+  +'<div class="card"><div class="hint"><b>'+mk+'/'+sh.length+'</b>'+(sh.length?' ('+Math.round(100*mk/sh.length)+'%)':'')+' dal campo · liberi <b>'+fm+'/'+fl.length+'</b>'+(fl.length?' ('+Math.round(100*fm/fl.length)+'%)':'')+' · <b>'+(fm+sh.reduce(function(s,t){return s+(t.r?t.v:0)},0))+' pt</b></div>'
   +'<div class="court" style="aspect-ratio:1560/1160">'+(SF.m==='z'?zoneSvg(sh):court(sh.map(dot).join('')).replace('id="ct"',''))+'</div>'+(SF.m==='z'?zoneLegend():'')+'</div>'
-  +(ks.length?'<div class="card" style="overflow:auto"><table class="tbl"><tr><th>Giocatore</th><th>Tiri</th><th>%</th><th>2P</th><th>3P</th><th>Pt</th></tr>'
-  +ks.map(function(k){var x=A[k];return'<tr data-a="sp" data-v="'+esc(k)+'"><td>#'+esc(x.n)+' '+esc(x.nm)+'</td><td>'+x.m+'/'+x.a+'</td><td>'+Math.round(100*x.m/x.a)+'%</td><td>'+x.m2+'/'+x.a2+'</td><td>'+x.m3+'/'+x.a3+'</td><td>'+x.pt+'</td></tr>'}).join('')+'</table></div>':'<p class="hint">Nessun tiro inviato per questa squadra.</p>');
+  +(ks.length?'<div class="card" style="overflow:auto"><table class="tbl"><tr><th>Giocatore</th><th>Tiri</th><th>%</th><th>2P</th><th>3P</th><th>TL</th><th>Pt</th></tr>'
+  +ks.map(function(k){var x=A[k];return'<tr data-a="sp" data-v="'+esc(k)+'"><td>#'+esc(x.n)+' '+esc(x.nm)+'</td><td>'+x.m+'/'+x.a+'</td><td>'+(x.a?Math.round(100*x.m/x.a)+'%':'–')+'</td><td>'+x.m2+'/'+x.a2+'</td><td>'+x.m3+'/'+x.a3+'</td><td>'+x.fm+'/'+x.f+'</td><td>'+x.pt+'</td></tr>'}).join('')+'</table></div>':'<p class="hint">Nessun tiro inviato per questa squadra.</p>');
  o.innerHTML=h+back}
 
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a]'),inS=e.target.closest('#stv');
