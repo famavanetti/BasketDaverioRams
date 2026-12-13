@@ -342,7 +342,8 @@ function schedaTab(s,atleta){
     Pagamenti:(s.pagamenti||[]).some(x=>n(x['Importo'])-n(x['Importo pagato'])>0.005)?'o':'',
     Materiale:(s.materiale||[]).some(x=>x['Consegnato']==='No')?'o':''};
   const rcl=$('#rcl'),pag=P.find(x=>x.k==='Pagamenti');
-  if(rcl&&pag){const r=document.createElement('div');r.className='card rcb';r.innerHTML='<b>Ricevute 730 emesse:</b> ';r.append(rcl);pag.el.querySelector('h3').after(r)}
+  if(rcl&&pag){const r=document.createElement('div');r.className='card rcb';r.innerHTML='<b>Ricevute 730 emesse:</b> ';r.append(rcl);pag.el.querySelector('h3').after(r);
+    const rb=$('#rc');if(rb){rb.textContent='🧾 Crea ricevuta 730';rb.style.marginLeft='8px';rb.onclick=ricevutaForm;r.append(rb)}}
   const bar=document.createElement('div');bar.className='stabs';
   bar.innerHTML=P.map(x=>`<button data-st="${x.k}">${x.k}${x.k==='Pagamenti'&&(s.ricevute||[]).length?' · 730 ✓':''}${A[x.k]?`<i class="${A[x.k]}" title="Da controllare"></i>`:''}</button>`).join('');
   out.insertBefore(bar,P[0].el);
