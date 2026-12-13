@@ -1,0 +1,89 @@
+/* Referto + Tiri: l'interfaccia resta quella originale. Qui cambia solo la parte dati:
+   accesso con il tastierino del gestionale, rose da Persone/Tesseramenti (filtrate per gruppo), invio dei tiri al foglio "Tiri", statistiche. */
+(function(){
+var API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
+var KRO='rb_roster_v2',KS='rt_s',token=sessionStorage.getItem('s')||localStorage.getItem(KS)||'';
+var SF={g:'',gm:'',a:'',q:0,m:'z'},ST=null;
+var css=document.createElement('style');css.textContent='.pad{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin:10px 0}.pad button{height:60px;font-size:22px}#dots{font-size:28px;text-align:center;min-height:40px;letter-spacing:6px}';document.head.appendChild(css);
+function J(k,d){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}}
+
+/* ---- accesso: stesso codice del gestionale ---- */
+function askLogin(){return new Promise(function(ok,ko){var code='',m=document.createElement('div');m.className='mo';m.style.zIndex=60;
+ m.innerHTML='<div class="md"><h3>Inserisci il tuo codice</h3><div id="dots">—</div><div class="pad">'+[1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map(function(k){return'<button data-k="'+k+'">'+k+'</button>'}).join('')+'</div><p class="hint" id="lm"></p><button id="lx" style="width:100%;min-height:44px">Annulla</button></div>';
+ document.body.appendChild(m);
+ function paint(){$('dots').textContent=code?'●'.repeat(code.length):'—'}
+ $('lx').onclick=function(){m.remove();ko(new Error('Accesso annullato'))};
+ m.onclick=function(e){var k=e.target.dataset&&e.target.dataset.k;if(k==null)return;
+  if(k==='⌫')code=code.slice(0,-1);
+  else if(k!=='OK'){if(code.length<10)code+=k}
+  else{$('lm').textContent='Verifica…';
+   fetch(API,{method:'POST',body:JSON.stringify({action:'login',codice:code})}).then(function(r){return r.json()}).then(function(r){
+    if(r.error)throw new Error(r.error);token=r.session;try{sessionStorage.setItem('s',token);localStorage.setItem(KS,token)}catch(x){}m.remove();ok()
+   }).catch(function(x){code='';paint();$('lm').textContent=x.message||'Errore'})}
+  paint()}})}
+function api(b){return fetch(API,{method:'POST',body:JSON.stringify(Object.assign({session:token},b))}).then(function(r){return r.json()}).then(function(r){
+ if(r.error){if(r.error==='SESSIONE_SCADUTA'){token='';return askLogin().then(function(){return api(b)})}throw new Error(r.error)}return r},function(){throw new Error('Connessione non riuscita')})}
+
+/* ---- squadre e giocatori (Persone + Tesseramenti), salvati sul tablet per l'uso offline ---- */
+teams=function(){return J(KRO,{gruppi:[]}).gruppi.map(function(x){return x.gruppo})};
+roster=function(sq){var g=J(KRO,{gruppi:[]}).gruppi.filter(function(x){return x.gruppo===sq})[0];
+ return g?g.atleti.map(function(a){return{pk:'p|'+a.id,n:String(a.n||''),nm:((a.cog||'')+' '+(a.nome||'')).trim(),t:0}}).sort(byNum):[]};
+var _sg=startGame;
+startGame=function(id){var g=D.games.filter(function(z){return z.id===id})[0];
+ if(g&&!g.roster&&g.sq)mutD(function(){var x=D.games.filter(function(z){return z.id===id})[0];if(x)x.roster=roster(x.sq)});
+ _sg(id)};
+function loadRoster(){return api({action:'tiri',op:'rosa'}).then(function(r){localStorage.setItem(KRO,JSON.stringify({ts:Date.now(),gruppi:r.data.gruppi}));toast('Rose aggiornate');render()}).catch(function(e){toast(e.message)})}
+
+/* ---- invio dei tiri al foglio "Tiri" ---- */
+sendTiri=function(id,quiet){var g=D.games.filter(function(z){return z.id===id})[0];if(!g)return Promise.resolve(0);
+ var sh=D.shots.filter(function(z){return z.g===id});
+ if(!sh.length){if(!quiet)toast('Nessun tiro da inviare');return Promise.resolve(0)}
+ return api({action:'tiri',op:'invia',partita:{id:id,gruppo:g.sq,avv:g.av,data:g.d||today()},
+  tiri:sh.map(function(z){return{i:z.pk.indexOf('p|')===0?z.pk.slice(2):'',n:z.n,nm:z.nm,q:z.q,v:z.v,r:z.r,x:z.x,y:z.y}})})
+ .then(function(){mutD(function(){var x=D.games.filter(function(z){return z.id===id})[0];if(x)x.sent=sh.length});if(!quiet)toast('Inviati '+sh.length+' tiri');render();return sh.length},
+  function(e){if(!quiet)toast('Invio non riuscito: '+e.message);return 0})};
+
+/* ---- schermata iniziale: tolgo il calendario, aggiungo Scarica rose e Statistiche ---- */
+var _r=render;
+render=function(){_r();if(G())return;
+ var c=document.querySelector('[data-a=cal]');if(c)c.remove();
+ var k=document.querySelector('[data-a=crea]');
+ if(k&&!document.querySelector('[data-a=rose]'))k.parentNode.insertAdjacentHTML('beforeend','<button data-a="rose">⬇ Scarica rose</button><button data-a="stat">📊 Statistiche</button>')};
+
+/* ---- statistiche (squadra e singolo atleta) ---- */
+function openStat(){var o=$('stv');if(!o){o=document.createElement('div');o.id='stv';o.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:40';document.body.appendChild(o)}
+ ST=null;drawStat();
+ api({action:'tiri',op:'stat',gruppo:SF.g}).then(function(r){ST=r.data;drawStat()}).catch(function(e){ST={partite:[],tiri:[],err:e.message};drawStat()})}
+function drawStat(){var o=$('stv');if(!o)return;
+ var op=function(v,t,s){return'<option value="'+esc(v)+'"'+(s?' selected':'')+'>'+esc(t)+'</option>'};
+ var h='<div class="wrap"><h1>📊 Statistiche tiri</h1><div class="card"><label>Squadra</label><select data-s="g">'+teams().map(function(t){return op(t,t,t===SF.g)}).join('')+'</select></div>';
+ var back='<div class="row"><button data-a="sback">← Indietro</button></div></div>';
+ if(!ST){o.innerHTML=h+'<p class="hint">Caricamento…</p>'+back;return}
+ if(ST.err){o.innerHTML=h+'<div class="card">'+esc(ST.err)+'</div>'+back;return}
+ var base=ST.tiri.filter(function(t){return(!SF.gm||t.p===SF.gm)&&(!SF.q||t.q===SF.q)}),A={};
+ base.forEach(function(t){var k=t.i||('x|'+t.nm),x=A[k]||(A[k]={nm:t.nm,n:t.n,a:0,m:0,a2:0,m2:0,a3:0,m3:0,pt:0});x.a++;if(t.v===3)x.a3++;else x.a2++;if(t.r){x.m++;x.pt+=t.v;if(t.v===3)x.m3++;else x.m2++}});
+ var ks=Object.keys(A).sort(function(a,b){return A[a].nm.localeCompare(A[b].nm)}),sh=base.filter(function(t){return!SF.a||(t.i||('x|'+t.nm))===SF.a}),mk=sh.filter(function(t){return t.r}).length;
+ h+='<div class="card"><div class="row"><div><label>Partita</label><select data-s="gm">'+op('','Tutte le partite',!SF.gm)+ST.partite.map(function(p){return op(p.id,p.d.split('-').reverse().join('/')+' vs '+p.av,SF.gm===p.id)}).join('')+'</select></div>'
+  +'<div><label>Giocatore</label><select data-s="a">'+op('','Tutta la squadra',!SF.a)+ks.map(function(k){return op(k,'#'+A[k].n+' '+A[k].nm,SF.a===k)}).join('')+'</select></div></div>'
+  +'<div class="row"><div><label>Quarto</label><select data-s="q">'+[0,1,2,3,4,5].map(function(q){return op(q,q?(q<5?'Q'+q:'OT'):'Tutta la gara',SF.q===q)}).join('')+'</select></div>'
+  +'<div><label>Mappa</label><select data-s="m">'+op('z','Zone',SF.m==='z')+op('d','Punti sul campo',SF.m==='d')+'</select></div></div></div>'
+  +'<div class="card"><div class="hint"><b>'+mk+'/'+sh.length+'</b>'+(sh.length?' ('+Math.round(100*mk/sh.length)+'%)':'')+' · '+sh.reduce(function(s,t){return s+(t.r?t.v:0)},0)+' pt dal campo</div>'
+  +'<div class="court" style="aspect-ratio:1560/1160">'+(SF.m==='z'?zoneSvg(sh):court(sh.map(dot).join('')).replace('id="ct"',''))+'</div>'+(SF.m==='z'?zoneLegend():'')+'</div>'
+  +(ks.length?'<div class="card" style="overflow:auto"><table class="tbl"><tr><th>Giocatore</th><th>Tiri</th><th>%</th><th>2P</th><th>3P</th><th>Pt</th></tr>'
+  +ks.map(function(k){var x=A[k];return'<tr data-a="sp" data-v="'+esc(k)+'"><td>#'+esc(x.n)+' '+esc(x.nm)+'</td><td>'+x.m+'/'+x.a+'</td><td>'+Math.round(100*x.m/x.a)+'%</td><td>'+x.m2+'/'+x.a2+'</td><td>'+x.m3+'/'+x.a3+'</td><td>'+x.pt+'</td></tr>'}).join('')+'</table></div>':'<p class="hint">Nessun tiro inviato per questa squadra.</p>');
+ o.innerHTML=h+back}
+
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a]'),inS=e.target.closest('#stv');
+ if(!inS&&!(b&&(b.dataset.a==='rose'||b.dataset.a==='stat')))return;
+ e.stopImmediatePropagation();if(!b)return;var a=b.dataset.a;
+ if(a==='rose')loadRoster();
+ else if(a==='stat'){if(!teams().length){toast('Scarica prima le rose');return}SF.g=SF.g||teams()[0];openStat()}
+ else if(a==='sback'){var o=$('stv');if(o)o.remove()}
+ else if(a==='sp'){SF.a=SF.a===b.dataset.v?'':b.dataset.v;drawStat()}
+},true);
+document.addEventListener('change',function(e){var k=e.target.dataset&&e.target.dataset.s;if(!k)return;
+ SF[k]=k==='q'?+e.target.value:e.target.value;
+ if(k==='g'){SF.gm='';SF.a='';openStat();return}
+ if(k==='gm')SF.a='';drawStat()});
+render();
+})();
