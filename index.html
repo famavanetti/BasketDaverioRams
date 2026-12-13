@@ -338,7 +338,8 @@ function schedaTab(s,atleta){
   // pallino di avviso: scadenza vicina o superata, importi da pagare, materiale da consegnare
   const ultimo=L=>{const v=(L||[]).filter(x=>x.giorni!==''&&x.giorni!=null).sort((a,b)=>b.giorni-a.giorni)[0];return !v?'':v.giorni<0?'r':v.giorni<=s.soglia?'o':''};
   const n=x=>Number(String(x??'').replace(',','.'))||0;
-  const A={Certificati:ultimo(s.certificati),Tesseramenti:ultimo(s.tesseramenti),
+  const gg=d=>{const x=new Date(d);return !d||isNaN(x)?'':Math.round((x.setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/864e5)};
+  const A={Iscrizione:ultimo((s.iscrizioni||[]).map(x=>({giorni:gg(x['Data rinnovo'])}))),Certificati:ultimo(s.certificati),Tesseramenti:ultimo(s.tesseramenti),
     Pagamenti:(s.pagamenti||[]).some(x=>n(x['Importo'])-n(x['Importo pagato'])>0.005)?'o':'',
     Materiale:(s.materiale||[]).some(x=>x['Consegnato']==='No')?'o':''};
   const rcl=$('#rcl'),pag=P.find(x=>x.k==='Pagamenti');
