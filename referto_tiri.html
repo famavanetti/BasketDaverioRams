@@ -1,4 +1,4 @@
- <!DOCTYPE html><html lang="it"><head><meta charset="utf-8">
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Referto + Tiri</title><meta name="theme-color" content="#12183a">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -102,6 +102,7 @@ label{display:block;color:var(--mu);font-size:12px;font-weight:700;margin:10px 0
 </style></head><body>
 <div id="app"></div><div id="toast"></div>
 <script>function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}function anagGet(){return[]}function richiediLogin(){}</script>
+<script>
 richiediLogin();
 /* ================= dati =================
    Tiri e partite: STESSA chiave di tiri.html (rb_tiri_v1) -> la scheda "Mappa" di tiri.html vede subito questi tiri.
@@ -337,7 +338,7 @@ function setupView(){var tm=teams();
   '<div class="card"><b>Oppure crea la partita a mano</b><label for="ns">Squadra</label><select id="ns">'+tm.map(function(t){return'<option>'+esc(t)+'</option>'}).join('')+(tm.length?'':'<option value="">(da inserire a mano)</option>')+'</select>'+
   (tm.length?'':'<label for="nsx">Nome squadra</label><input id="nsx" placeholder="es. U16 Maschile">')+
   '<label for="nv">Avversario</label><div class="row"><input id="nv" placeholder="es. Virtus Cernusco" autocomplete="off" style="flex:1"><button data-a="cal">📅 Calendario</button></div><label for="nd">Data</label><input id="nd" type="date" value="'+today()+'">'+
-  '<div class="row" style="margin-top:14px"><button class="gold" data-a="crea">Inizia partita</button></div></div><div class="row"><button onclick="location.href=\'home.html\'">← Home</button></div></div>'}
+  '<div class="row" style="margin-top:14px"><button class="gold" data-a="crea">Inizia partita</button></div></div><div class="row"><button onclick="location.href=\'index.html\'">← Home</button></div></div>'}
 
 function modalView(){var m=U.modal;if(!m)return'';var h='';
  if(m.k==='lineup'){var d=derive(),ps=ours(G()).slice().sort(byNum),el=ps.filter(function(p){return eligible(d.pl[p.pk])}).length,need=Math.min(5,el);
@@ -353,7 +354,7 @@ function modalView(){var m=U.modal;if(!m)return'';var h='';
   h='<h3>Tiri per quarto</h3><div class="hint">Tocca un giocatore (anche se è in panchina) per vedere, modificare, eliminare o aggiungere i suoi tiri. Tocca un quarto per vedere tutta la squadra in quel periodo, Tot per tutta la gara.</div><div style="overflow:auto"><table class="tbl"><tr><th>Giocatore</th>'+cols.map(function(q){return'<th><button class="c" data-a="sumq" data-v="'+q+'">'+(q<5?'Q'+q:'OT')+'</button></th>'}).join('')+'<th><button class="c" data-a="sumq" data-v="0">Tot</button></th></tr>'+
    psx.map(function(p){var a=shx.filter(function(s){return s.pk===p.pk});return'<tr data-a="sumpl" data-v="'+esc(p.pk)+'"><td>#'+esc(p.n)+' '+esc(p.nm)+'</td>'+cols.map(function(q){return'<td>'+sumCell(a.filter(function(s){return s.q===q}))+'</td>'}).join('')+'<td><b>'+sumCell(a)+'</b></td></tr>'}).join('')+
    '<tr class="tt"><td><b>Squadra</b></td>'+cols.map(function(q){return'<td>'+sumCell(shx.filter(function(s){return s.q===q}))+'</td>'}).join('')+'<td><b>'+sumCell(shx)+'</b></td></tr></table></div>'+(shx.length?'':'<div class="hint" style="margin-top:8px">Ancora nessun tiro registrato.</div>')+chkHtml()+'<div class="mr"><button class="ok" data-a="mclose">Chiudi</button></div>'}
- else if(m.k==='menu'){h='<h3>Menu</h3><button class="mi" data-a="sum">📊 Tiri per giocatore e quarto</button><button class="mi" data-a="prevq">↩ Torna al quarto precedente</button><button class="mi" data-a="lineup">Giocatori e quintetto</button><button class="mi" onclick="location.href=\'statistiche.html\'">📊 Archivio e statistiche</button><button class="mi" onclick="location.href=\'home.html\'">← Home</button>'+(R.over?'':'<button class="mi" data-a="endg" style="color:#ff8a96">⏹ Termina partita</button>')+''+(G()&&G().gid?'<button class="mi" data-a="lnk">'+(R.nolink?'🔗 Ricollega al referto del tavolo':'⛓ Scollega dal referto (gestisco a mano)')+'</button>':'')+'<button class="mi" data-a="newg" style="color:#ff8a96">Nuova partita…</button><div class="mr"><button data-a="mclose">Chiudi</button></div>'}
+ else if(m.k==='menu'){h='<h3>Menu</h3><button class="mi" data-a="sum">📊 Tiri per giocatore e quarto</button><button class="mi" data-a="prevq">↩ Torna al quarto precedente</button><button class="mi" data-a="lineup">Giocatori e quintetto</button><button class="mi" data-a="stat">📊 Archivio e statistiche</button><button class="mi" onclick="location.href=\'index.html\'">← Home</button>'+(R.over?'':'<button class="mi" data-a="endg" style="color:#ff8a96">⏹ Termina partita</button>')+''+(G()&&G().gid?'<button class="mi" data-a="lnk">'+(R.nolink?'🔗 Ricollega al referto del tavolo':'⛓ Scollega dal referto (gestisco a mano)')+'</button>':'')+'<button class="mi" data-a="newg" style="color:#ff8a96">Nuova partita…</button><div class="mr"><button data-a="mclose">Chiudi</button></div>'}
  return'<div class="mo" data-a="mbg"><div class="md">'+h+'</div></div>'}
 function render(){var a=$('app'),g=G();
  if(!g){a.innerHTML=setupView();return}
