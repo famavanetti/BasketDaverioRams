@@ -9,7 +9,8 @@ header img{height:44px}header h1{font-size:18px;margin:0;flex:1}header small{col
 nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;max-width:1700px;margin:auto}
 nav button{border:0;border-radius:20px;padding:8px 16px;background:#fff;font:inherit;cursor:pointer}nav .on{background:var(--yel);font-weight:700}
 nav a#guida{border-radius:20px;padding:8px 16px;background:#dbeafe;color:#1e4e8c;font:inherit;text-decoration:none;cursor:pointer}
-nav a#guida:hover{background:#c3dafe} 
+nav a#guida:hover{background:#c3dafe}
+nav a#referto{border-radius:20px;padding:8px 16px;background:#fff;color:inherit;text-decoration:none} 
 main{padding:0 16px 24px;max-width:1700px;margin:auto}.card{background:#fff;border-radius:10px;padding:4px 12px;overflow-x:auto}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #e6e8f0}
 .cl{cursor:pointer}.cl:hover{background:#fffbe0}h3{margin:18px 0 6px}.k{background:#c6e0b4}.back{border:0;background:none;font:inherit;cursor:pointer;padding:8px 0;font-weight:700}.bkp{background:var(--yel);color:var(--navy);border-radius:20px;padding:8px 16px;margin:0 0 8px;font-weight:700}#login h2{margin:0 0 8px}#dots{font-size:28px;letter-spacing:6px;min-height:44px;color:var(--navy)}
@@ -154,7 +155,7 @@ table.pt{table-layout:fixed;width:100%}table.pt td,table.pt th{overflow:hidden;t
 @media(max-width:700px){#sl td:nth-child(7){grid-area:3/1/4/3;justify-self:end;margin-top:4px}#sl td:nth-child(7):empty{display:none}} 
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
-<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Atleti</button><button data-a="staff" hidden>Staff</button><button data-a="calendario">Calendario</button><button data-a="bacheca">Bacheca</button><button data-a="documenti" hidden>Documenti</button><button data-a="archivio">Archivio</button><button data-a="presenze" hidden>Presenze</button><button data-a="richieste" hidden>Richieste</button><button data-a="magazzino" hidden>Magazzino</button><button data-a="admin" hidden>Admin</button><a id="guida" href="guida.html">Guida</a></nav>
+<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Atleti</button><button data-a="staff" hidden>Staff</button><button data-a="calendario">Calendario</button><button data-a="bacheca">Bacheca</button><button data-a="documenti" hidden>Documenti</button><button data-a="archivio">Archivio</button><button data-a="presenze" hidden>Presenze</button><a id="referto" href="referto.html" hidden>🏀 Referto e tiri</a><button data-a="richieste" hidden>Richieste</button><button data-a="magazzino" hidden>Magazzino</button><button data-a="admin" hidden>Admin</button><a id="guida" href="guida.html">Guida</a></nav>
 <main><div id="login"></div><div id="msg"></div><div id="out"></div></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
@@ -279,7 +280,7 @@ async function load(a){
   if(!hit){$('#msg').innerHTML=LD();$('#out').innerHTML=''}
   const show=r=>{
     $('#who').textContent=r.user.nome+' · '+r.user.ruolo+(r.user.gruppo?' · '+r.user.gruppo:'');$('#msg').textContent='';
-       setU(r.user);const d=r.data;$('#nav [data-a=admin]').hidden=!ADM;$('#nav [data-a=documenti]').hidden=!(ROLE==='Allenatore'||NEW);$('#nav [data-a=richieste]').hidden=!NEW;$('#nav [data-a=magazzino]').hidden=!NEW;$('#nav [data-a=staff]').hidden=!canOpen();$('#nav [data-a=presenze]').hidden=!(ROLE==='Allenatore'||ROLE==='Admin'||(ROLE==='Segreteria'&&CAN));$('#exit').hidden=false;
+       setU(r.user);const d=r.data;$('#nav [data-a=admin]').hidden=!ADM;$('#nav [data-a=documenti]').hidden=!(ROLE==='Allenatore'||NEW);$('#nav [data-a=richieste]').hidden=!NEW;$('#nav [data-a=magazzino]').hidden=!NEW;$('#nav [data-a=staff]').hidden=!canOpen();$('#nav [data-a=presenze]').hidden=!(ROLE==='Allenatore'||ROLE==='Admin'||(ROLE==='Segreteria'&&CAN));$('#referto').hidden=$('#nav [data-a=presenze]').hidden;$('#exit').hidden=false;
     if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',ricevuta:'Ricevuta 730',richieste:'Richieste online',modulo:'Modulo web',admin:'Gestione admin',appello:'Appello presenze'};
       $('#out').innerHTML='<div class="card"><table><tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Dettaglio</th><th>Esito</th></tr>'+d.map(x=>`<tr><td>${new Date(x.data).toLocaleString('it-IT')}</td><td>${esc(x.utente)}</td><td>${esc(L[x.azione]||x.azione)}</td><td>${esc(x.dettaglio)}</td><td>${x.esito==='OK'?'OK':'<span class="b r">'+esc(x.esito)+'</span>'}</td></tr>`).join('')+'</table></div>';return}
     if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
