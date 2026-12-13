@@ -9,7 +9,7 @@ header img{height:44px}header h1{font-size:18px;margin:0;flex:1}header small{col
 nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;max-width:1700px;margin:auto}
 nav button{border:0;border-radius:20px;padding:8px 16px;background:#fff;font:inherit;cursor:pointer}nav .on{background:var(--yel);font-weight:700}
 nav a#guida{border-radius:20px;padding:8px 16px;background:#dbeafe;color:#1e4e8c;font:inherit;text-decoration:none;cursor:pointer}
-.stabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}.stabs button{border:0;border-radius:20px;min-height:40px;padding:8px 16px;background:#fff;font:inherit;cursor:pointer}.stabs button.on{background:var(--navy);color:#fff;font-weight:700}.stabs i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;background:#f08c00}.stabs i.r{background:#d62828}
+.rcb{padding:10px 14px;margin-bottom:8px}.rcb #rcl:empty::after{content:"nessuna"}.stabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}.stabs button{border:0;border-radius:20px;min-height:40px;padding:8px 16px;background:#fff;font:inherit;cursor:pointer}.stabs button.on{background:var(--navy);color:#fff;font-weight:700}.stabs i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;background:#f08c00}.stabs i.r{background:#d62828}
 nav a#guida:hover{background:#c3dafe}
 nav a#referto{border-radius:20px;padding:8px 16px;background:#fff;color:inherit;text-decoration:none} 
 main{padding:0 16px 24px;max-width:1700px;margin:auto}.card{background:#fff;border-radius:10px;padding:4px 12px;overflow-x:auto}
@@ -341,8 +341,10 @@ function schedaTab(s,atleta){
   const A={Certificati:ultimo(s.certificati),Tesseramenti:ultimo(s.tesseramenti),
     Pagamenti:(s.pagamenti||[]).some(x=>n(x['Importo'])-n(x['Importo pagato'])>0.005)?'o':'',
     Materiale:(s.materiale||[]).some(x=>x['Consegnato']==='No')?'o':''};
+  const rcl=$('#rcl'),pag=P.find(x=>x.k==='Pagamenti');
+  if(rcl&&pag){const r=document.createElement('div');r.className='card rcb';r.innerHTML='<b>Ricevute 730 emesse:</b> ';r.append(rcl);pag.el.querySelector('h3').after(r)}
   const bar=document.createElement('div');bar.className='stabs';
-  bar.innerHTML=P.map(x=>`<button data-st="${x.k}">${x.k}${A[x.k]?`<i class="${A[x.k]}" title="Da controllare"></i>`:''}</button>`).join('');
+  bar.innerHTML=P.map(x=>`<button data-st="${x.k}">${x.k}${x.k==='Pagamenti'&&(s.ricevute||[]).length?' · 730 ✓':''}${A[x.k]?`<i class="${A[x.k]}" title="Da controllare"></i>`:''}</button>`).join('');
   out.insertBefore(bar,P[0].el);
   const apri=k=>{P.forEach(x=>x.el.hidden=x.k!==k);bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.st===k))};
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{SCT=b.dataset.st;apri(SCT)});
@@ -730,7 +732,8 @@ async function formLegame(it){
 }
 /* ---------- Ricevuta per detrazione 730 ---------- */
 function ricevuteLinks(){
-  return (S&&S.ricevute||[]).filter(x=>/^https:\/\//.test(x.link)).map(x=>`<a class="mini" href="${esc(x.link)}" target="_blank" rel="noopener" title="Apri ricevuta ${esc(x.numero)}${x.stagione?' · '+esc(x.stagione):''}" style="text-decoration:none;color:inherit">📄 ${esc(x.numero)}</a>`).join('');
+  return (S&&S.ricevute||[]).map(x=>{const t=`📄 ${esc(x.numero)}${x.stagione?' · '+esc(x.stagione):''}`;
+    return /^https:\/\//.test(x.link)?`<a class="mini" href="${esc(x.link)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${t} · apri</a>`:`<span class="mini">${t} · non salvata su Drive</span>`}).join(' ');
 }
 function ricevutaForm(){
   const P=S.pagamenti||[],gen=(S.legami||[]).filter(l=>l.come==='minore'&&l.altro);
