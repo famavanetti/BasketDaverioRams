@@ -1,4 +1,4 @@
- <!DOCTYPE html><html lang="it"><head><meta charset="utf-8">
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Referto + Tiri</title><meta name="theme-color" content="#12183a">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -242,7 +242,7 @@ function sirena(){audioOn();if(!AC)return;var t=AC.currentTime,g=AC.createGain()
  [370,466].forEach(function(f){var o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(g);o.start(t);o.stop(t+2)});
  if(navigator.vibrate)navigator.vibrate([600,100,600])}
 function tick(){var now=Date.now();
- if(U.running){var c=Math.max(0,U.c0-Math.floor((now-U.t0)/1000));if(c!==R.clock){R.clock=c;var el=$('clk');if(el)el.textContent=fmt(c)}
+ if(U.running){var c=Math.max(0,U.c0-Math.floor((now-U.t0)/1000));if(c!==R.clock){if(c<R.clock){var sc=R.sec||(R.sec={});R.on.forEach(function(k){sc[k]=(sc[k]||0)+R.clock-c})}R.clock=c;var el=$('clk');if(el)el.textContent=fmt(c)}
   if(c<=0){U.running=false;saveR();render();flash('flr');sirena();toast('Fine tempo');return}
   if(now-U.lastSave>4000){U.lastSave=now;saveR()}}
  if(U.toEnd){var r=Math.ceil((U.toEnd-now)/1000),b=$('tob');if(r<=0){U.toEnd=0;if(b)b.remove();toast('Timeout finito')}else if(b)b.textContent='TIMEOUT 0:'+('0'+r).slice(-2)}}
@@ -289,7 +289,7 @@ function endQuarter(next){stop();L('qend');
 function applyLineup(sel){var d=derive(),el=Object.keys(d.pl).filter(function(k){return eligible(d.pl[k])}).length,need=Math.min(5,el);
  if(sel.length!==need)return toast('Servono '+need+' giocatori in campo (ora '+sel.length+')');
  var before=R.on.slice(),ch=before.length!==sel.length||sel.some(function(k){return before.indexOf(k)<0});
- R.on=sel.slice();if(ch&&before.length)L('lineup',{on0:before,on:sel.slice()});
+ R.on=sel.slice();if(ch)L('lineup',{on0:before,on:sel.slice()});
  if(R.on.indexOf(R.pk)<0)R.pk='';U.modal=null;saveR();render();if(ch)toast('Quintetto aggiornato')}
 
 /* ================= viste ================= */
