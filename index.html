@@ -9,7 +9,7 @@ header img{height:44px}header h1{font-size:18px;margin:0;flex:1}header small{col
 nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;max-width:1700px;margin:auto}
 nav button{border:0;border-radius:20px;padding:8px 16px;background:#fff;font:inherit;cursor:pointer}nav .on{background:var(--yel);font-weight:700}
 nav a#guida{border-radius:20px;padding:8px 16px;background:#dbeafe;color:#1e4e8c;font:inherit;text-decoration:none;cursor:pointer}
-.rcb{padding:10px 14px;margin-bottom:8px}.rcb #rcl:empty::after{content:"nessuna"}.stabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}.stabs button{border:0;border-radius:20px;min-height:40px;padding:8px 16px;background:#fff;font:inherit;cursor:pointer}.stabs button.on{background:var(--navy);color:#fff;font-weight:700}.stabs i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;background:#f08c00}.stabs i.r{background:#d62828}
+.mappa{background:#0d1330;border-radius:10px;padding:10px;max-width:760px}.mappa svg{width:100%;height:auto;display:block}.rcb{padding:10px 14px;margin-bottom:8px}.rcb #rcl:empty::after{content:"nessuna"}.stabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}.stabs button{border:0;border-radius:20px;min-height:40px;padding:8px 16px;background:#fff;font:inherit;cursor:pointer}.stabs button.on{background:var(--navy);color:#fff;font-weight:700}.stabs i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;background:#f08c00}.stabs i.r{background:#d62828}
 nav a#guida:hover{background:#c3dafe}
 nav a#referto{border-radius:20px;padding:8px 16px;background:#fff;color:inherit;text-decoration:none} 
 main{padding:0 16px 24px;max-width:1700px;margin:auto}.card{background:#fff;border-radius:10px;padding:4px 12px;overflow-x:auto}
@@ -327,6 +327,56 @@ function paintScad(){
   document.querySelectorAll('#sl [data-av]').forEach(b=>b.onclick=e=>{e.stopPropagation();avviso(SCL[b.dataset.av])});
 }
 let SH=[];
+const MAPPA=(function(){
+var CX=750,CY=157.5;
+function zone(x,y,v){var dx=x-CX,dy=y-CY,d=Math.hypot(dx,dy);
+ if(v===2){if(d<250)return'Area';if(x>=505&&x<=995&&y<=580)return'Pitturato';return x<505?'Media sx':x>995?'Media dx':'Media centro'}
+ if(y<299)return x<CX?'Angolo sx':'Angolo dx';if(Math.abs(dx)<=300)return'Tripla centro';return dx<0?'Tripla ala sx':'Tripla ala dx'}
+function zFill(o){if(!o||!o.a)return'#141b3d';if(o.a<3)return'#252d5e';var p=o.p/o.a;return p<.4?'#8f2d3a':p<.7?'#9a5a28':p<.9?'#85752a':p<1.1?'#4a8346':'#2a7a4c'}
+function zoneSvg(shots){var Z={};shots.forEach(function(s){var k=zone(s.x,s.y,s.v),o=Z[k]||(Z[k]={a:0,m:0,p:0});o.a++;if(s.r){o.m++;o.p+=s.v}});
+ var F=function(k){return zFill(Z[k])},in2='M90 0 V299 A675 675 0 0 0 1410 299 V0 Z',T='fill="none" stroke="#e8ecff" stroke-width="2.6" stroke-opacity=".55"',C='fill="none" stroke="#e8ecff" stroke-width="6"';
+ var h='<svg class="court" viewBox="-30 -30 1560 1160" role="img" aria-label="Mappa a zone"><defs><clipPath id="zc2"><path d="'+in2+'"/></clipPath><clipPath id="zc3"><path clip-rule="evenodd" d="M0 0 H1500 V1100 H0 Z '+in2+'"/></clipPath></defs>'+
+ '<g clip-path="url(#zc2)"><rect x="0" y="0" width="505" height="1100" fill="'+F('Media sx')+'"/><rect x="995" y="0" width="505" height="1100" fill="'+F('Media dx')+'"/><rect x="505" y="0" width="490" height="1100" fill="'+F('Media centro')+'"/><rect x="505" y="0" width="490" height="580" fill="'+F('Pitturato')+'"/><path d="M556 0 A250 250 0 1 0 944 0 Z" fill="'+F('Area')+'"/></g>'+
+ '<g clip-path="url(#zc3)"><rect x="0" y="0" width="750" height="299" fill="'+F('Angolo sx')+'"/><rect x="750" y="0" width="750" height="299" fill="'+F('Angolo dx')+'"/><rect x="0" y="299" width="450" height="801" fill="'+F('Tripla ala sx')+'"/><rect x="450" y="299" width="600" height="801" fill="'+F('Tripla centro')+'"/><rect x="1050" y="299" width="450" height="801" fill="'+F('Tripla ala dx')+'"/></g>'+
+ '<g '+T+'><path d="M556 0 A250 250 0 1 0 944 0"/><path d="M505 0 V786.5 M995 0 V786.5 M505 580 H995"/><path d="M0 299 H90 M1410 299 H1500"/><path d="M450 762 V1100 M1050 762 V1100"/></g>'+
+ '<g '+C+'><rect x="0" y="0" width="1500" height="1400"/><rect x="505" y="0" width="490" height="580"/><path d="M570 580 A180 180 0 0 0 930 580"/><path d="M570 580 A180 180 0 0 1 930 580" stroke-dasharray="22 18" stroke-opacity=".5"/><path d="M625 120 V157.5 A125 125 0 0 0 875 157.5 V120"/><path d="M90 0 V299 A675 675 0 0 0 1410 299 V0"/><path d="M660 120 H840 M750 120 V135" stroke-width="10"/><circle cx="750" cy="157.5" r="22.5" stroke="#ffd93a"/></g>';
+ var P={'Area':[750,330],'Pitturato':[750,505],'Media centro':[750,690],'Media sx':[300,370],'Media dx':[1200,370],'Angolo sx':[45,160],'Angolo dx':[1455,160],'Tripla ala sx':[225,760],'Tripla ala dx':[1275,760],'Tripla centro':[750,930]};
+ Object.keys(P).forEach(function(k){var o=Z[k]||{a:0,m:0,p:0},sm=k.indexOf('Angolo')===0,f=sm?34:64,f2=sm?24:36,x=P[k][0],y=P[k][1],low=o.a<3;
+  if(!o.a){h+='<text x="'+x+'" y="'+(y+10)+'" text-anchor="middle" font-size="'+(sm?30:46)+'" font-weight="800" fill="#4a5490">–</text>';return}
+  h+='<g text-anchor="middle" font-weight="900" fill="'+(low?'#a9b1dd':'#fff')+'"><text x="'+x+'" y="'+y+'" font-size="'+f+'">'+o.m+'/'+o.a+'</text><text x="'+x+'" y="'+(y+f2+8)+'" font-size="'+f2+'" font-weight="700" fill-opacity=".9">'+Math.round(100*o.m/o.a)+'%'+(sm?'':' · '+o.p+' pt')+'</text></g>'});
+ return h+'</svg>'}
+function zoneLegend(){var c=['#8f2d3a','#9a5a28','#85752a','#4a8346','#2a7a4c'];return'<div style="display:flex;align-items:center;gap:0;margin-top:8px;font-size:11px;color:#8d96c8;font-weight:700;flex-wrap:wrap"><span style="margin-right:8px">pochi punti per tiro</span>'+c.map(function(x){return'<i style="width:34px;height:12px;background:'+x+';display:block"></i>'}).join('')+'<span style="margin:0 12px 0 8px">molti</span><i style="width:24px;height:12px;background:#252d5e;display:block"></i><span style="margin-left:6px">meno di 3 tiri</span></div>'}
+return function(t){return zoneSvg(t)+zoneLegend()}})();
+/* ---------- Scheda: statistiche di tiro e minuti dell'atleta ---------- */
+async function statScheda(s,box){
+  box.innerHTML=LD();
+  const id=String(s.persona.id),gruppi=[...new Set((s.tesseramenti||[]).map(t=>String(t.gruppo||'').trim()).filter(Boolean))];
+  const R=await Promise.allSettled(gruppi.map(g=>post({action:'tiri',op:'stat',gruppo:g})));
+  if(!box.isConnected)return;
+  const ok=R.filter(x=>x.status==='fulfilled').map(x=>x.value.data);
+  if(!ok.length){box.dataset.ko='1';box.innerHTML='<div class="card"><p>'+esc(R.length?R[0].reason.message:'Nessun gruppo in Tesseramenti.')+'</p></div>';return}
+  const mio=x=>String(x.i)===id,sec=t=>{const p=String(t||'').split(':');return(+p[0]||0)*60+(+p[1]||0)},mmss=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+  const G={},tiri=[];
+  const zero=()=>({s:0,m2:0,a2:0,m3:0,a3:0,fm:0,f:0,pt:0});
+  ok.forEach(d=>{const P={};d.partite.forEach(p=>P[p.id]=p);
+    const riga=t=>G[t.p]||(G[t.p]=Object.assign(zero(),P[t.p]||{id:t.p,d:'',av:''}));
+    d.tiri.filter(mio).forEach(t=>{const x=riga(t);if(t.v===1){x.f++;if(t.r){x.fm++;x.pt++}return}
+      tiri.push(t);if(t.v===3){x.a3++;if(t.r)x.m3++}else{x.a2++;if(t.r)x.m2++}if(t.r)x.pt+=t.v});
+    (d.eventi||[]).filter(mio).forEach(t=>{const x=riga(t);if(t.ev==='Minuti')x.s+=sec(t.tm)})});
+  const L=Object.values(G).sort((a,b)=>b.d.localeCompare(a.d));
+  if(!L.length){box.innerHTML='<div class="card"><p>Nessuna partita inviata dal referto per questo atleta.</p></div>';return}
+  const T=L.reduce((t,x)=>{Object.keys(zero()).forEach(k=>t[k]+=x[k]);return t},zero());
+  const fz=(m,a)=>a?`${m}/${a} <small>${Math.round(100*m/a)}%</small>`:'–';
+  const celle=x=>`<td>${x.s?mmss(x.s):'–'}</td><td>${fz(x.m2,x.a2)}</td><td>${fz(x.m3,x.a3)}</td><td>${fz(x.fm,x.f)}</td><td><b>${x.pt}</b></td>`;
+  let scelta='';
+  const disegna=()=>{box.innerHTML=`<h3>📊 Statistiche</h3><div class="card"><table><tr><th>Partita</th><th>Min</th><th>2P</th><th>3P</th><th>TL</th><th>Pt</th></tr>`
+      +L.map(x=>`<tr class="cl" data-p="${esc(x.id)}"${scelta===x.id?' style="background:#fff3a0"':''}><td>${x.d?x.d.split('-').reverse().join('/'):''}${x.av?' vs '+esc(x.av):''}</td>${celle(x)}</tr>`).join('')
+      +`<tr><td><b>Totale · ${L.length} ${L.length===1?'partita':'partite'}</b></td>${celle(T)}</tr></table></div>
+      <p class="hint">Tocca una partita per vedere solo i suoi tiri sulla mappa.</p>
+      <div class="mappa">${MAPPA(tiri.filter(t=>!scelta||t.p===scelta))}</div>`;
+    box.querySelectorAll('tr[data-p]').forEach(r=>r.onclick=()=>{scelta=scelta===r.dataset.p?'':r.dataset.p;disegna()})};
+  disegna();
+}
 /* ---------- Scheda: una sezione alla volta, scelta con i pulsanti ---------- */
 let SCT='Legami';
 function schedaTab(s,atleta){
@@ -334,6 +384,8 @@ function schedaTab(s,atleta){
   [...out.querySelectorAll(':scope>h3')].forEach(h=>{const c=h.nextElementSibling,d=document.createElement('div');out.insertBefore(d,h);d.append(h,c);
     P.push({k:['Legami','Tesseramenti','Certificati','Consensi','Iscrizione','Pagamenti','Materiale'].find(k=>h.textContent.includes(k)),el:d})});
   if(atleta){P.push({k:'Presenze',el:pres});out.append(pres)}
+  let stt=null;
+  if(atleta&&!$('#nav [data-a=presenze]').hidden){stt=document.createElement('div');out.append(stt);P.push({k:'Statistiche',el:stt})}
   if(!P.length)return;
   // pallino di avviso: scadenza vicina o superata, importi da pagare, materiale da consegnare
   const ultimo=L=>{const v=(L||[]).filter(x=>x.giorni!==''&&x.giorni!=null).sort((a,b)=>b.giorni-a.giorni)[0];return !v?'':v.giorni<0?'r':v.giorni<=s.soglia?'o':''};
@@ -348,7 +400,8 @@ function schedaTab(s,atleta){
   const bar=document.createElement('div');bar.className='stabs';
   bar.innerHTML=P.map(x=>`<button data-st="${x.k}">${x.k}${x.k==='Pagamenti'&&(s.ricevute||[]).length?' · 730 ✓':''}${A[x.k]?`<i class="${A[x.k]}" title="Da controllare"></i>`:''}</button>`).join('');
   out.insertBefore(bar,P[0].el);
-  const apri=k=>{P.forEach(x=>x.el.hidden=x.k!==k);bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.st===k))};
+  const apri=k=>{P.forEach(x=>x.el.hidden=x.k!==k);bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.st===k));
+    if(k==='Statistiche'&&(!stt.innerHTML||stt.dataset.ko)){delete stt.dataset.ko;statScheda(s,stt)}};
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{SCT=b.dataset.st;apri(SCT)});
   apri(P.some(x=>x.k===SCT)?SCT:P[0].k);
 }
