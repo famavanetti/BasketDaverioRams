@@ -217,7 +217,7 @@ async function enter(){
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
 function start(){viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('scadenze');setTimeout(()=>{if(typeof calPrefetch==='function')calPrefetch()},1200)}
-function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;if(typeof CAL!=='undefined')CAL.win=null;try{sessionStorage.removeItem('calw')}catch(x){}PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
+function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;if(typeof CAL!=='undefined')CAL.win=null;try{sessionStorage.removeItem('calw')}catch(x){}PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');localStorage.removeItem('rt_s');localStorage.removeItem('rb_roster_v2');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
 window.onload=()=>token?start():keypad();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
