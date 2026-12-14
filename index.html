@@ -1741,15 +1741,10 @@ const R7S={emessa:['✓ Emessa','k'],da:['Da fare','o'],attesa:['Quota non salda
 const ageAt=(n,d)=>{const b=new Date(n),x=new Date(d);if(!n||!d||isNaN(b)||isNaN(x))return null;let a=x.getFullYear()-b.getFullYear();if(x<new Date(x.getFullYear(),b.getMonth(),b.getDate()))a--;return a};
 const r730Base=()=>(PEOPLE||[]).filter(p=>!isStaff(p)&&p.gruppo);
 const r730May=(p,Y)=>{if(!p.nascita)return true;const a=ageAt(p.nascita,Y+'-12-31'),b=ageAt(p.nascita,Y+'-01-01');return a>=5&&b<19};
-async function r730Page(seq){
-  if(!PEOPLE){$('#msg').innerHTML=LD();$('#out').innerHTML='';try{PEOPLE=(await post({action:'persone'})).data}catch(e){if(seq===viewSeq)err(e);return}}
-  if(seq!==viewSeq)return;
-  $('#msg').textContent='';r730Draw();
-}
 function r730Draw(){
   const y=new Date().getFullYear(),A=[y,y-1,y-2,y-3,y-4],B=r730Base();
   const gs=[...new Set(B.map(p=>p.gruppo).filter(Boolean))].sort(byG);
-  $('#out').innerHTML=`<div class="tools"><select id="r7a">${A.map(a=>`<option${a===R7.anno?' selected':''}>${a}</option>`).join('')}</select>
+  $('#ad').innerHTML=`<div class="tools"><select id="r7a">${A.map(a=>`<option${a===R7.anno?' selected':''}>${a}</option>`).join('')}</select>
     <select id="r7g"><option value="">Tutti i gruppi</option>${gs.map(g=>`<option${R7.g===g?' selected':''}>${esc(g)}</option>`).join('')}</select>
     <input id="r7q" type="search" placeholder="🔍 Cerca per nome…" value="${esc(R7.q)}" autocomplete="off">
     <button class="rst" id="r7r">↻ Ricarica</button><button class="rst" id="r7x">⬇️ Excel</button></div>
