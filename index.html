@@ -845,7 +845,8 @@ async function adminPage(t,seq){
   $('#out').innerHTML=`<div class="tools">${AT.map(x=>`<button class="rst${x===ADT?' on':''}" data-t="${x}">${x}</button>`).join('')}</div><div id="ad">${LD()}</div>`;
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>adminPage(b.dataset.t));
 try{ADT==='Impostazioni'?await adminImp(seq):ADT==='Registro'?await adminRegistro(seq):ADT==='Anagrafica'?await adminAna(seq):ADT==='730'?await adminR730(seq):await adminTab(seq)}catch(e){if(seq===viewSeq){$('#ad').innerHTML='';err(e)}}
-async function adminRegistro(seq){
+ }
+ async function adminRegistro(seq){
   const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',ricevuta:'Ricevuta 730',richieste:'Richieste online',modulo:'Modulo web',admin:'Gestione admin',appello:'Appello presenze'};
   const d=(await post({action:'registro'})).data;
   if(seq!==viewSeq)return;
