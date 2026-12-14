@@ -403,10 +403,10 @@ document.addEventListener('click',function(e){
   else if(a==='run'){U.running?stop():start()}
   else if(a==='res'){commitShot(+v);return}
   else if(a==='pts'){if(U.pend){U.pend.v=+v}else toast('Prima tocca il campo')}
-  else if(a==='ft'){if(!needPlayer())return;U.modal={k:'ft',res:[]}}
+  else if(a==='ft'){if(!needPlayer())return;stop();U.modal={k:'ft',res:[]}}
   else if(a==='ftr'){var x=needPlayer();if(!x)return;L('ft',{pk:R.pk,n:x.p.n,r:+v});U.modal.res.push(+v);saveR()}
   else if(a==='foul'){doFoul('P');return}
-  else if(a==='other'){if(!needPlayer())return;U.modal={k:'other'}}
+  else if(a==='other'){if(!needPlayer())return;stop();U.modal={k:'other'}}
   else if(a==='fl'){doFoul(v);return}
   else if(a==='to'){doTimeout();return}
   else if(a==='undo'){undo();return}
