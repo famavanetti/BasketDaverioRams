@@ -1742,6 +1742,11 @@ const R7S={emessa:['✓ Emessa','k'],da:['Da fare','o'],attesa:['Quota non salda
 const ageAt=(n,d)=>{const b=new Date(n),x=new Date(d);if(!n||!d||isNaN(b)||isNaN(x))return null;let a=x.getFullYear()-b.getFullYear();if(x<new Date(x.getFullYear(),b.getMonth(),b.getDate()))a--;return a};
 const r730Base=()=>(PEOPLE||[]).filter(p=>!isStaff(p)&&p.gruppo);
 const r730May=(p,Y)=>{if(!p.nascita)return true;const a=ageAt(p.nascita,Y+'-12-31'),b=ageAt(p.nascita,Y+'-01-01');return a>=5&&b<19};
+async function adminR730(seq){
+  if(!PEOPLE)PEOPLE=(await post({action:'persone'})).data;
+  if(seq!==viewSeq)return;
+  r730Draw();
+}
 function r730Draw(){
   const y=new Date().getFullYear(),A=[y,y-1,y-2,y-3,y-4],B=r730Base();
   const gs=[...new Set(B.map(p=>p.gruppo).filter(Boolean))].sort(byG);
