@@ -1756,7 +1756,7 @@ function r730Draw(){
     <button class="rst" id="r7r">↻ Ricarica</button><button class="rst" id="r7x">⬇️ Excel</button></div>
     <div id="r7p" class="hint" style="margin:0 2px 6px"></div><div id="r7b"></div>`;
   $('#r7a').onchange=e=>{R7.anno=+e.target.value;r730Draw()};
-  $('#r7g').onchange=e=>{R7.g=e.target.value;r730Paint()};
+$('#r7g').onchange=e=>{R7.g=e.target.value;r730Paint();r730Load()};
   $('#r7q').oninput=e=>{R7.q=e.target.value;r730Paint()};
   $('#r7r').onclick=()=>{R7.C={};r730Draw()};
   $('#r7x').onclick=r730Excel;
@@ -1765,13 +1765,13 @@ function r730Draw(){
 async function r730Load(){
   const n=++R7.n,Y=R7.anno;
   if(R7.tok!==token){R7.C={};R7.tok=token}
-  const q=r730Base().filter(p=>r730May(p,Y)&&!R7.C[p.id]),tot=q.length;let done=0;
+  const q=r730Base().filter(p=>(!R7.g||p.gruppo===R7.g)&&r730May(p,Y)&&!R7.C[p.id]),tot=q.length;let done=0;
   const box=()=>$('#r7p');
   if(box()&&tot)box().textContent='Leggo le schede… 0/'+tot;
   const w=async()=>{while(q.length&&n===R7.n){const p=q.shift();
     try{R7.C[p.id]=(await post({action:'scheda',id:p.id})).data}catch(e){R7.C[p.id]={err:e.message}}
     done++;if(n===R7.n&&box()){box().textContent='Leggo le schede… '+done+'/'+tot;if(done%8===0)r730Paint()}}};
-  await Promise.all([w(),w(),w(),w()]);
+  await Promise.all([w(),w(),w(),w(),w(),w()]);
   if(n===R7.n&&box()){box().textContent='';r730Paint()}
 }
 function r730Row(p,Y){
