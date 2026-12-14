@@ -56,7 +56,7 @@ function scegliConvocati(g,modifica){
   var altri=(g.roster||[]).filter(function(p){return p.t||!tutti.some(function(z){return z.pk===p.pk})});
   mutD(function(){var x=D.games.filter(function(z){return z.id===g.id})[0];if(x)x.roster=l.concat(altri)});m.remove();if(modifica)render();else _sg(g.id)};
  paint()}
-function loadRoster(){return api({action:'tiri',op:'rosa'}).then(function(r){localStorage.setItem(KRO,JSON.stringify({ts:Date.now(),gruppi:r.data.gruppi}));toast('Rose aggiornate');render()}).catch(function(e){toast(e.message)})}
+function loadRoster(){return api({action:'tiri',op:'rosa'}).then(function(r){localStorage.setItem(KRO,JSON.stringify({ts:Date.now(),s:token,gruppi:r.data.gruppi}));toast('Rose aggiornate');render()}).catch(function(e){toast(e.message)})}
 
 /* ---- liberi, cambi e minuti: copiati nella partita, cosi' restano anche quando il registro si azzera ---- */
 function cambi(){var cur=null,out=[];R.log.forEach(function(e){if(e.k!=='lineup')return;if(cur===null)cur=(e.on0||[]).slice();
@@ -71,7 +71,7 @@ saveR=function(){_sr();if(!R.g)return;
 
 /* ---- elenco partite sul tablet: anche quelle con soli tiri liberi ---- */
 savedCard=function(){var n=function(g){return D.shots.filter(function(z){return z.g===g.id}).length};
- var gs=D.games.filter(function(g){return n(g)||(g.ft||[]).length||Object.keys(g.sec||{}).length});if(!gs.length)return'';
+ var mie=teams(),gs=D.games.filter(function(g){return mie.indexOf(g.sq)>=0}).filter(function(g){return n(g)||(g.ft||[]).length||Object.keys(g.sec||{}).length});if(!gs.length)return'';
  return'<div class="card"><b>🎯 Partite con tiri su questo tablet</b>'+gs.map(function(g){var k=n(g),f=(g.ft||[]).length;
   return'<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--ln)"><b>'+esc(g.sq||'')+'</b> vs <b>'+esc(g.av||'')+'</b><div class="hint">'+esc(g.d||'')+' · '+k+' tiri · '+f+' liberi'+(Object.keys(g.sec||{}).length?' · minuti ✓':'')+' · '+(g.sent===k?'✓ inviata':'non ancora inviata')+'</div><div class="row">'+(g.sent===k?'':'<button class="gold" data-a="gsend" data-v="'+g.id+'">Invia all\'archivio</button>')+'<button data-a="gdel" data-v="'+g.id+'" style="color:#ff8a96">Elimina dal tablet</button></div></div>'}).join('')+'</div>'};
 
@@ -145,5 +145,10 @@ document.addEventListener('change',function(e){var k=e.target.dataset&&e.target.
  SF[k]=k==='q'?+e.target.value:e.target.value;
  if(k==='g'){SF.gm='';SF.a='';openStat();return}
  if(k==='gm')SF.a='';drawStat()});
+/* se e' entrata un'altra persona, le rose di prima si cancellano e si riscaricano le sue */
+if(token)try{localStorage.setItem(KS,token)}catch(x){}
+var vecchie=J(KRO,null);
+if(vecchie&&vecchie.s!==token){localStorage.removeItem(KRO);if(token)loadRoster()}
+else if(!vecchie&&token)loadRoster();
 render();
 })();
