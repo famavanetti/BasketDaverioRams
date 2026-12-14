@@ -4,7 +4,7 @@
 var API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
 var KRO='rb_roster_v2',KS='rt_s',token=sessionStorage.getItem('s')||localStorage.getItem(KS)||'';
 var SF={g:'',gm:'',a:'',q:0,m:'z'},ST=null;
-var css=document.createElement('style');css.textContent='.pad{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin:10px 0}.pad button{height:60px;font-size:22px}#dots{font-size:28px;text-align:center;min-height:40px;letter-spacing:6px}';document.head.appendChild(css);
+var css=document.createElement('style');css.textContent='.pad{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin:10px 0}.pad button{height:60px;font-size:22px}#dots{font-size:28px;text-align:center;min-height:40px;letter-spacing:6px}@media (orientation:portrait) and (max-width:600px){.main{grid-template-rows:max-content minmax(170px,1fr) 76px max-content max-content}.main .ac{grid-template-rows:60px 40px 40px 40px 40px;gap:4px;min-height:max-content}.main .p .n{font-size:28px}.main .fl{min-height:max-content}}';document.head.appendChild(css);
 function J(k,d){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}}
 
 /* ---- accesso: stesso codice del gestionale ---- */
@@ -28,6 +28,8 @@ function api(b){return fetch(API,{method:'POST',body:JSON.stringify(Object.assig
 teams=function(){return J(KRO,{gruppi:[]}).gruppi.map(function(x){return x.gruppo})};
 roster=function(sq){var g=J(KRO,{gruppi:[]}).gruppi.filter(function(x){return x.gruppo===sq})[0];
  return g?g.atleti.map(function(a){return{pk:'p|'+a.id,n:String(a.n||''),nm:((a.cog||'')+' '+(a.nome||'')).trim(),t:0}}).sort(byNum):[]};
+/* qui non c'e' un tavolo collegato: tempo, quintetto e falli si gestiscono sempre da questo dispositivo */
+linked=function(){return false};
 var _sg=startGame;
 startGame=function(id){var g=D.games.filter(function(z){return z.id===id})[0];
  if(g&&!g.roster&&g.sq&&roster(g.sq).length)return scegliConvocati(g,false);
@@ -129,9 +131,10 @@ function drawStat(){var o=$('stv');if(!o)return;
  o.innerHTML=h+back}
 
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a]'),inS=e.target.closest('#stv');
- if(!inS&&!(b&&(b.dataset.a==='rose'||b.dataset.a==='stat'||b.dataset.a==='conv'||(b.dataset.a==='extra'&&G()&&ours(G()).length>=MAXR))))return;
+ if(!inS&&!(b&&(b.dataset.a==='rose'||b.dataset.a==='stat'||b.dataset.a==='conv'||(b.dataset.a==='extra'&&G()&&ours(G()).length>=MAXR)||(b.dataset.a==='lineup'&&U.running))))return;
  e.stopImmediatePropagation();if(!b)return;var a=b.dataset.a;
- if(a==='extra')toast('A referto ci sono già '+MAXR+' giocatori');
+ if(a==='lineup')toast('Ferma il cronometro prima del cambio');
+ else if(a==='extra')toast('A referto ci sono già '+MAXR+' giocatori');
  else if(a==='conv'){U.modal=null;render();scegliConvocati(G(),true)}
  else if(a==='rose')loadRoster();
  else if(a==='stat'){if(!teams().length){toast('Scarica prima le rose');return}SF.g=SF.g||teams()[0];openStat()}
