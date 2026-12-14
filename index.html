@@ -1736,85 +1736,61 @@ function magReso(x){
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
   };
 }
- /* ---------- Riepilogo 730 ---------- */
-const R7={anno:new Date().getFullYear()-1,g:'',st:'',q:'',C:{},tok:null,n:0};
-const R7S={emessa:['✓ Emessa','k'],da:['Da fare','o'],attesa:['Quota non saldata','o'],non:['Non dovuta',''],err:['Non letta','r']};
-const ageAt=(n,d)=>{const b=new Date(n),x=new Date(d);if(!n||!d||isNaN(b)||isNaN(x))return null;let a=x.getFullYear()-b.getFullYear();if(x<new Date(x.getFullYear(),b.getMonth(),b.getDate()))a--;return a};
-const r730Base=()=>(PEOPLE||[]).filter(p=>!isStaff(p)&&p.gruppo);
-const r730May=(p,Y)=>{if(!p.nascita)return true;const a=ageAt(p.nascita,Y+'-12-31'),b=ageAt(p.nascita,Y+'-01-01');return a>=5&&b<19};
-async function adminR730(seq){
-  if(!PEOPLE)PEOPLE=(await post({action:'persone'})).data;
-  if(seq!==viewSeq)return;
-  r730Draw();
-}
+/* ---------- Riepilogo 730 ---------- */
+const R7={anno:new Date().getFullYear()-1,g:'',st:'',q:'',C:{},n:0};
+const R7S={emessa:['✓ Emessa','k'],da:['Da fare','o'],attesa:['Quota non saldata','o'],non:['Non dovuta',''],err:['Da correggere','r']};
+async function adminR730(seq){r730Draw()}
 function r730Draw(){
-  const y=new Date().getFullYear(),A=[y,y-1,y-2,y-3,y-4],B=r730Base();
-  const gs=[...new Set(B.map(p=>p.gruppo).filter(Boolean))].sort(byG);
+  const y=new Date().getFullYear(),A=[y,y-1,y-2,y-3,y-4];
   $('#ad').innerHTML=`<div class="tools"><select id="r7a">${A.map(a=>`<option${a===R7.anno?' selected':''}>${a}</option>`).join('')}</select>
-    <select id="r7g"><option value="">Tutti i gruppi</option>${gs.map(g=>`<option${R7.g===g?' selected':''}>${esc(g)}</option>`).join('')}</select>
+    <select id="r7g"><option value="">Tutti i gruppi</option></select>
     <input id="r7q" type="search" placeholder="🔍 Cerca per nome…" value="${esc(R7.q)}" autocomplete="off">
     <button class="rst" id="r7r">↻ Ricarica</button><button class="rst" id="r7x">⬇️ Excel</button></div>
     <div id="r7p" class="hint" style="margin:0 2px 6px"></div><div id="r7b"></div>`;
-  $('#r7a').onchange=e=>{R7.anno=+e.target.value;r730Draw()};
-$('#r7g').onchange=e=>{R7.g=e.target.value;r730Paint();r730Load()};
+  $('#r7a').onchange=e=>{R7.anno=+e.target.value;r730Load()};
+  $('#r7g').onchange=e=>{R7.g=e.target.value;r730Paint()};
   $('#r7q').oninput=e=>{R7.q=e.target.value;r730Paint()};
-  $('#r7r').onclick=()=>{R7.C={};r730Draw()};
+  $('#r7r').onclick=()=>{R7.C={};r730Load()};
   $('#r7x').onclick=r730Excel;
-  r730Paint();r730Load();
+  r730Load();
 }
 async function r730Load(){
   const n=++R7.n,Y=R7.anno;
-  if(R7.tok!==token){R7.C={};R7.tok=token}
-  const q=r730Base().filter(p=>(!R7.g||p.gruppo===R7.g)&&r730May(p,Y)&&!R7.C[p.id]),tot=q.length;let done=0;
-  const box=()=>$('#r7p');
-  if(box()&&tot)box().textContent='Leggo le schede… 0/'+tot;
-  const w=async()=>{while(q.length&&n===R7.n){const p=q.shift();
-    try{R7.C[p.id]=(await post({action:'scheda',id:p.id})).data}catch(e){R7.C[p.id]={err:e.message}}
-    done++;if(n===R7.n&&box()){box().textContent='Leggo le schede… '+done+'/'+tot;if(done%8===0)r730Paint()}}};
-  await Promise.all([w(),w(),w(),w(),w(),w()]);
-  if(n===R7.n&&box()){box().textContent='';r730Paint()}
-}
-function r730Row(p,Y){
-  const s=R7.C[p.id],o={p:p,st:'non',why:'',tot:0,num:''};
-  if(!r730May(p,Y)){o.why='Età fuori dai 5–18 anni';return o}
-  if(!s){o.st='err';o.why='Scheda in lettura…';return o}
-  if(s.err){o.st='err';o.why=s.err;return o}
-  const rc=(s.ricevute||[]).filter(x=>String(x.anno||'')===String(Y)||String(x.numero||'').includes(String(Y)));
-  const P=(s.pagamenti||[]).filter(x=>num(x['Importo pagato'])>0&&x['Data pagamento']&&new Date(x['Data pagamento']).getFullYear()===Y);
-  const T=P.filter(x=>!/contant/i.test(x['Modalità']||''));
-  const N=T.filter(x=>{const a=ageAt(p.nascita,x['Data pagamento']);return a==null||(a>=5&&a<19)});
-  o.tot=N.reduce((t,x)=>t+num(x['Importo pagato']),0);
-  if(rc.length){o.st='emessa';o.num=rc.map(x=>x.numero).join(', ');return o}
-  if(!P.length){o.why='Nessun pagamento nel '+Y;return o}
-  if(!T.length){o.why='Solo pagamenti in contanti';return o}
-  if(!N.length){o.why='Età fuori dai 5–18 anni al momento del pagamento';return o}
-  const sg=new Set(P.map(x=>String(x['Stagione'])));
-  if((s.pagamenti||[]).some(x=>sg.has(String(x['Stagione']))&&num(x['Importo'])-num(x['Importo pagato'])>0.005)){o.st='attesa';o.why='Residuo ancora da pagare';return o}
-  o.st='da';if(!(s.legami||[]).some(l=>l.come==='minore'&&l.altro))o.why='Manca il genitore nei Legami';
-  return o;
+  if(R7.C[Y]){if($('#r7p'))$('#r7p').textContent='';r730Paint();return}
+  if($('#r7b'))$('#r7b').innerHTML='';
+  if($('#r7p'))$('#r7p').textContent='Carico i dati…';
+  try{
+    const r=await post({action:'r730',anno:Y});
+    if(n!==R7.n)return;
+    R7.C[Y]=r.data;
+    if($('#r7p'))$('#r7p').textContent='';
+    r730Paint();
+  }catch(e){if(n===R7.n&&$('#r7p'))$('#r7p').innerHTML='<div class="ko">'+esc(e.message)+'</div>'}
 }
 function r730Rows(){
-  const Y=R7.anno,q=norm(R7.q).split(/\s+/).filter(Boolean);
-  return r730Base().filter(p=>(!R7.g||p.gruppo===R7.g)&&q.every(w=>norm(p.nome+' '+p.gruppo).includes(w)))
-    .map(p=>r730Row(p,Y)).sort((a,b)=>byG(a.p.gruppo,b.p.gruppo)||a.p.nome.localeCompare(b.p.nome,'it'));
+  const D=R7.C[R7.anno]||[],q=norm(R7.q).split(/\s+/).filter(Boolean);
+  return D.filter(r=>(!R7.g||r.gruppo===R7.g)&&q.every(w=>norm(r.nome+' '+r.gruppo).includes(w)))
+    .sort((a,b)=>byG(a.gruppo,b.gruppo)||a.nome.localeCompare(b.nome,'it')||String(a.stag).localeCompare(String(b.stag)));
 }
 function r730Paint(){
-  if(!$('#r7b'))return;
+  if(!$('#r7b')||!R7.C[R7.anno])return;
+  const D=R7.C[R7.anno],gs=[...new Set(D.map(r=>r.gruppo).filter(Boolean))].sort(byG);
+  $('#r7g').innerHTML='<option value="">Tutti i gruppi</option>'+gs.map(g=>`<option${R7.g===g?' selected':''}>${esc(g)}</option>`).join('');
   const all=r730Rows(),c={};all.forEach(r=>c[r.st]=(c[r.st]||0)+1);
   const L=R7.st?all.filter(r=>r.st===R7.st):all;
-  const chip=(k,t)=>`<button class="rst${R7.st===k?' on':''}" data-s="${k}">${t}${k?' ('+(c[k]||0)+')':' ('+all.length+')'}</button>`;
-  $('#r7b').innerHTML=`<div class="tools">${chip('','Tutti')}${chip('da','Da fare')}${chip('attesa','Quota non saldata')}${chip('emessa','Emesse')}${chip('non','Non dovute')}</div>
-    ${L.length?`<div class="card"><table class="rt"><tr class="hd"><th>Atleta</th><th>Gruppo</th><th>Pagato (tracciabile)</th><th>Stato</th><th>Note</th></tr>${L.map(r=>`<tr class="cl" data-id="${esc(r.p.id)}"><td data-l="Atleta"><b>${esc(r.p.nome)}</b></td><td data-l="Gruppo">${esc(r.p.gruppo)}</td><td data-l="Pagato">${r.tot?eur(r.tot):''}</td><td data-l="Stato"><span class="b ${R7S[r.st][1]}">${R7S[r.st][0]}</span></td><td data-l="Note">${esc(r.num?'N° '+r.num:r.why)}</td></tr>`).join('')}</table></div>`:'<p style="text-align:center;color:#5b6280">Nessun atleta.</p>'}`;
+  const chip=(k,t)=>`<button class="rst${R7.st===k?' on':''}" data-s="${k}">${t} (${k?(c[k]||0):all.length})</button>`;
+  $('#r7b').innerHTML=`<div class="tools">${chip('','Tutti')}${chip('da','Da fare')}${chip('attesa','Quota non saldata')}${chip('emessa','Emesse')}${chip('non','Non dovute')}${chip('err','Da correggere')}</div>
+    ${L.length?`<div class="card"><table class="rt"><tr class="hd"><th>Atleta</th><th>Gruppo</th><th>Stagione</th><th>Pagato (tracciabile)</th><th>Stato</th><th>Note</th></tr>${L.map(r=>`<tr class="cl" data-id="${esc(r.id)}"><td data-l="Atleta"><b>${esc(r.nome)}</b></td><td data-l="Gruppo">${esc(r.gruppo)}</td><td data-l="Stagione">${esc(r.stag)}</td><td data-l="Pagato">${r.tot?eur(r.tot):''}</td><td data-l="Stato"><span class="b ${R7S[r.st][1]}">${R7S[r.st][0]}</span></td><td data-l="Note">${esc(r.num?'N° '+r.num+(r.inv?' · inviata il '+r.inv:''):r.why)}</td></tr>`).join('')}</table></div>`:'<p style="text-align:center;color:#5b6280">Nessun atleta.</p>'}`;
   document.querySelectorAll('#r7b [data-s]').forEach(b=>b.onclick=()=>{R7.st=R7.st===b.dataset.s?'':b.dataset.s;r730Paint()});
   document.querySelectorAll('#r7b tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
 }
 async function r730Excel(){
   try{
     await loadXlsx();
-    const R=r730Rows(),aoa=[['Atleta','Gruppo','Anno','Stato','Pagato tracciabile','Ricevuta','Note']]
-      .concat(R.map(r=>[r.p.nome,r.p.gruppo,R7.anno,R7S[r.st][0],r.tot||'',r.num,r.num?'':r.why]));
+    const aoa=[['Atleta','Gruppo','Stagione','Anno','Stato','Pagato tracciabile','Ricevuta','Inviata il','Note']]
+      .concat(r730Rows().map(r=>[r.nome,r.gruppo,r.stag,R7.anno,R7S[r.st][0],r.tot||'',r.num,r.inv,r.num?'':r.why]));
     const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();
-    ws['!cols']=[{wch:28},{wch:14},{wch:8},{wch:20},{wch:18},{wch:16},{wch:40}];
+    ws['!cols']=[{wch:28},{wch:14},{wch:10},{wch:8},{wch:20},{wch:18},{wch:12},{wch:12},{wch:44}];
     XLSX.utils.book_append_sheet(wb,ws,'730 '+R7.anno);XLSX.writeFile(wb,'Riepilogo_730_'+R7.anno+'.xlsx');
   }catch(e){$('#msg').textContent='Errore: '+e.message}
 }
