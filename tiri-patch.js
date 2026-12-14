@@ -34,21 +34,23 @@ startGame=function(id){var g=D.games.filter(function(z){return z.id===id})[0];
  _sg(id)};
 
 /* ---- convocati: si scelgono all'inizio e si possono cambiare dal menu ---- */
+var MAXR=12; /* giocatori a referto */
 function scegliConvocati(g,modifica){
  var tutti=roster(g.sq),ora={};(g.roster||[]).forEach(function(p){ora[p.pk]=1});
  var fisso={};if(modifica){R.log.forEach(function(e){if(e.pk)fisso[e.pk]=1;(e.on||[]).forEach(function(k){fisso[k]=1})});R.on.forEach(function(k){fisso[k]=1});D.shots.forEach(function(z){if(z.g===g.id)fisso[z.pk]=1})}
+ var extra=(g.extra||[]).filter(function(p){return!p.t}).length,max=MAXR-extra;
  var sel={};tutti.forEach(function(p){if(ora[p.pk]||fisso[p.pk])sel[p.pk]=1});
  var m=document.createElement('div');m.className='mo';m.id='conv';m.style.zIndex=55;
- m.innerHTML='<div class="md" style="max-height:92vh;overflow:auto;width:min(520px,94vw)"><h3>Convocati · '+esc(g.sq)+'</h3><div class="hint">Tocca chi gioca questa partita.'+(modifica?' Chi è già sceso in campo non si può togliere.':'')+'</div><div class="row" style="margin:8px 0"><button id="ct_all" style="min-height:44px">Tutti</button><button id="ct_no" style="min-height:44px">Nessuno</button></div><div id="ct_l"></div><div class="row" style="position:sticky;bottom:-16px;background:inherit;padding:10px 0"><button id="ct_x" style="min-height:48px">Annulla</button><button id="ct_ok" class="gold" style="min-height:48px"></button></div></div>';
+ m.innerHTML='<div class="md" style="max-height:92vh;overflow:auto;width:min(520px,94vw)"><h3>Convocati · '+esc(g.sq)+'</h3><div class="hint">Tocca chi gioca questa partita: massimo '+MAXR+' a referto.'+(modifica?' Chi è già sceso in campo non si può togliere.':'')+'</div><div class="row" style="margin:8px 0"><button id="ct_all" style="min-height:44px">Tutti</button><button id="ct_no" style="min-height:44px">Nessuno</button></div><div id="ct_l"></div><div class="row" style="position:sticky;bottom:-16px;background:inherit;padding:10px 0"><button id="ct_x" style="min-height:48px">Annulla</button><button id="ct_ok" class="gold" style="min-height:48px"></button></div></div>';
  document.body.appendChild(m);
  var q=function(i){return m.querySelector('#'+i)};
  function paint(){q('ct_l').innerHTML=tutti.map(function(p,i){var s=sel[p.pk];return'<button data-i="'+i+'" style="display:block;width:100%;min-height:44px;margin:4px 0;text-align:left;padding:0 12px'+(s?';background:var(--gold);color:#111':'')+'">'+(s?'✓ ':'')+'#'+esc(p.n)+' '+esc(p.nm)+'</button>'}).join('');
-  q('ct_ok').textContent=(modifica?'Salva':'Inizia')+' ('+Object.keys(sel).length+')'}
- q('ct_l').onclick=function(e){var b=e.target.closest('[data-i]');if(!b)return;var k=tutti[+b.dataset.i].pk;if(fisso[k])return toast('È già sceso in campo');if(sel[k])delete sel[k];else sel[k]=1;paint()};
+  var n=Object.keys(sel).length;q('ct_ok').textContent=(modifica?'Salva':'Inizia')+' ('+(n+extra)+'/'+MAXR+')';q('ct_all').hidden=tutti.length>max}
+ q('ct_l').onclick=function(e){var b=e.target.closest('[data-i]');if(!b)return;var k=tutti[+b.dataset.i].pk;if(fisso[k])return toast('È già sceso in campo');if(sel[k])delete sel[k];else{if(Object.keys(sel).length>=max)return toast('Massimo '+MAXR+' a referto: togli prima un giocatore');sel[k]=1}paint()};
  q('ct_all').onclick=function(){tutti.forEach(function(p){sel[p.pk]=1});paint()};
  q('ct_no').onclick=function(){sel={};tutti.forEach(function(p){if(fisso[p.pk])sel[p.pk]=1});paint()};
  q('ct_x').onclick=function(){m.remove();if(!modifica){mutD(function(){D.games=D.games.filter(function(z){return z.id!==g.id});if(D.cur===g.id)D.cur=''});render()}};
- q('ct_ok').onclick=function(){var l=tutti.filter(function(p){return sel[p.pk]});if(!l.length)return toast('Scegli almeno un giocatore');
+ q('ct_ok').onclick=function(){var l=tutti.filter(function(p){return sel[p.pk]});if(!l.length)return toast('Scegli almeno un giocatore');if(l.length>max)return toast('Massimo '+MAXR+' a referto');
   var altri=(g.roster||[]).filter(function(p){return p.t||!tutti.some(function(z){return z.pk===p.pk})});
   mutD(function(){var x=D.games.filter(function(z){return z.id===g.id})[0];if(x)x.roster=l.concat(altri)});m.remove();if(modifica)render();else _sg(g.id)};
  paint()}
@@ -127,9 +129,10 @@ function drawStat(){var o=$('stv');if(!o)return;
  o.innerHTML=h+back}
 
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a]'),inS=e.target.closest('#stv');
- if(!inS&&!(b&&(b.dataset.a==='rose'||b.dataset.a==='stat'||b.dataset.a==='conv')))return;
+ if(!inS&&!(b&&(b.dataset.a==='rose'||b.dataset.a==='stat'||b.dataset.a==='conv'||(b.dataset.a==='extra'&&G()&&ours(G()).length>=MAXR))))return;
  e.stopImmediatePropagation();if(!b)return;var a=b.dataset.a;
- if(a==='conv'){U.modal=null;render();scegliConvocati(G(),true)}
+ if(a==='extra')toast('A referto ci sono già '+MAXR+' giocatori');
+ else if(a==='conv'){U.modal=null;render();scegliConvocati(G(),true)}
  else if(a==='rose')loadRoster();
  else if(a==='stat'){if(!teams().length){toast('Scarica prima le rose');return}SF.g=SF.g||teams()[0];openStat()}
  else if(a==='sback'){var o=$('stv');if(o)o.remove()}
