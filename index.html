@@ -176,6 +176,16 @@ body:has(#nav:not([hidden])) header img{display:none}
 body:has(#nav:not([hidden])) main{margin:0 0 0 220px;max-width:none}
 }
 .dsol{background:var(--yel);color:var(--navy);border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:8px}
+ /* smartphone: menu a tendina con il pulsante ☰ */
+#burger{display:none;border:0;background:transparent;color:#fff;font:inherit;font-size:28px;line-height:1;min-width:44px;min-height:44px;cursor:pointer}
+@media(max-width:899px){
+header{position:sticky;top:0;z-index:9}
+body:has(#nav:not([hidden])) #burger{display:block}
+#nav:not(.open){display:none}
+#nav.open{position:fixed;left:0;right:0;bottom:0;z-index:8;flex-direction:column;flex-wrap:nowrap;gap:8px;max-width:none;margin:0;padding:16px;background:#f4f5f9;overflow-y:auto}
+#nav.open>button,#nav.open>a{width:100%;text-align:left;font-size:17px;padding:14px 18px;border-radius:14px}
+body.menu{overflow:hidden}
+}
 </style>
 </head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button><button id="burger" type="button" aria-label="Menu" aria-expanded="false">☰</button></header>
