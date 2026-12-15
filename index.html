@@ -239,8 +239,8 @@ async function enter(){
   try{const r=await post({action:'login',codice:code});cClear();code='';token=r.session;sessionStorage.setItem('s',token);start()}
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
-function start(){viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('dashboard');setTimeout(()=>{if(typeof calPrefetch==='function')calPrefetch()},1200)}
-function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;if(typeof CAL!=='undefined')CAL.win=null;try{sessionStorage.removeItem('calw')}catch(x){}PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');localStorage.removeItem('rt_s');localStorage.removeItem('rb_roster_v2');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
+function start(){navRestore();viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('dashboard');setTimeout(()=>{if(typeof calPrefetch==='function')calPrefetch()},1200)}
+function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;if(typeof CAL!=='undefined')CAL.win=null;try{sessionStorage.removeItem('calw')}catch(x){}PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');localStorage.removeItem('rt_s');localStorage.removeItem('rb_navu');localStorage.removeItem('rb_roster_v2');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
 window.onload=()=>token?start():keypad();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
@@ -304,7 +304,7 @@ async function load(a){
   if(!hit){$('#msg').innerHTML=LD();$('#out').innerHTML=''}
   const show=r=>{
     $('#who').textContent=r.user.nome+' · '+r.user.ruolo+(r.user.gruppo?' · '+r.user.gruppo:'');$('#msg').textContent='';
-       setU(r.user);const d=r.data;$('#nav [data-a=admin]').hidden=!ADM;$('#nav [data-a=documenti]').hidden=!(ROLE==='Allenatore'||NEW);$('#nav [data-a=richieste]').hidden=!NEW;$('#nav [data-a=magazzino]').hidden=!NEW;$('#nav [data-a=staff]').hidden=!canOpen();$('#nav [data-a=presenze]').hidden=!(ROLE==='Allenatore'||ROLE==='Admin'||(ROLE==='Segreteria'&&CAN));$('#referto').hidden=$('#nav [data-a=presenze]').hidden;$('#exit').hidden=false;
+       setU(r.user);const d=r.data;navVis();$('#exit').hidden=false;
     if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',ricevuta:'Ricevuta 730',richieste:'Richieste online',modulo:'Modulo web',admin:'Gestione admin',appello:'Appello presenze'};
       $('#out').innerHTML='<div class="card"><table><tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Dettaglio</th><th>Esito</th></tr>'+d.map(x=>`<tr><td>${new Date(x.data).toLocaleString('it-IT')}</td><td>${esc(x.utente)}</td><td>${esc(L[x.azione]||x.azione)}</td><td>${esc(x.dettaglio)}</td><td>${x.esito==='OK'?'OK':'<span class="b r">'+esc(x.esito)+'</span>'}</td></tr>`).join('')+'</table></div>';return}
     if(a==='dashboard'){SCD=d;dashDraw();return}
@@ -625,7 +625,9 @@ async function presScheda(id,seq){
 }
 /* ---------- Aggiungi / modifica / elimina ---------- */
 let CAN=false,ADM=false,NEW=false,ROLE='',S=null,LISTE=null,AD=null;
-const setU=u=>{CAN=!!u.edit;ADM=!!u.admin;NEW=!!u.nuova;ROLE=u.ruolo};
+const setU=u=>{CAN=!!u.edit;ADM=!!u.admin;NEW=!!u.nuova;ROLE=u.ruolo;try{localStorage.setItem('rb_navu',JSON.stringify({edit:u.edit,admin:u.admin,nuova:u.nuova,ruolo:u.ruolo}))}catch(x){}};
+function navVis(){$('#nav [data-a=admin]').hidden=!ADM;$('#nav [data-a=documenti]').hidden=!(ROLE==='Allenatore'||NEW);$('#nav [data-a=richieste]').hidden=!NEW;$('#nav [data-a=magazzino]').hidden=!NEW;$('#nav [data-a=staff]').hidden=!canOpen();$('#nav [data-a=presenze]').hidden=!(ROLE==='Allenatore'||ROLE==='Admin'||(ROLE==='Segreteria'&&CAN));$('#referto').hidden=$('#nav [data-a=presenze]').hidden;}
+function navRestore(){try{const u=JSON.parse(localStorage.getItem('rb_navu')||'null');if(u&&u.ruolo){CAN=!!u.edit;ADM=!!u.admin;NEW=!!u.nuova;ROLE=u.ruolo;navVis()}}catch(x){}}
   const canOpen=()=>ROLE==='Admin'||ROLE==='Segreteria';
 async function refreshL(){const n=++listSeq;try{const r=await post({action:'liste'});if(n===listSeq)LISTE=r.data}catch(e){/* le liste predefinite restano disponibili */}}const AR={tesseramento:'tesseramenti',certificato:'certificati',consenso:'consensi',legame:'legami',iscrizione:'iscrizioni',pagamento:'pagamenti',materiale:'materiale'};
 /* Elenchi per i menu a tendina: vengono dal foglio Impostazioni (LISTE); se mancano si usano questi valori di partenza */
