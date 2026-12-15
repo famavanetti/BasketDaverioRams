@@ -154,9 +154,20 @@ body.calw .tools select,body.calw .tools .rst,body.calw .tools b{font-size:15px}
 @media(min-width:1000px){.agn{width:56px}.agn b{font-size:24px}.agh{font-size:18px}.agt{font-size:14px}.agm{font-size:15px}}
 table.pt{table-layout:fixed;width:100%}table.pt td,table.pt th{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:700px){#sl td:nth-child(7){grid-area:3/1/4/3;justify-self:end;margin-top:4px}#sl td:nth-child(7):empty{display:none}} 
-</style></head><body>
+</style><style>
+.dk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:4px 0 12px}
+.dk .t{background:#fff;border-radius:10px;padding:12px 14px}.dk .t.cl{cursor:pointer}.dk .t.nv{background:var(--navy);color:#fff}
+.dk small{display:block;color:#505875}.dk .t.nv small{color:#c3c9e6}.dk b{display:block;font-size:28px;line-height:1.2;color:var(--navy)}.dk .t.nv b{color:var(--yel)}.dk b.rd{color:#a61b1b}
+.dg{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.dg>.card{flex:1 1 300px;min-width:0;padding:12px 14px}.dg>.card.w2{flex:2 1 460px}
+.dg h3{margin:0 0 6px;color:var(--navy)}.dr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #e6e8f0}
+.dr>div{flex:1 1 180px;min-width:0}.dr small{display:block;color:#505875}.dr .b{width:96px;text-align:center}
+.dr button{min-height:40px;border:1px solid var(--navy);border-radius:20px;background:#fff;color:var(--navy);font:inherit;font-weight:700;padding:0 16px;cursor:pointer}
+.dv{display:flex;gap:12px;padding:9px 0;border-top:1px solid #e6e8f0}.dv>b{width:54px;flex:none}.dv small{display:block;color:#505875}
+.dsol{background:var(--yel);color:var(--navy);border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:8px}
+</style>
+</head><body>
 <header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
-<nav id="nav" hidden><button data-a="scadenze" class="on">Scadenze</button><button data-a="persone">Atleti</button><button data-a="staff" hidden>Staff</button><button data-a="calendario">Calendario</button><button data-a="bacheca">Bacheca</button><button data-a="documenti" hidden>Documenti</button><button data-a="archivio">Archivio</button><button data-a="presenze" hidden>Presenze</button><a id="referto" href="referto_tiri.html" hidden>🏀 Referto e tiri</a><button data-a="richieste" hidden>Richieste</button><button data-a="magazzino" hidden>Magazzino</button><button data-a="admin" hidden>Admin</button><a id="guida" href="guida.html">Guida</a></nav>
+<nav id="nav" hidden><button data-a="dashboard" class="on">Dashboard</button><button data-a="scadenze">Scadenze</button><button data-a="persone">Atleti</button><button data-a="staff" hidden>Staff</button><button data-a="calendario">Calendario</button><button data-a="bacheca">Bacheca</button><button data-a="documenti" hidden>Documenti</button><button data-a="archivio">Archivio</button><button data-a="presenze" hidden>Presenze</button><a id="referto" href="referto_tiri.html" hidden>🏀 Referto e tiri</a><button data-a="richieste" hidden>Richieste</button><button data-a="magazzino" hidden>Magazzino</button><button data-a="admin" hidden>Admin</button><a id="guida" href="guida.html">Guida</a></nav>
 <main><div id="login"></div><div id="msg"></div><div id="out"></div></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
@@ -216,7 +227,7 @@ async function enter(){
   try{const r=await post({action:'login',codice:code});cClear();code='';token=r.session;sessionStorage.setItem('s',token);start()}
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
-function start(){viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('scadenze');setTimeout(()=>{if(typeof calPrefetch==='function')calPrefetch()},1200)}
+function start(){viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('dashboard');setTimeout(()=>{if(typeof calPrefetch==='function')calPrefetch()},1200)}
 function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;if(typeof CAL!=='undefined')CAL.win=null;try{sessionStorage.removeItem('calw')}catch(x){}PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');localStorage.removeItem('rt_s');localStorage.removeItem('rb_roster_v2');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
 window.onload=()=>token?start():keypad();
@@ -270,7 +281,7 @@ async function load(a){
    if(a==='persone'||a==='staff'){if(PV!==a){F.q=F.g=F.r='';F.m=false}PV=a}
    
    if(a==='persone'||a==='staff'){if(PV!==a){F.q=F.g=F.r='';F.m=false}PV=a}
-  const act=a==='staff'?'persone':a;
+  const act=a==='staff'?'persone':a==='dashboard'?'scadenze':a;
   if(a==='admin')return adminPage(undefined,seq);
   if(a==='presenze')return presenzePage(seq);
   if(a==='richieste')return richPage(seq);
@@ -284,6 +295,7 @@ async function load(a){
        setU(r.user);const d=r.data;$('#nav [data-a=admin]').hidden=!ADM;$('#nav [data-a=documenti]').hidden=!(ROLE==='Allenatore'||NEW);$('#nav [data-a=richieste]').hidden=!NEW;$('#nav [data-a=magazzino]').hidden=!NEW;$('#nav [data-a=staff]').hidden=!canOpen();$('#nav [data-a=presenze]').hidden=!(ROLE==='Allenatore'||ROLE==='Admin'||(ROLE==='Segreteria'&&CAN));$('#referto').hidden=$('#nav [data-a=presenze]').hidden;$('#exit').hidden=false;
     if(a==='registro'){const L={login:'Accesso',logout:'Uscita',scadenze:'Visto scadenze',persone:'Visto elenco persone',scheda:'Aperta scheda',salva:'Aggiunta/modifica',elimina:'Eliminazione',ricevuta:'Ricevuta 730',richieste:'Richieste online',modulo:'Modulo web',admin:'Gestione admin',appello:'Appello presenze'};
       $('#out').innerHTML='<div class="card"><table><tr><th>Data e ora</th><th>Utente</th><th>Azione</th><th>Dettaglio</th><th>Esito</th></tr>'+d.map(x=>`<tr><td>${new Date(x.data).toLocaleString('it-IT')}</td><td>${esc(x.utente)}</td><td>${esc(L[x.azione]||x.azione)}</td><td>${esc(x.dettaglio)}</td><td>${x.esito==='OK'?'OK':'<span class="b r">'+esc(x.esito)+'</span>'}</td></tr>`).join('')+'</table></div>';return}
+    if(a==='dashboard'){SCD=d;dashDraw();return}
     if(!d.length){$('#msg').textContent='Nessun dato da mostrare.';return}
        if(a==='persone'||a==='staff'){PEOPLE=d;renderPersone();return}
     SCD=d;renderScad();
@@ -296,6 +308,35 @@ async function load(a){
     if(hit&&JSON.stringify(hit.r.data)===JSON.stringify(r.data))return; // nessuna novità: non si ridisegna
     show(r);
   }catch(e){if(seq===viewSeq&&!hit)err(e)}
+}
+
+/* ---------- Dashboard: riepilogo iniziale (solo dati già esistenti) ---------- */
+function dashGo(tab,tipo){if(tipo){SF.t=tipo;SF.p='a';SF.q=''}const b=document.querySelector('nav [data-a='+tab+']');if(b)b.click()}
+function dashDraw(){
+  const n=(t,st)=>SCD.filter(i=>i.tipo===t&&i.st===st).length;
+  const grp=(t)=>{const c={};SCD.filter(i=>i.tipo===t&&i.st==='s').forEach(i=>{const g=i.gruppo||'senza gruppo';c[g]=(c[g]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]+' ('+x[1]+')').join(', ')};
+  const tipi=[['Certificato','Certificati medici','o'],['Pagamento','Pagamenti','o'],['Iscrizione','Iscrizioni','o'],['Tesseramento','Tesseramenti','o']];
+  const righe=tipi.map(([t,l])=>{const s=n(t,'s'),o=n(t,'o');if(!s&&!o)return'';
+    return `<div class="dr"><span class="b ${s?'r':'o'}">${s?'SCADUTI':'IN SCADENZA'}</span><div><b>${l}: ${s?s+(s===1?' scaduto':' scaduti'):o+' in scadenza'}</b><small>${s?(esc(grp(t))||'')+(o?(grp(t)?' · ':'')+o+' in scadenza':''):'entro i prossimi giorni'}</small></div><button data-dt="${t}">Apri</button></div>`}).join('');
+  const imp=ADM?(()=>{const L=SCD.filter(i=>(i.tipo==='Defibrillatore'||i.tipo==='Estintore')&&i.st!=='k');
+    return `<div class="card"><h3>Impianti<span class="dsol">Solo Admin</span></h3>${L.length?L.map(i=>`<div class="dr"><div><b>${esc(i.tipo)}</b><small>${esc(i.cosa||i.chi||'')}</small></div><span class="b ${i.st==='s'?'r':'o'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></div>`).join(''):'<p class="hint">Tutto in regola.</p>'}</div>`})():'';
+  $('#out').innerHTML=`<div class="dk">
+    <div class="t cl" data-dt="Certificato"><small>Certificati scaduti</small><b class="${n('Certificato','s')?'rd':''}">${n('Certificato','s')}</b><small>${n('Certificato','o')} in scadenza</small></div>
+    <div class="t cl" data-dt="Pagamento"><small>Pagamenti scaduti</small><b class="${n('Pagamento','s')?'rd':''}">${n('Pagamento','s')}</b><small>${n('Pagamento','o')} in scadenza</small></div>
+    <div class="t cl" data-dt="Iscrizione"><small>Iscrizioni da rinnovare</small><b>${n('Iscrizione','s')+n('Iscrizione','o')}</b><small>${n('Iscrizione','s')} scadute</small></div>
+    ${NEW?'<div class="t nv cl" id="dkr"><small>Richieste di iscrizione</small><b id="dkn">…</b><small id="dks">&nbsp;</small></div>':''}</div>
+  <div class="dg"><div class="card w2"><h3>Da fare</h3>${righe||'<p class="hint">Nessuna scadenza urgente.</p>'}</div>
+  <div class="card"><h3>Oggi e domani</h3><div id="dcal">${LD('Calendario…')}</div></div></div>
+  <div class="dg" style="margin-top:12px">${NEW?'<div class="card"><h3>Magazzino</h3><div id="dmag">'+LD('Magazzino…')+'</div></div>':''}${imp}</div>`;
+  document.querySelectorAll('#out [data-dt]').forEach(b=>b.onclick=()=>dashGo('scadenze',b.dataset.dt));
+  if($('#dkr'))$('#dkr').onclick=()=>dashGo('richieste');
+  const seq=viewSeq,vivo=()=>seq===viewSeq&&$('#dcal');
+  (async()=>{try{calLoadStore();CAL.d=CAL.d||iToday();await calFetch();if(!vivo())return;
+    const oggi=iToday(),dom=iAdd(oggi,1),E=(CAL.win&&CAL.win.ev||[]).filter(e=>e.giorno===oggi||e.giorno===dom).sort((a,b)=>(a.giorno+(a.tutto?'':a.inizio||'')).localeCompare(b.giorno+(b.tutto?'':b.inizio||'')));
+    $('#dcal').innerHTML=E.length?E.map(e=>`<div class="dv"><b>${e.tutto?'Tutto il giorno':esc(e.inizio)}<small>${e.giorno===oggi?'oggi':'domani'}</small></b><div><b style="width:auto;font-size:inherit;display:block">${esc(e.titolo)}</b><small>${[e.gruppo,e.luogo].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join(''):'<p class="hint">Nessun evento oggi o domani.</p>'}catch(e){if(vivo())$('#dcal').innerHTML='<p class="hint">Calendario non disponibile.</p>'}})();
+  if(NEW)(async()=>{try{const r=(await post({action:'richieste',op:'lista'})).data||[];if(!vivo())return;const k=r.filter(x=>x.stato==='Nuova');$('#dkn').textContent=k.length;$('#dks').textContent=k.length?'da approvare':'nessuna in attesa'}catch(e){if(vivo())$('#dkn').textContent='–'}
+    try{const r=(await post({action:'magazzino',op:'lista'})).data;if(!vivo())return;const L=[];(r.articoli||[]).filter(a=>a.attivo).forEach(a=>mgT(a).forEach(x=>{if(x.q!=null&&x.q<=2)L.push({d:a.desc,t:x.t,q:x.q})}));
+      $('#dmag').innerHTML=L.length?L.map(x=>`<div class="dr"><div><b>${esc(x.d)}</b><small>taglia ${esc(x.t)}</small></div><span class="b ${x.q<=0?'r':'o'}">${x.q<=0?'ESAURITO':'restano '+x.q}</span></div>`).join(''):'<p class="hint">Giacenze a posto.</p>'}catch(e){if(vivo())$('#dmag').innerHTML='<p class="hint">Magazzino non disponibile.</p>'}})();
 }
 /* ---------- Scadenze: filtri, ordine per tipo e data ---------- */
 let SCD=[];const SF={t:'',p:'a',q:''};
