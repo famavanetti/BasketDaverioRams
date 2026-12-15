@@ -99,7 +99,7 @@ sendTiri=function(id,quiet){var g=D.games.filter(function(z){return z.id===id})[
 /* ---- schermata iniziale: tolgo il calendario, aggiungo Scarica rose e Statistiche ---- */
 var _r=render,HS=location.hash==='#statistiche'; var SOLO=HS&&!!token,st0=null;
 if(SOLO){st0=document.createElement('style');st0.textContent='#app{display:none!important}#stv{overflow:auto}';document.head.appendChild(st0);setTimeout(function(){if(!$('stv')&&st0){st0.remove();SOLO=false}},10000)} /* arrivo dal gestionale: apre subito le statistiche appena le rose sono pronte */
-render=function(){_r();if(HS&&teams().length){HS=false;SF.g=SF.g||teams()[0];openStat()}var pv=document.querySelector('.md [data-a=prevq]');
+render=function(){_r();if(HS&&teams().length){HS=false;SF.g=SF.g||defTeam();openStat()}var pv=document.querySelector('.md [data-a=prevq]');
  if(pv&&G()&&!document.querySelector('[data-a=conv]'))pv.insertAdjacentHTML('beforebegin','<button class="mi" data-a="conv">👥 Convocati</button>');
  if(G())return;
  var c=document.querySelector('[data-a=cal]');if(c)c.remove();
@@ -107,13 +107,18 @@ render=function(){_r();if(HS&&teams().length){HS=false;SF.g=SF.g||teams()[0];ope
  if(k&&!document.querySelector('[data-a=rose]'))k.parentNode.insertAdjacentHTML('beforeend','<button data-a="rose">⬇ Scarica rose</button><button data-a="stat">📊 Statistiche</button>')};
 
 /* ---- statistiche (squadra e singolo atleta) ---- */
+/* squadra di partenza: Admin e Segreteria scelgono, l'Allenatore trova la sua gia' impostata */
+function ruolo(){var u=J('rb_navu',null);return u&&u.ruolo||''}
+function sceglie(){var r=ruolo();return r==='Admin'||r==='Segreteria'}
+function defTeam(){var t=teams();return t.length===1?t[0]:(sceglie()?'':(t[0]||''))}
 function openStat(){var o=$('stv');if(!o){o=document.createElement('div');o.id='stv';o.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:40';document.body.appendChild(o)}
- ST=null;drawStat();
+ ST=null;drawStat();if(!SF.g)return;
  api({action:'tiri',op:'stat',gruppo:SF.g}).then(function(r){ST=r.data;drawStat()}).catch(function(e){ST={partite:[],tiri:[],err:e.message};drawStat()})}
 function drawStat(){var o=$('stv');if(!o)return;
  var op=function(v,t,s){return'<option value="'+esc(v)+'"'+(s?' selected':'')+'>'+esc(t)+'</option>'};
- var h='<div class="wrap"><h1>📊 Statistiche tiri</h1><div class="card"><label>Squadra</label><select data-s="g">'+teams().map(function(t){return op(t,t,t===SF.g)}).join('')+'</select></div>';
+ var h='<div class="wrap"><h1>📊 Statistiche tiri</h1><div class="card"><label>Squadra</label><select data-s="g"'+(teams().length===1&&!sceglie()?' disabled':'')+'>'+(SF.g?'':op('','Scegli la squadra…',true))+teams().map(function(t){return op(t,t,t===SF.g)}).join('')+'</select></div>';
  var back='<div class="row"><button data-a="sback">← Indietro</button></div></div>';
+ if(!SF.g){o.innerHTML=h+'<p class="hint">Scegli una squadra per vedere le statistiche.</p>'+back;return}
  if(!ST){o.innerHTML=h+'<p class="hint">Caricamento…</p>'+back;return}
  if(ST.err){o.innerHTML=h+'<div class="card">'+esc(ST.err)+'</div>'+back;return}
  var tutti=ST.tiri.filter(function(t){return(!SF.gm||t.p===SF.gm)&&(!SF.q||t.q===SF.q)}),base=tutti.filter(function(t){return t.v!==1}),A={};
@@ -138,7 +143,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a]')
  else if(a==='extra')toast('A referto ci sono già '+MAXR+' giocatori');
  else if(a==='conv'){U.modal=null;render();scegliConvocati(G(),true)}
  else if(a==='rose')loadRoster();
- else if(a==='stat'){if(!teams().length){toast('Scarica prima le rose');return}SF.g=SF.g||teams()[0];openStat()}
+ else if(a==='stat'){if(!teams().length){toast('Scarica prima le rose');return}SF.g=SF.g||defTeam();openStat()}
  else if(a==='sback'){if(SOLO){location.href='index.html';return}var o=$('stv');if(o)o.remove()}
  else if(a==='sp'){SF.a=SF.a===b.dataset.v?'':b.dataset.v;drawStat()}
 },true);
