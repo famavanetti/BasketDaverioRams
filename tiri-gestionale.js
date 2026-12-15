@@ -97,7 +97,8 @@ sendTiri=function(id,quiet){var g=D.games.filter(function(z){return z.id===id})[
   function(e){if(!quiet)toast('Invio non riuscito: '+e.message);return 0})};
 
 /* ---- schermata iniziale: tolgo il calendario, aggiungo Scarica rose e Statistiche ---- */
-var _r=render,HS=location.hash==='#statistiche'; /* arrivo dal gestionale: apre subito le statistiche appena le rose sono pronte */
+var _r=render,HS=location.hash==='#statistiche'; var SOLO=HS&&!!token,st0=null;
+if(SOLO){st0=document.createElement('style');st0.textContent='#app{display:none!important}#stv{overflow:auto}';document.head.appendChild(st0);setTimeout(function(){if(!$('stv')&&st0){st0.remove();SOLO=false}},10000)} /* arrivo dal gestionale: apre subito le statistiche appena le rose sono pronte */
 render=function(){_r();if(HS&&teams().length){HS=false;SF.g=SF.g||teams()[0];openStat()}var pv=document.querySelector('.md [data-a=prevq]');
  if(pv&&G()&&!document.querySelector('[data-a=conv]'))pv.insertAdjacentHTML('beforebegin','<button class="mi" data-a="conv">👥 Convocati</button>');
  if(G())return;
@@ -138,7 +139,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a]')
  else if(a==='conv'){U.modal=null;render();scegliConvocati(G(),true)}
  else if(a==='rose')loadRoster();
  else if(a==='stat'){if(!teams().length){toast('Scarica prima le rose');return}SF.g=SF.g||teams()[0];openStat()}
- else if(a==='sback'){var o=$('stv');if(o)o.remove()}
+ else if(a==='sback'){if(SOLO){location.href='index.html';return}var o=$('stv');if(o)o.remove()}
  else if(a==='sp'){SF.a=SF.a===b.dataset.v?'':b.dataset.v;drawStat()}
 },true);
 document.addEventListener('change',function(e){var k=e.target.dataset&&e.target.dataset.s;if(!k)return;
