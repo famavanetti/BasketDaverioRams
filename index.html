@@ -163,6 +163,18 @@ table.pt{table-layout:fixed;width:100%}table.pt td,table.pt th{overflow:hidden;t
 .dr>div{flex:1 1 180px;min-width:0}.dr small{display:block;color:#505875}.dr .b{width:96px;text-align:center}
 .dr button{min-height:40px;border:1px solid var(--navy);border-radius:20px;background:#fff;color:var(--navy);font:inherit;font-weight:700;padding:0 16px;cursor:pointer}
 .dv{display:flex;gap:12px;padding:9px 0;border-top:1px solid #e6e8f0}.dv>b{width:54px;flex:none}.dv small{display:block;color:#505875}
+.pg{display:flex;align-items:center;gap:8px;padding:5px 0}.pg span{width:96px;flex:none}.pg b{width:44px;text-align:right;font-size:14px;color:var(--navy)}.pg .pbar{flex:1;height:10px;border-radius:5px;background:#e3e6f0}.pg .pbar i{display:block;height:10px;border-radius:5px;background:#222d57}
+@media(min-width:900px){
+#nav{position:fixed;left:0;top:0;bottom:0;width:220px;max-width:none;margin:0;padding:16px 12px;flex-wrap:nowrap;flex-direction:column;align-items:stretch;gap:4px;background:var(--navy);overflow-y:auto;z-index:5}
+#nav::before{content:"";display:block;flex:none;height:72px;margin-bottom:12px;background:url(logo.png) left center/contain no-repeat}
+#nav>button,#nav>a{background:transparent!important;color:#fff!important;text-align:left;border-radius:20px;padding:10px 14px;min-height:40px;font-weight:400}
+#nav>button:hover,#nav>a:hover{background:#2f3b6e!important}
+#nav>button.on{background:var(--yel)!important;color:var(--navy)!important;font-weight:700}
+#nav a#guida{margin-top:auto}
+body:has(#nav:not([hidden])) header{margin-left:220px}
+body:has(#nav:not([hidden])) header img{display:none}
+body:has(#nav:not([hidden])) main{margin:0 0 0 220px;max-width:none}
+}
 .dsol{background:var(--yel);color:var(--navy);border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:8px}
 </style>
 </head><body>
@@ -315,25 +327,33 @@ function dashGo(tab,tipo){if(tipo){SF.t=tipo;SF.p='a';SF.q=''}const b=document.q
 function dashDraw(){
   const n=(t,st)=>SCD.filter(i=>i.tipo===t&&i.st===st).length;
   const grp=(t)=>{const c={};SCD.filter(i=>i.tipo===t&&i.st==='s').forEach(i=>{const g=i.gruppo||'senza gruppo';c[g]=(c[g]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]+' ('+x[1]+')').join(', ')};
+  const PRES=!$('#nav [data-a=presenze]').hidden;
   const tipi=[['Certificato','Certificati medici','o'],['Pagamento','Pagamenti','o'],['Iscrizione','Iscrizioni','o'],['Tesseramento','Tesseramenti','o']];
   const righe=tipi.map(([t,l])=>{const s=n(t,'s'),o=n(t,'o');if(!s&&!o)return'';
     return `<div class="dr"><span class="b ${s?'r':'o'}">${s?'SCADUTI':'IN SCADENZA'}</span><div><b>${l}: ${s?s+(s===1?' scaduto':' scaduti'):o+' in scadenza'}</b><small>${s?(esc(grp(t))||'')+(o?(grp(t)?' · ':'')+o+' in scadenza':''):'entro i prossimi giorni'}</small></div><button data-dt="${t}">Apri</button></div>`}).join('');
   const imp=ADM?(()=>{const L=SCD.filter(i=>(i.tipo==='Defibrillatore'||i.tipo==='Estintore')&&i.st!=='k');
     return `<div class="card"><h3>Impianti<span class="dsol">Solo Admin</span></h3>${L.length?L.map(i=>`<div class="dr"><div><b>${esc(i.tipo)}</b><small>${esc(i.cosa||i.chi||'')}</small></div><span class="b ${i.st==='s'?'r':'o'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></div>`).join(''):'<p class="hint">Tutto in regola.</p>'}</div>`})():'';
   $('#out').innerHTML=`<div class="dk">
+    <div class="t" id="dka"><small>Atleti tesserati</small><b id="dkan">…</b><small id="dkas">&nbsp;</small></div>
     <div class="t cl" data-dt="Certificato"><small>Certificati scaduti</small><b class="${n('Certificato','s')?'rd':''}">${n('Certificato','s')}</b><small>${n('Certificato','o')} in scadenza</small></div>
     <div class="t cl" data-dt="Pagamento"><small>Pagamenti scaduti</small><b class="${n('Pagamento','s')?'rd':''}">${n('Pagamento','s')}</b><small>${n('Pagamento','o')} in scadenza</small></div>
     <div class="t cl" data-dt="Iscrizione"><small>Iscrizioni da rinnovare</small><b>${n('Iscrizione','s')+n('Iscrizione','o')}</b><small>${n('Iscrizione','s')} scadute</small></div>
     ${NEW?'<div class="t nv cl" id="dkr"><small>Richieste di iscrizione</small><b id="dkn">…</b><small id="dks">&nbsp;</small></div>':''}</div>
   <div class="dg"><div class="card w2"><h3>Da fare</h3>${righe||'<p class="hint">Nessuna scadenza urgente.</p>'}</div>
   <div class="card"><h3>Oggi e domani</h3><div id="dcal">${LD('Calendario…')}</div></div></div>
-  <div class="dg" style="margin-top:12px">${NEW?'<div class="card"><h3>Magazzino</h3><div id="dmag">'+LD('Magazzino…')+'</div></div>':''}${imp}</div>`;
+  <div class="dg" style="margin-top:12px">${PRES?'<div class="card"><h3>Presenze per gruppo</h3><p class="hint" style="margin:0 0 6px">stagione in corso · in arancio sotto la soglia</p><div id="dpre">'+LD('Presenze…')+'</div></div>':''}${NEW?'<div class="card"><h3>Magazzino</h3><div id="dmag">'+LD('Magazzino…')+'</div></div>':''}${imp}</div>`;
   document.querySelectorAll('#out [data-dt]').forEach(b=>b.onclick=()=>dashGo('scadenze',b.dataset.dt));
   if($('#dkr'))$('#dkr').onclick=()=>dashGo('richieste');
+  const sq=viewSeq,vv=sel=>sq===viewSeq&&$(sel);
+  (async()=>{try{const L=(await post({action:'persone'})).data||[];if(!vv('#dkan'))return;const A=L.filter(p=>!isStaff(p)&&(p.gruppo||p.ruolo));$('#dkan').textContent=A.length;$('#dkas').textContent=new Set(A.map(p=>p.gruppo).filter(Boolean)).size+' gruppi'}catch(e){if(vv('#dkan'))$('#dkan').textContent='–'}})();
+  if(PRES)(async()=>{try{const gr=(await post({action:'appello',op:'info'})).data.gruppi||[];if(!vv('#dpre'))return;
+    $('#dpre').innerHTML=gr.map((g,i)=>`<div class="pg" id="pg${i}"><span>${esc(g)}</span><div class="pbar"><i style="width:0"></i></div><b>…</b></div>`).join('')||'<p class="hint">Nessun gruppo.</p>';
+    gr.forEach(async(g,i)=>{try{const d=(await post({action:'presenze',gruppo:g})).data;const el=vv('#pg'+i);if(!el)return;let p=0,t=0;d.atleti.forEach(a=>{p+=a.p;t+=a.n});const v=t?Math.round(p*100/t):null;
+      el.querySelector('i').style.width=(v||0)+'%';el.querySelector('i').style.background=v!=null&&v<d.soglia?'#e8710a':'#222d57';el.querySelector('b').textContent=v==null?'—':v+'%'}catch(e){const el=vv('#pg'+i);if(el)el.querySelector('b').textContent='–'}})}catch(e){if(vv('#dpre'))$('#dpre').innerHTML='<p class="hint">Presenze non disponibili.</p>'}})();
   const seq=viewSeq,vivo=()=>seq===viewSeq&&$('#dcal');
   (async()=>{try{calLoadStore();CAL.d=CAL.d||iToday();await calFetch();if(!vivo())return;
     const oggi=iToday(),dom=iAdd(oggi,1),E=(CAL.win&&CAL.win.ev||[]).filter(e=>e.giorno===oggi||e.giorno===dom).sort((a,b)=>(a.giorno+(a.tutto?'':a.inizio||'')).localeCompare(b.giorno+(b.tutto?'':b.inizio||'')));
-    $('#dcal').innerHTML=E.length?E.map(e=>`<div class="dv"><b>${e.tutto?'Tutto il giorno':esc(e.inizio)}<small>${e.giorno===oggi?'oggi':'domani'}</small></b><div><b style="width:auto;font-size:inherit;display:block">${esc(e.titolo)}</b><small>${[e.gruppo,e.luogo].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join(''):'<p class="hint">Nessun evento oggi o domani.</p>'}catch(e){if(vivo())$('#dcal').innerHTML='<p class="hint">Calendario non disponibile.</p>'}})();
+    $('#dcal').innerHTML=E.length?E.slice(0,6).map(e=>`<div class="dv"><b>${e.tutto?'Tutto il giorno':esc(e.inizio)}<small>${e.giorno===oggi?'oggi':'domani'}</small></b><div><b style="width:auto;font-size:inherit;display:block">${esc(e.titolo)}</b><small>${[e.gruppo,e.luogo].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')+(E.length>6?'<div class="dr"><div><small>altri '+(E.length-6)+' eventi</small></div><button id="dcm">Calendario</button></div>':''):'<p class="hint">Nessun evento oggi o domani.</p>';if($('#dcm'))$('#dcm').onclick=()=>dashGo('calendario')}catch(e){if(vivo())$('#dcal').innerHTML='<p class="hint">Calendario non disponibile.</p>'}})();
   if(NEW)(async()=>{try{const r=(await post({action:'richieste',op:'lista'})).data||[];if(!vivo())return;const k=r.filter(x=>x.stato==='Nuova');$('#dkn').textContent=k.length;$('#dks').textContent=k.length?'da approvare':'nessuna in attesa'}catch(e){if(vivo())$('#dkn').textContent='–'}
     try{const r=(await post({action:'magazzino',op:'lista'})).data;if(!vivo())return;const L=[];(r.articoli||[]).filter(a=>a.attivo).forEach(a=>mgT(a).forEach(x=>{if(x.q!=null&&x.q<=2)L.push({d:a.desc,t:x.t,q:x.q})}));
       $('#dmag').innerHTML=L.length?L.map(x=>`<div class="dr"><div><b>${esc(x.d)}</b><small>taglia ${esc(x.t)}</small></div><span class="b ${x.q<=0?'r':'o'}">${x.q<=0?'ESAURITO':'restano '+x.q}</span></div>`).join(''):'<p class="hint">Giacenze a posto.</p>'}catch(e){if(vivo())$('#dmag').innerHTML='<p class="hint">Magazzino non disponibile.</p>'}})();
