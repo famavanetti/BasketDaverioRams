@@ -236,10 +236,10 @@ async function post(b){
 }
 async function enter(){
   $('#msg').innerHTML=LD('Verifica…');
-  try{const r=await post({action:'login',codice:code});cClear();code='';token=r.session;sessionStorage.setItem('s',token);start()}
+  try{const r=await post({action:'login',codice:code});cClear();code='';token=r.session;sessionStorage.setItem('s',token);try{localStorage.setItem('rt_s',token)}catch(x){}start()}
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
-function start(){navRestore();viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('dashboard');setTimeout(()=>{if(typeof calPrefetch==='function')calPrefetch()},1200)}
+function start(){try{localStorage.setItem('rt_s',token)}catch(x){}navRestore();viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('dashboard');setTimeout(()=>{if(typeof calPrefetch==='function')calPrefetch()},1200)}
 function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;if(typeof CAL!=='undefined')CAL.win=null;try{sessionStorage.removeItem('calw')}catch(x){}PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');localStorage.removeItem('rt_s');localStorage.removeItem('rb_navu');localStorage.removeItem('rb_roster_v2');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
 window.onload=()=>token?start():keypad();
