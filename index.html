@@ -199,6 +199,7 @@ const LD=t=>`<div class="ld"><img src="logo.png" alt=""><span>${t||'Caricamentoâ
 const fd=d=>d?new Date(d).toLocaleDateString('it-IT'):'';
 let code='';
 function keypad(){
+  menuClose();
   $('#login').hidden=false;$('#nav').hidden=true;$('#exit').hidden=true;
   $('#login').innerHTML=`<h2>Inserisci il tuo codice</h2><div id="dots"></div><div class="pad">${[1,2,3,4,5,6,7,8,9,'âŒ«',0,'OK'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div>`;
   paint();document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>press(b.dataset.k));
