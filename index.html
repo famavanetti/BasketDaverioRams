@@ -1859,4 +1859,13 @@ async function r730Excel(){
 }
 function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-</script></body></html>
+</script>
+<script>
+(()=>{
+  const e=document.getElementById('exit');
+  e.removeAttribute('class');
+  e.removeAttribute('style');
+  document.getElementById('nav').appendChild(e);
+})();
+</script>
+</body></html>
