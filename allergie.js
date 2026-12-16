@@ -1,0 +1,62 @@
+/* Scheda: sezione Allergie e intolleranze */
+(function(){
+const base=schedaTab;
+schedaTab=function(s,atleta){
+  base(s,atleta);
+  const bar=document.querySelector('#out .stabs');if(!bar)return;
+  const id=s.persona.id,btn=document.createElement('button'),box=document.createElement('div');
+  btn.textContent='Allergie';bar.append(btn);box.hidden=true;box.innerHTML=LD();$('#out').append(box);
+  btn.onclick=()=>{SCT='Allergie';bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));
+    for(let e=bar.nextElementSibling;e;e=e.nextElementSibling)e.hidden=e!==box};
+  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==btn){box.hidden=true;btn.classList.remove('on')}});
+  if(SCT==='Allergie')btn.click();
+  carica(id,btn,box);
+};
+async function carica(id,btn,box){
+  try{
+    const d=(await post({action:'allergie',op:'scheda',id})).data;
+    if(!box.isConnected)return;
+    const grave=d.voci.some(v=>v['Gravità']==='Grave');
+    btn.innerHTML='Allergie'+(d.voci.length?` <i class="${grave?'r':''}"></i>`:'');
+    const h=document.querySelector('#out h2');
+    let w=h&&h.querySelector('.alw');if(w)w.remove();
+    if(grave&&h)h.insertAdjacentHTML('beforeend',' <span class="b r alw">⚠ Allergia grave</span>');
+    const nomeG=i=>(d.genitori.find(g=>g.id===i)||{}).nome||'';
+    const ref=d.genitori.filter(g=>g.referente),chi=ref.length?ref:d.genitori;
+    const tel=chi.map(g=>`${esc(g.nome)} <a href="tel:${esc(g.cell.replace(/[^\d+]/g,''))}">${esc(g.cell)}</a>`).join(' · ');
+    box.innerHTML=`<h3>Allergie e intolleranze${d.puo?'<button class="mini" data-n>+ Aggiungi</button>':''}</h3>`
+      +(d.voci.length?d.voci.map((v,i)=>{const scad=v['Da riconfermare entro'];return `<div class="card" style="padding:10px 14px;margin-bottom:8px">
+        <b>${esc(v['Tipo'])}: ${esc(v['Sostanza'])}</b> <span class="b ${v['Gravità']==='Grave'?'r':v['Gravità']==='Moderata'?'o':'k'}">${esc(v['Gravità'])}</span>
+        <div style="white-space:pre-wrap">${esc(v['Reazione e cosa fare'])}</div>
+        ${v['Farmaco salvavita']?`<div>Farmaco salvavita: <b>${esc(v['Farmaco salvavita'])}</b></div>`:''}
+        <div>Chiamare: ${tel||'nessun genitore collegato'}</div>
+        <div class="hint">${v['Segnalato da']?'Segnalato da '+esc(nomeG(v['Segnalato da']))+' ':''}${fd(v['Data segnalazione'])}${scad?' · riconfermare entro '+fd(scad)+(scad<iToday()?' <span class="b r">SCADUTA</span>':''):''}</div>
+        ${d.puo?`<button class="mini" data-e="${i}">✏️</button><button class="mini d" data-d="${i}">🗑</button>`:''}</div>`}).join('')
+      :'<div class="card"><p>Nessuna allergia registrata.</p></div>');
+    const ricarica=()=>carica(id,btn,box);
+    if(box.querySelector('[data-n]'))box.querySelector('[data-n]').onclick=()=>modulo(id,d,null,ricarica);
+    box.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>modulo(id,d,d.voci[b.dataset.e],ricarica));
+    box.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const v=d.voci[b.dataset.d];
+      if(!confirm('Eliminare la voce «'+v['Sostanza']+'»?'))return;
+      try{await post({action:'allergie',op:'elimina',id,r:v.r,chk:v['Sostanza']});ricarica()}catch(e){alert(e.message)}});
+  }catch(e){if(box.isConnected)box.innerHTML='<div class="ko">'+esc(e.message)+'</div>'}
+}
+function modulo(id,d,v,fine){
+  const n=!v;v=v||{'Data segnalazione':iToday(),'Da riconfermare entro':(+iToday().slice(0,4)+1)+iToday().slice(4)};
+  const sel=(k,o)=>`<label>${k}<select data-k="${k}">${o.map(([a,t])=>`<option value="${esc(a)}"${v[k]===a?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const same=a=>a.map(x=>[x,x||'— scegli —']);
+  const inp=(k,t)=>`<label>${k}<input data-k="${k}" type="${t||'text'}" value="${esc(v[k]||'')}"></label>`;
+  const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">${n?'Aggiungi':'Modifica'} allergia</h2>
+    ${sel('Tipo',same(['Allergia','Intolleranza']))}${inp('Sostanza')}${sel('Gravità',same(['','Lieve','Moderata','Grave']))}
+    <label>Reazione e cosa fare<textarea class="ta" rows="4" data-k="Reazione e cosa fare">${esc(v['Reazione e cosa fare']||'')}</textarea></label>
+    ${inp('Farmaco salvavita')}${sel('Segnalato da',[['','—'],...d.genitori.map(g=>[g.id,g.nome+' ('+g.parentela+')'])])}
+    ${inp('Data segnalazione','date')}${inp('Da riconfermare entro','date')}
+    <p id="me" style="color:#b00"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  $('#ms').onclick=async()=>{const dati={};md.querySelectorAll('[data-k]').forEach(x=>dati[x.dataset.k]=x.value);
+    $('#ms').disabled=true;
+    try{await post({action:'allergie',op:'salva',id,r:v.r||null,chk:v['Sostanza']||'',dati});md.remove();fine()}
+    catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}};
+}
+})();
