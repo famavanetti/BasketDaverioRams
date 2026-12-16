@@ -60,3 +60,47 @@ function modulo(id,d,v,fine){
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}};
 }
 })();
+
+/* Scadenze e Dashboard */
+(function(){
+const css=document.createElement('style');
+css.textContent='.dg.dg1>.card{flex:1 1 280px}.dg1 .dr{gap:8px}.dg1 .dr>div{flex-basis:120px}.dg1 .dr .b{width:auto}';
+document.head.append(css);
+AVV.push('Allergia');
+
+const rs=renderScad;
+renderScad=function(){rs();const s=$('#st');if(s){s.add(new Option('Allergia','Allergia'));if(SF.t==='Allergia')s.value='Allergia'}};
+const ps=paintScad;
+paintScad=function(){ps();document.querySelectorAll('#sl td.tp').forEach(t=>{if(t.textContent==='Allergia')t.style.background='#c2185b'})};
+
+const dd=dashDraw;
+dashDraw=function(){
+  dd();
+  const g=document.querySelector('#out .dg');if(!g)return;
+  g.classList.add('dg1');
+  const fare=g.firstElementChild;fare.classList.remove('w2');
+  const L=SCD.filter(i=>i.tipo==='Allergia'&&i.st!=='k');
+  if(L.length){
+    const sc=L.filter(i=>i.st==='s').length,vuoto=fare.querySelector('p.hint');if(vuoto)vuoto.remove();
+    fare.insertAdjacentHTML('beforeend',`<div class="dr"><span class="b ${sc?'r':'o'}">${sc?'SCADUTI':'IN SCADENZA'}</span><div><b>Allergie da riconfermare: ${L.length}</b><small>${sc} scadute · ${L.length-sc} in scadenza</small></div><button data-al>Apri</button></div>`);
+    fare.querySelector('[data-al]').onclick=()=>dashGo('scadenze','Allergia');
+  }
+  const box=document.createElement('div');box.className='card';
+  box.innerHTML='<h3>⚠ Allergie gravi</h3>'+LD();
+  g.append(box);
+  (async()=>{
+    try{
+      const d=(await post({action:'allergie',op:'importanti'})).data;
+      if(!box.isConnected)return;
+      let tutte=false;
+      const disegna=()=>{
+        box.innerHTML='<h3>⚠ Allergie gravi</h3>'+(d.length?(tutte?d:d.slice(0,5)).map((x,i)=>`<div class="dr"><div><b>${esc(x.nome)}</b><small>${esc([x.gruppo,x.cosa,x.farmaco].filter(Boolean).join(' · '))}</small></div><button data-i="${i}">Apri</button></div>`).join('')
+          +(d.length>5?`<div class="dr"><div><small>${d.length} in totale</small></div><button data-t>${tutte?'Mostra meno':'Mostra tutte'}</button></div>`:''):'<p class="hint">Nessuna allergia grave registrata.</p>');
+        box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{SCT='Allergie';scheda(d[b.dataset.i].id)});
+        const t=box.querySelector('[data-t]');if(t)t.onclick=()=>{tutte=!tutte;disegna()};
+      };
+      disegna();
+    }catch(e){if(box.isConnected)box.innerHTML='<h3>⚠ Allergie gravi</h3><p class="hint">'+esc(e.message)+'</p>'}
+  })();
+};
+})();
