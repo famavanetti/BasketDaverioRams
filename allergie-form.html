@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Allergie e intolleranze</title>
+<style>
+:root{--navy:#222d57;--yel:#ffe100;--bg:#f4f5f9;--ink:#1a1f36;--mut:#505875;--ln:#d9dce8;--red:#a61b1b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif}
+header{background:var(--navy);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px}
+header img{height:44px;width:auto}
+header b{font-size:18px}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:6px 0 4px;color:var(--navy)}
+h2{font-size:17px;margin:0 0 8px;color:var(--navy)}
+.card{background:#fff;border-radius:12px;padding:16px;margin:12px 0}
+.hint{color:var(--mut);font-size:14px;margin:4px 0}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+input[type=text],select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;margin:10px 0}
+.chk input{width:24px;height:24px;flex:none;margin-top:1px}
+button{min-height:46px;border:0;border-radius:23px;padding:0 20px;font:inherit;font-weight:700;cursor:pointer}
+.pri{background:var(--yel);color:var(--navy)}
+.sec{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+.del{background:#fff;color:var(--red);border:1px solid var(--red);min-height:40px}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.voce{border:1px solid var(--ln);border-radius:10px;padding:12px;margin:10px 0}
+.voce b{display:block}
+.tag{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;font-weight:700;background:#ffe699;color:var(--ink)}
+.tag.g{background:#f8cbad}
+.err{background:#fde8e8;color:var(--red);border-radius:10px;padding:10px 12px;margin:12px 0}
+.ok{background:#e4f5e8;color:#14612a;border-radius:10px;padding:14px;margin:12px 0}
+.hp{position:absolute;left:-9999px;height:0;width:0;overflow:hidden}
+@media(max-width:480px){main{padding:12px}.row button{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="" onerror="this.remove()"><b>Allergie e intolleranze</b></header>
+<main id="app"><p class="hint">Caricamento…</p></main>
+<script>
+(function(){
+var API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
+var q=new URLSearchParams(location.search),ID=q.get('i')||'',TK=q.get('t')||'';
+var app=document.getElementById('app'),S={nome:'',voci:[],nessuna:false,consenso:false,inAttesa:false,fine:false,err:'',busy:false,agg:null};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function call(b){return fetch(API,{method:'POST',body:JSON.stringify(Object.assign({action:'allmodulo',i:ID,t:TK},b))}).then(function(r){return r.json()}).then(function(r){if(r.error)throw new Error(r.error);return r},function(){throw new Error('Connessione non riuscita: riprova')})}
+function vuota(){return{Tipo:'Allergia','Sostanza':'','Gravità':'Moderata',Reazione:'',Farmaco:''}}
+function voceHtml(v,i){return '<div class="voce"><b>'+esc(v.Sostanza)+'</b><span class="tag'+(v['Gravità']==='Grave'?' g':'')+'">'+esc(v.Tipo)+' · '+esc(v['Gravità'])+'</span>'
+ +(v.Reazione?'<div class="hint">Cosa fare: '+esc(v.Reazione)+'</div>':'')+(v.Farmaco?'<div class="hint">Farmaco: '+esc(v.Farmaco)+'</div>':'')
+ +'<div class="row" style="margin-top:8px"><button type="button" class="del" data-del="'+i+'" aria-label="Togli '+esc(v.Sostanza)+'">Togli</button></div></div>'}
+function formAgg(){var a=S.agg;return '<div class="card"><h2>Aggiungi</h2>'
+ +'<label for="f_t">È un’allergia o un’intolleranza?</label><select id="f_t"><option'+(a.Tipo==='Allergia'?' selected':'')+'>Allergia</option><option'+(a.Tipo==='Intolleranza'?' selected':'')+'>Intolleranza</option></select>'
+ +'<label for="f_s">A cosa (es. arachidi, lattosio, punture di insetti)</label><input type="text" id="f_s" maxlength="80" value="'+esc(a.Sostanza)+'">'
+ +'<label for="f_g">Quanto è seria</label><select id="f_g"><option'+(a['Gravità']==='Lieve'?' selected':'')+'>Lieve</option><option'+(a['Gravità']==='Moderata'?' selected':'')+'>Moderata</option><option'+(a['Gravità']==='Grave'?' selected':'')+'>Grave</option></select>'
+ +'<label for="f_r">Cosa succede e cosa fare (facoltativo)</label><textarea id="f_r" maxlength="300">'+esc(a.Reazione)+'</textarea>'
+ +'<label for="f_f">Farmaco salvavita, se c’è (facoltativo)</label><input type="text" id="f_f" maxlength="120" value="'+esc(a.Farmaco)+'">'
+ +'<div class="row"><button type="button" class="pri" id="f_ok">Aggiungi alla lista</button><button type="button" class="sec" id="f_no">Annulla</button></div></div>'}
+function draw(){
+ if(S.fine){app.innerHTML='<div class="ok"><b>Grazie, abbiamo ricevuto le informazioni su '+esc(S.nome)+'.</b><br>La segreteria le controllerà e le registrerà. Per qualsiasi cambiamento potete usare di nuovo questo link.</div>';return}
+ if(S.fatal){app.innerHTML='<div class="err">'+esc(S.fatal)+'</div>';return}
+ if(S.inAttesa){app.innerHTML='<h1>'+esc(S.nome)+'</h1><div class="card">Avete già inviato un aggiornamento: la segreteria lo sta esaminando. Quando sarà registrato potrete modificarlo di nuovo da questo link.</div>';return}
+ var h='<h1>Allergie e intolleranze di '+esc(S.nome)+'</h1><p class="hint">Servono per la sicurezza durante allenamenti, trasferte e tornei. Compilate anche se non ci sono allergie, così sappiamo che l’informazione è aggiornata.</p>';
+ h+='<div class="card"><h2>Elenco</h2>'+(S.voci.length?S.voci.map(voceHtml).join(''):'<p class="hint">Nessuna voce.</p>');
+ if(!S.agg)h+='<div class="row"><button type="button" class="sec" id="v_add">+ Aggiungi un’allergia o intolleranza</button></div>';
+ h+='</div>';
+ if(S.agg)h+=formAgg();
+ if(!S.voci.length&&!S.agg)h+='<div class="card"><label class="chk"><input type="checkbox" id="c_no"'+(S.nessuna?' checked':'')+'><span>Non ci sono allergie né intolleranze</span></label></div>';
+ if(S.voci.length)h+='<div class="card"><label class="chk"><input type="checkbox" id="c_ok"'+(S.consenso?' checked':'')+'><span>Acconsento al trattamento dei dati sanitari di mio figlio/a (allergie e intolleranze) per tutelarne la sicurezza durante le attività. Le informazioni sono riservate e le vedranno solo le persone autorizzate della società. Posso modificarle o revocare il consenso in ogni momento scrivendo alla segreteria.</span></label></div>';
+ h+='<div class="hp" aria-hidden="true"><input type="text" id="hp" tabindex="-1" autocomplete="off"></div>';
+ if(S.err)h+='<div class="err" role="alert">'+esc(S.err)+'</div>';
+ h+='<div class="row"><button type="button" class="pri" id="inv"'+(S.busy||S.agg?' disabled':'')+'>'+(S.busy?'Invio…':'Invia alla segreteria')+'</button></div>';
+ app.innerHTML=h;
+ var g=function(i){return document.getElementById(i)};
+ if(g('v_add'))g('v_add').onclick=function(){S.agg=vuota();S.err='';draw();var f=g('f_s');if(f)f.focus()};
+ if(g('f_no'))g('f_no').onclick=function(){S.agg=null;draw()};
+ if(g('f_ok'))g('f_ok').onclick=function(){var a={Tipo:g('f_t').value,Sostanza:g('f_s').value.trim(),'Gravità':g('f_g').value,Reazione:g('f_r').value.trim(),Farmaco:g('f_f').value.trim()};
+  if(!a.Sostanza){S.agg=a;S.err='Scrivete a cosa.';draw();return}
+  if(S.voci.length>=8){S.err='Massimo 8 voci: contattate la segreteria.';S.agg=null;draw();return}
+  S.voci.push(a);S.agg=null;S.nessuna=false;S.err='';draw()};
+ if(g('c_no'))g('c_no').onchange=function(){S.nessuna=this.checked};
+ if(g('c_ok'))g('c_ok').onchange=function(){S.consenso=this.checked};
+ app.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){S.voci.splice(+b.dataset.del,1);draw()}});
+ g('inv').onclick=function(){
+  S.err='';
+  if(!S.voci.length&&!S.nessuna){S.err='Aggiungete almeno una voce, oppure spuntate «Non ci sono allergie né intolleranze».';draw();return}
+  if(S.voci.length&&!S.consenso){S.err='Per inviare serve il consenso al trattamento dei dati sanitari.';draw();return}
+  S.busy=true;draw();
+  call({op:'invia',voci:S.voci,nessuna:S.nessuna&&!S.voci.length,consenso:S.voci.length?S.consenso:false,hp:(g('hp')||{}).value||''})
+   .then(function(){S.fine=true;S.busy=false;draw()},function(e){S.busy=false;S.err=e.message;draw()})};
+}
+if(!ID||!TK){S.fatal='Link incompleto: usate il link che avete ricevuto dalla società.';draw();return}
+call({op:'info'}).then(function(r){S.nome=r.nome||'';S.voci=r.voci||[];S.inAttesa=!!r.inAttesa;S.nessuna=false;draw()},function(e){S.fatal=e.message;draw()});
+})();
+</script>
+</body>
+</html>
