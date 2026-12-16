@@ -522,7 +522,7 @@ $('#out').innerHTML=`<button class="back bkp" id="bk">← ${prev?esc(prev.nome):
   md.innerHTML=`<div class="box"><h2 style="margin:0">Avviso di scadenza</h2><p class="hint">${esc(i.chi)} · ${esc(i.cosa)}</p><div id="awb">${LD('Preparo il messaggio…')}</div></div>`;
   document.body.append(md);
   const close='<div style="display:flex;justify-content:flex-end"><button class="rst" id="mc">Chiudi</button></div>';
-  const base={action:'avviso',id:i.id,tipo:i.tipo,cosa:i.cosa,data:i.data};
+  const base={action:'avviso',id:i.id,tipo:i.tipo,cosa:i.cosa,data:i.data,base:new URL('allergie-form.html',location.href).href};
   try{
     const r=(await post({...base,op:'anteprima'})).data;
     if(!r.dest.length){$('#awb').innerHTML='<div class="ko">Nessun indirizzo email disponibile: aggiungi l’email del genitore (o dell’atleta) nella scheda.</div>'+close;$('#mc').onclick=()=>md.remove();return}
@@ -1326,15 +1326,16 @@ function renderRich(){
   const cnt=s=>RICH.filter(x=>x.stato===s).length,L=RFL==='Tutte'?RICH:RICH.filter(x=>x.stato===RFL);
   const tab=(k,t)=>`<button class="rst${RFL===k?' on':''}" data-f="${k}">${t}</button>`;
   const cl={Nuova:'o',Respinta:'r',Approvata:'k'};
-  $('#out').innerHTML=`<div class="tools">${tab('Nuova','Nuove ('+cnt('Nuova')+')')}${tab('Respinta','Respinte ('+cnt('Respinta')+')')}${tab('Approvata','Approvate ('+cnt('Approvata')+')')}${tab('Tutte','Tutte')}<button class="rst" id="rrl">↻ Aggiorna</button><button class="rst" id="rmod" style="margin-left:auto;background:var(--yel);font-weight:700">✉ Invia modulo</button></div>`
+  $('#out').innerHTML=`<div class="tools">${tab('Nuova','Nuove ('+cnt('Nuova')+')')}${tab('Respinta','Respinte ('+cnt('Respinta')+')')}${tab('Approvata','Approvate ('+cnt('Approvata')+')')}${tab('Tutte','Tutte')}<button class="rst" id="rrl">↻ Aggiorna</button><button class="rst" id="rall" style="margin-left:auto">✉ Link allergie</button><button class="rst" id="rmod" style="background:var(--yel);font-weight:700">✉ Invia modulo</button></div>`
   +(L.length?`<div class="card"><table><tr><th>Ricevuta il</th><th>Ragazzo/a</th><th>Genitore</th><th>Gruppo</th><th>Stato</th></tr>${L.map(x=>{const d=x.dati||{};
-    return `<tr class="cl" data-r="${x.r}"><td>${esc(fdt(x.data))}</td><td>${esc((d.a_cognome||'')+' '+(d.a_nome||''))}${x.dupA?' <span class="b o">già in anagrafica</span>':''}</td><td>${esc((d.g_cognome||'')+' '+(d.g_nome||''))}</td><td>${esc(d.a_gruppo||'')}</td><td><span class="b ${cl[x.stato]||''}">${esc(x.stato)}</span></td></tr>`}).join('')}</table></div>`
+    return `<tr class="cl" data-r="${x.r}"><td>${esc(fdt(x.data))}</td><td>${esc((d.a_cognome||'')+' '+(d.a_nome||''))}${x.dupA?' <span class="b o">già in anagrafica</span>':''}</td><td>${x.tipo==='allergie'?'<span class="b o">Allergie</span>':esc((d.g_cognome||'')+' '+(d.g_nome||''))}</td><td>${esc(d.a_gruppo||'')}</td><td><span class="b ${cl[x.stato]||''}">${esc(x.stato)}</span></td></tr>`}).join('')}</table></div>`
   :'<p style="color:#5b6280">Nessuna richiesta in questo elenco.</p>');
   document.querySelectorAll('#out [data-f]').forEach(b=>b.onclick=()=>{RFL=b.dataset.f;renderRich()});
-  $('#rrl').onclick=()=>richPage(++viewSeq);$('#rmod').onclick=richModulo;
+  $('#rrl').onclick=()=>richPage(++viewSeq);$('#rmod').onclick=richModulo;$('#rall').onclick=richLinkAll;
   document.querySelectorAll('#out tr.cl').forEach(t=>t.onclick=()=>richView(RICH.find(x=>x.r===Number(t.dataset.r))));
 }
 function richView(x){
+  if(x.tipo==='allergie')return richViewAll(x);
   const d=x.dati||{},c=d.consensi||{},md=document.createElement('div');md.id='md';
   const row=(k,v)=>v?`<div class="an"><div style="width:120px;color:#5b6280;flex:none">${k}</div><div style="min-width:0;word-break:break-word">${esc(v)}</div></div>`:'';
   const ck=v=>v?'✓ Sì':'✗ No';
@@ -1358,6 +1359,79 @@ function richView(x){
   if($('#rap'))$('#rap').onclick=()=>{md.remove();richApprova(x)};if($('#rrj'))$('#rrj').onclick=()=>go('Respinta');if($('#rro'))$('#rro').onclick=()=>go('Nuova');
 }
 
+/* ---------- Allergie: richieste dei genitori, approvazione e invio del link ---------- */
+const ALLF=()=>new URL('allergie-form.html',location.href).href;
+function richViewAll(x){
+  const d=x.dati||{},v=d.voci||[],md=document.createElement('div');md.id='md';
+  const voce=y=>`<div class="an"><div style="width:120px;color:#5b6280;flex:none">${esc(y.Tipo)}<br><b>${esc(y['Gravità'])}</b></div><div style="min-width:0;word-break:break-word"><b>${esc(y.Sostanza)}</b>${y.Reazione?'<br>'+esc(y.Reazione):''}${y.Farmaco?'<br>Farmaco: '+esc(y.Farmaco):''}</div></div>`;
+  md.innerHTML=`<div class="box w"><h2 style="margin:0">Allergie dichiarate dal genitore</h2><p class="hint">Ricevute il ${esc(fdt(x.data))} · stato: <b>${esc(x.stato)}</b>${x.da?' · gestita da '+esc(x.da)+' il '+esc(fdt(x.quando)):''}</p>
+    <h3 class="sub">${esc((d.a_cognome||'')+' '+(d.a_nome||''))}</h3>
+    ${d.nessuna?'<p><b>Nessuna allergia né intolleranza.</b> Approvando, le voci oggi presenti in anagrafica per questa persona vengono eliminate.</p>':v.map(voce).join('')}
+    <h3 class="sub">Consenso</h3><div class="an"><div style="width:120px;color:#5b6280;flex:none">Dati sanitari</div><div>${(d.consensi||{}).salute?'✓ Sì':d.nessuna?'non necessario':'✗ No'}</div></div>
+    <p class="hint">Informativa: ${esc(d._informativa||'')}. Approvando, le voci in anagrafica di questa persona vengono sostituite da queste.</p>
+    <p id="me" style="margin:10px 0 0;color:#b00"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="rst" id="mc">Chiudi</button>
+    ${x.stato==='Nuova'?'<button class="rst" id="rrj" style="background:#f8cbad">Respingi</button><button class="rst" id="rap" style="background:var(--yel);font-weight:700">Approva…</button>':''}
+    ${x.stato==='Respinta'?'<button class="rst" id="rro">Riapri</button>':''}</div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  const go=async st=>{
+    if(st==='Respinta'&&!confirm('Respingere questa richiesta?'))return;
+    document.querySelectorAll('#md button').forEach(b=>b.disabled=true);$('#me').textContent='';
+    try{await post({action:'richieste',op:'stato',r:x.r,id:x.id,stato:st});x.stato=st;x.da='tu';x.quando=new Date().toISOString();md.remove();renderRich()}
+    catch(e){$('#me').textContent=e.message;document.querySelectorAll('#md button').forEach(b=>b.disabled=false)}
+  };
+  if($('#rap'))$('#rap').onclick=()=>{md.remove();richApprovaAll(x)};if($('#rrj'))$('#rrj').onclick=()=>go('Respinta');if($('#rro'))$('#rro').onclick=()=>go('Nuova');
+}
+async function richApprovaAll(x){
+  const d=x.dati||{},md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">Approva allergie</h2><p class="hint">${esc((d.a_cognome||'')+' '+(d.a_nome||''))}</p><div id="aab">${LD('Carico i dati…')}</div></div>`;
+  document.body.append(md);
+  const chiudi='<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="rst" id="mc">Chiudi</button></div>';
+  let S;try{S=(await post({action:'allergie',op:'scheda',id:d.a_id})).data}catch(e){$('#aab').innerHTML=`<p style="color:#b00">${esc(e.message)}</p>`+chiudi;$('#mc').onclick=()=>md.remove();return}
+  const y=new Date();y.setFullYear(y.getFullYear()+1);const dflt=y.toISOString().slice(0,10),gen=S.genitori||[],rif=(gen.find(g=>g.referente)||gen[0]||{}).id||'';
+  $('#aab').innerHTML=`<p class="hint">Oggi in anagrafica: <b>${(S.voci||[]).length}</b> voci. Dopo l’approvazione: <b>${d.nessuna?0:(d.voci||[]).length}</b>.</p>
+    <label class="fl">Segnalato da<select id="asg"><option value="">— non indicato —</option>${gen.map(g=>`<option value="${esc(g.id)}"${g.id===rif?' selected':''}>${esc(g.nome)} (${esc(g.parentela||'genitore')})</option>`).join('')}</select></label>
+    <label class="fl">Da riconfermare entro (facoltativa: se la metti compare tra le Scadenze)<input type="date" id="arc" value="${dflt}"></label>
+    <p id="me" style="margin:8px 0 0;color:#b00"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="rst" id="mc">Annulla</button><button class="rst" id="ok" style="background:var(--yel);font-weight:700">Conferma approvazione</button></div>`;
+  $('#mc').onclick=()=>{md.remove();richViewAll(x)};
+  $('#ok').onclick=async()=>{
+    document.querySelectorAll('#md button').forEach(b=>b.disabled=true);$('#me').textContent='';
+    try{
+      const r=(await post({action:'richieste',op:'approva',r:x.r,id:x.id,segnalato:$('#asg').value,riconferma:$('#arc').value})).data;
+      x.stato='Approvata';x.da='tu';x.quando=new Date().toISOString();
+      md.querySelector('.box').innerHTML=`<h2 style="margin:0">Allergie aggiornate ✓</h2><p style="margin:10px 0 0">${esc(r.nome)}</p><p class="hint">Voci registrate: ${r.voci}${r.rimosse?' · sostituite '+r.rimosse+' voci precedenti':''}</p>`+chiudi;
+      $('#mc').onclick=()=>{md.remove();renderRich()};
+    }catch(e){$('#me').textContent=e.message;document.querySelectorAll('#md button').forEach(b=>b.disabled=false)}
+  };
+}
+async function richLinkAll(){
+  if(!PEOPLE){try{PEOPLE=(await post({action:'persone'})).data}catch(e){return err(e)}}
+  const A=PEOPLE.filter(p=>!isStaff(p)&&(p.gruppo||p.ruolo)),lab=p=>p.nome+(p.gruppo?' · '+p.gruppo:''),md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">Link allergie per il genitore</h2>
+    <p class="hint">Scegli l’atleta: ottieni un link personale a un modulo dove il genitore indica allergie e intolleranze. Le risposte arrivano qui sotto «Nuove», da approvare.</p>
+    <label class="fl">Atleta<input type="text" id="lan" list="lal" placeholder="Scrivi il cognome…" autocomplete="off"></label><datalist id="lal">${A.map(p=>`<option value="${esc(lab(p))}">`).join('')}</datalist>
+    <div id="lab"></div><p id="me" style="margin:8px 0 0;color:#b00"></p><p id="mo" style="margin:8px 0 0;color:#1a7a2e"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="rst" id="mc">Chiudi</button><button class="rst" id="lgo" style="background:var(--yel);font-weight:700">Prepara link</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  $('#lgo').onclick=async()=>{
+    $('#me').textContent='';$('#mo').textContent='';
+    const p=A.find(z=>lab(z)===$('#lan').value);if(!p){$('#me').textContent='Scegli un atleta dall’elenco.';return}
+    $('#lgo').disabled=true;
+    try{
+      const r=(await post({action:'allergie',op:'link',id:p.id,base:ALLF()})).data;
+      $('#lab').innerHTML=`<p class="hint">Link personale: <span style="word-break:break-all">${esc(r.link)}</span></p>
+        ${r.dest.length?`<label class="fl">Invia per email a<select id="ld">${r.dest.map(z=>`<option value="${esc(z.email)}">${esc(z.nome)} (${esc(z.rel)}) · ${esc(z.email)}</option>`).join('')}</select></label>`:'<p class="hint" style="color:#b36b00">Nessuna email in anagrafica: copia il link e mandalo tu.</p>'}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="rst" id="lcp">Copia link</button>${r.dest.length?'<button class="rst" id="lsd" style="background:var(--yel);font-weight:700">Invia email</button>':''}</div>`;
+      $('#lcp').onclick=async()=>{try{await navigator.clipboard.writeText(r.link);$('#mo').textContent='Link copiato.'}catch(e){$('#me').textContent='Copia non riuscita: selezionalo e copialo a mano.'}};
+      if($('#lsd'))$('#lsd').onclick=async()=>{
+        $('#lsd').disabled=true;$('#me').textContent='';
+        try{await post({action:'allergie',op:'invialink',id:p.id,base:ALLF(),to:$('#ld').value});$('#mo').textContent='Email inviata a '+$('#ld').value+'.'}
+        catch(e){$('#me').textContent=e.message}$('#lsd').disabled=false};
+    }catch(e){$('#me').textContent=e.message}
+    $('#lgo').disabled=false;
+  };
+}
 const rieMsg=q=>!q?'':q.errore?`<p class="hint" style="color:#b00">Riepilogo non creato: ${esc(q.errore)}</p>`
   :`<p class="hint" style="color:#1a7a2e">Riepilogo PDF salvato su Drive${q.to?' e inviato a '+esc(q.to):''}${q.mailErr?'. Email non inviata: '+esc(q.mailErr):''}. <a href="${esc(q.link)}" target="_blank" rel="noopener">Apri</a></p>`;
 async function richApprova(x){
