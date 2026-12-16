@@ -163,7 +163,7 @@ table.pt{table-layout:fixed;width:100%}table.pt td,table.pt th{overflow:hidden;t
 .dr>div{flex:1 1 180px;min-width:0}.dr small{display:block;color:#505875}.dr .b{width:96px;text-align:center}
 .dr button{min-height:40px;border:1px solid var(--navy);border-radius:20px;background:#fff;color:var(--navy);font:inherit;font-weight:700;padding:0 16px;cursor:pointer}
 .dv{display:flex;gap:12px;padding:9px 0;border-top:1px solid #e6e8f0}.dv>b{width:54px;flex:none}.dv small{display:block;color:#505875}
-.pg{display:flex;align-items:center;gap:8px;padding:5px 0}.pg span{width:96px;flex:none}.pg b{width:44px;text-align:right;font-size:14px;color:var(--navy)}.pg .pbar{flex:1;height:10px;border-radius:5px;background:#e3e6f0}.pg .pbar i{display:block;height:10px;border-radius:5px;background:#222d57}
+.dpg{display:flex;align-items:center;gap:8px;padding:5px 0}.dpg span{width:96px;flex:none}.dpg b{width:44px;text-align:right;font-size:14px;color:var(--navy)}.dpg .pbar{flex:1;height:10px;border-radius:5px;background:#e3e6f0}.dpg .pbar i{display:block;height:10px;border-radius:5px;background:#222d57}
 @media(min-width:900px){
 #nav{position:fixed;left:0;top:0;bottom:0;width:220px;max-width:none;margin:0;padding:16px 12px;flex-wrap:nowrap;flex-direction:column;align-items:stretch;gap:4px;background:var(--navy);overflow-y:auto;z-index:5}
 #nav::before{content:"";display:block;flex:none;height:72px;margin-bottom:12px;background:url(logo.png) left center/contain no-repeat}
@@ -358,7 +358,7 @@ function dashDraw(){
   const sq=viewSeq,vv=sel=>sq===viewSeq&&$(sel);
   (async()=>{try{const L=(await post({action:'persone'})).data||[];if(!vv('#dkan'))return;const A=L.filter(p=>!isStaff(p)&&(p.gruppo||p.ruolo));$('#dkan').textContent=A.length;$('#dkas').textContent=new Set(A.map(p=>p.gruppo).filter(Boolean)).size+' gruppi'}catch(e){if(vv('#dkan'))$('#dkan').textContent='–'}})();
   if(PRES)(async()=>{try{const gr=(await post({action:'appello',op:'info'})).data.gruppi||[];if(!vv('#dpre'))return;
-    $('#dpre').innerHTML=gr.map((g,i)=>`<div class="pg" id="pg${i}"><span>${esc(g)}</span><div class="pbar"><i style="width:0"></i></div><b>…</b></div>`).join('')||'<p class="hint">Nessun gruppo.</p>';
+    $('#dpre').innerHTML=gr.map((g,i)=>`<div class="dpg" id="pg${i}"><span>${esc(g)}</span><div class="pbar"><i style="width:0"></i></div><b>…</b></div>`).join('')||'<p class="hint">Nessun gruppo.</p>';
     gr.forEach(async(g,i)=>{try{const d=(await post({action:'presenze',gruppo:g})).data;const el=vv('#pg'+i);if(!el)return;let p=0,t=0;d.atleti.forEach(a=>{p+=a.p;t+=a.n});const v=t?Math.round(p*100/t):null;
       el.querySelector('i').style.width=(v||0)+'%';el.querySelector('i').style.background=v!=null&&v<d.soglia?'#e8710a':'#222d57';el.querySelector('b').textContent=v==null?'—':v+'%'}catch(e){const el=vv('#pg'+i);if(el)el.querySelector('b').textContent='–'}})}catch(e){if(vv('#dpre'))$('#dpre').innerHTML='<p class="hint">Presenze non disponibili.</p>'}})();
   const seq=viewSeq,vivo=()=>seq===viewSeq&&$('#dcal');
