@@ -158,7 +158,7 @@ table.pt{table-layout:fixed;width:100%}table.pt td,table.pt th{overflow:hidden;t
 .dk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:4px 0 12px}
 .dk .t{background:#fff;border-radius:10px;padding:12px 14px}.dk .t.cl{cursor:pointer}.dk .t.nv{background:var(--navy);color:#fff}
 .dk small{display:block;color:#505875}.dk .t.nv small{color:#c3c9e6}.dk b{display:block;font-size:28px;line-height:1.2;color:var(--navy)}.dk .t.nv b{color:var(--yel)}.dk b.rd{color:#a61b1b}
-.dg{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}.dg>.card{flex:1 1 300px;min-width:0;padding:12px 14px}.dg>.card.w2{flex:2 1 460px}
+.dg{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin-bottom:12px}.dg>.card{flex:1 1 300px;min-width:0;padding:12px 14px}.dg>.card.w2{flex:2 1 460px}
 .dg h3{margin:0 0 6px;color:var(--navy)}.dr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #e6e8f0}
 .dr>div{flex:1 1 180px;min-width:0}.dr small{display:block;color:#505875}.dr .b{width:96px;text-align:center}
 .dr button{min-height:40px;border:1px solid var(--navy);border-radius:20px;background:#fff;color:var(--navy);font:inherit;font-weight:700;padding:0 16px;cursor:pointer}
@@ -176,20 +176,10 @@ body:has(#nav:not([hidden])) header img{display:none}
 body:has(#nav:not([hidden])) main{margin:0 0 0 220px;max-width:none}
 }
 .dsol{background:var(--yel);color:var(--navy);border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:8px}
- /* smartphone: menu a tendina con il pulsante ☰ */
-#burger{display:none;border:0;background:transparent;color:#fff;font:inherit;font-size:28px;line-height:1;min-width:44px;min-height:44px;cursor:pointer}
-@media(max-width:899px){
-header{position:sticky;top:0;z-index:9}
-body:has(#nav:not([hidden])) #burger{display:block}
-#nav:not(.open){display:none}
-#nav.open{position:fixed;left:0;right:0;bottom:0;z-index:8;flex-direction:column;flex-wrap:nowrap;gap:8px;max-width:none;margin:0;padding:16px;background:#f4f5f9;overflow-y:auto}
-#nav.open>button,#nav.open>a{width:100%;text-align:left;font-size:17px;padding:14px 18px;border-radius:14px}
-body.menu{overflow:hidden}
-}
 </style>
 </head><body>
-<header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button><button id="burger" type="button" aria-label="Menu" aria-expanded="false">☰</button></header>
-<nav id="nav" hidden><button data-a="dashboard" class="on">Dashboard</button><button data-a="scadenze">Scadenze</button><button data-a="persone">Atleti</button><button data-a="staff" hidden>Staff</button><button data-a="calendario">Calendario</button><button data-a="bacheca">Bacheca</button><button data-a="documenti" hidden>Documenti</button><button data-a="archivio">Archivio</button><button data-a="presenze" hidden>Presenze</button><a id="referto" href="referto_tiri.html" hidden>🏀 Referto e tiri</a><a id="stati" href="referto_tiri.html#statistiche" hidden>📊 Statistiche</a><button data-a="richieste" hidden>Richieste</button><button data-a="magazzino" hidden>Magazzino</button><button data-a="admin" hidden>Admin</button><a id="guida" href="guida.html">Guida</a></nav>
+<header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
+<nav id="nav" hidden><button data-a="dashboard" class="on">Dashboard</button><button data-a="scadenze">Scadenze</button><button data-a="persone">Atleti</button><button data-a="staff" hidden>Staff</button><button data-a="calendario">Calendario</button><button data-a="bacheca">Bacheca</button><button data-a="documenti" hidden>Documenti</button><button data-a="archivio">Archivio</button><button data-a="presenze" hidden>Presenze</button><a id="referto" href="referto_tiri.html" hidden>🏀 Referto e tiri</a><a id="stati" href="referto_tiri.html?stat=1#statistiche" hidden>📊 Statistiche</a><button data-a="richieste" hidden>Richieste</button><button data-a="magazzino" hidden>Magazzino</button><button data-a="admin" hidden>Admin</button><a id="guida" href="guida.html">Guida</a></nav>
 <main><div id="login"></div><div id="msg"></div><div id="out"></div></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
@@ -199,7 +189,6 @@ const LD=t=>`<div class="ld"><img src="logo.png" alt=""><span>${t||'Caricamento�
 const fd=d=>d?new Date(d).toLocaleDateString('it-IT'):'';
 let code='';
 function keypad(){
-  menuClose();
   $('#login').hidden=false;$('#nav').hidden=true;$('#exit').hidden=true;
   $('#login').innerHTML=`<h2>Inserisci il tuo codice</h2><div id="dots"></div><div class="pad">${[1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div>`;
   paint();document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>press(b.dataset.k));
@@ -250,13 +239,9 @@ async function enter(){
   try{const r=await post({action:'login',codice:code});cClear();code='';token=r.session;sessionStorage.setItem('s',token);try{localStorage.setItem('rt_s',token)}catch(x){}start()}
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
-function start(){try{localStorage.setItem('rt_s',token)}catch(x){}navRestore();menuClose();viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('dashboard');setTimeout(()=>{if(typeof calPrefetch==='function')calPrefetch()},1200)}
+function start(){try{localStorage.setItem('rt_s',token)}catch(x){}navRestore();viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('dashboard');setTimeout(()=>{if(typeof calPrefetch==='function')calPrefetch()},1200)}
 function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;if(typeof CAL!=='undefined')CAL.win=null;try{sessionStorage.removeItem('calw')}catch(x){}PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');localStorage.removeItem('rt_s');localStorage.removeItem('rb_navu');localStorage.removeItem('rb_roster_v2');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
-function menuClose(){const n=$('#nav');n.classList.remove('open');n.style.top='';document.body.classList.remove('menu');const b=$('#burger');b.textContent='☰';b.setAttribute('aria-expanded','false')}
-$('#burger').onclick=()=>{const n=$('#nav');if(n.classList.contains('open'))return menuClose();n.style.top=document.querySelector('header').offsetHeight+'px';n.classList.add('open');document.body.classList.add('menu');$('#burger').textContent='✕';$('#burger').setAttribute('aria-expanded','true')};
-$('#nav').addEventListener('click',e=>{if(e.target.closest('button,a'))menuClose()});
-matchMedia('(min-width:900px)').addEventListener('change',menuClose);
 window.onload=()=>token?start():keypad();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
 
@@ -347,7 +332,7 @@ function dashDraw(){
   const righe=tipi.map(([t,l])=>{const s=n(t,'s'),o=n(t,'o');if(!s&&!o)return'';
     return `<div class="dr"><span class="b ${s?'r':'o'}">${s?'SCADUTI':'IN SCADENZA'}</span><div><b>${l}: ${s?s+(s===1?' scaduto':' scaduti'):o+' in scadenza'}</b><small>${s?(esc(grp(t))||'')+(o?(grp(t)?' · ':'')+o+' in scadenza':''):'entro i prossimi giorni'}</small></div><button data-dt="${t}">Apri</button></div>`}).join('');
   const imp=ADM?(()=>{const L=SCD.filter(i=>(i.tipo==='Defibrillatore'||i.tipo==='Estintore')&&i.st!=='k');
-    return `<div class="card"><h3>Impianti<span class="dsol">Solo Admin</span></h3>${L.length?L.map(i=>`<div class="dr"><div><b>${esc(i.tipo)}</b><small>${esc(i.cosa||i.chi||'')}</small></div><span class="b ${i.st==='s'?'r':'o'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></div>`).join(''):'<p class="hint">Tutto in regola.</p>'}</div>`})():'';
+    return `<div class="card"><h3>Impianti<span class="dsol">Solo Admin</span></h3>${L.length?L.slice(0,6).map(i=>`<div class="dr"><div><b>${esc(i.tipo)}</b><small>${esc(i.cosa||i.chi||'')}</small></div><span class="b ${i.st==='s'?'r':'o'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></div>`).join('')+(L.length>6?`<div class="dr"><div><small>altri ${L.length-6} impianti</small></div><button data-dt="Estintore">Apri</button></div>`:''):'<p class="hint">Tutto in regola.</p>'}</div>`})():'';
   $('#out').innerHTML=`<div class="dk">
     <div class="t" id="dka"><small>Atleti tesserati</small><b id="dkan">…</b><small id="dkas">&nbsp;</small></div>
     <div class="t cl" data-dt="Certificato"><small>Certificati scaduti</small><b class="${n('Certificato','s')?'rd':''}">${n('Certificato','s')}</b><small>${n('Certificato','o')} in scadenza</small></div>
@@ -356,7 +341,7 @@ function dashDraw(){
     ${NEW?'<div class="t nv cl" id="dkr"><small>Richieste di iscrizione</small><b id="dkn">…</b><small id="dks">&nbsp;</small></div>':''}</div>
   <div class="dg"><div class="card w2"><h3>Da fare</h3>${righe||'<p class="hint">Nessuna scadenza urgente.</p>'}</div>
   <div class="card"><h3>Oggi e domani</h3><div id="dcal">${LD('Calendario…')}</div></div></div>
-  <div class="dg" style="margin-top:12px">${PRES?'<div class="card"><h3>Presenze per gruppo</h3><p class="hint" style="margin:0 0 6px">stagione in corso · in arancio sotto la soglia</p><div id="dpre">'+LD('Presenze…')+'</div></div>':''}${NEW?'<div class="card"><h3>Magazzino</h3><div id="dmag">'+LD('Magazzino…')+'</div></div>':''}${imp}</div>`;
+  <div class="dg">${PRES?'<div class="card"><h3>Presenze per gruppo</h3><p class="hint" style="margin:0 0 6px">stagione in corso · in arancio sotto la soglia</p><div id="dpre">'+LD('Presenze…')+'</div></div>':''}${NEW?'<div class="card"><h3>Magazzino</h3><div id="dmag">'+LD('Magazzino…')+'</div></div>':''}${imp}</div>`;
   document.querySelectorAll('#out [data-dt]').forEach(b=>b.onclick=()=>dashGo('scadenze',b.dataset.dt));
   if($('#dkr'))$('#dkr').onclick=()=>dashGo('richieste');
   const sq=viewSeq,vv=sel=>sq===viewSeq&&$(sel);
@@ -368,10 +353,10 @@ function dashDraw(){
   const seq=viewSeq,vivo=()=>seq===viewSeq&&$('#dcal');
   (async()=>{try{calLoadStore();CAL.d=CAL.d||iToday();await calFetch();if(!vivo())return;
     const oggi=iToday(),dom=iAdd(oggi,1),E=(CAL.win&&CAL.win.ev||[]).filter(e=>e.giorno===oggi||e.giorno===dom).sort((a,b)=>(a.giorno+(a.tutto?'':a.inizio||'')).localeCompare(b.giorno+(b.tutto?'':b.inizio||'')));
-    $('#dcal').innerHTML=E.length?E.slice(0,6).map(e=>`<div class="dv"><b>${e.tutto?'Tutto il giorno':esc(e.inizio)}<small>${e.giorno===oggi?'oggi':'domani'}</small></b><div><b style="width:auto;font-size:inherit;display:block">${esc(e.titolo)}</b><small>${[e.gruppo,e.luogo].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')+(E.length>6?'<div class="dr"><div><small>altri '+(E.length-6)+' eventi</small></div><button id="dcm">Calendario</button></div>':''):'<p class="hint">Nessun evento oggi o domani.</p>';if($('#dcm'))$('#dcm').onclick=()=>dashGo('calendario')}catch(e){if(vivo())$('#dcal').innerHTML='<p class="hint">Calendario non disponibile.</p>'}})();
+    $('#dcal').innerHTML=E.length?E.slice(0,5).map(e=>`<div class="dv"><b>${e.tutto?'Tutto il giorno':esc(e.inizio)}<small>${e.giorno===oggi?'oggi':'domani'}</small></b><div><b style="width:auto;font-size:inherit;display:block">${esc(e.titolo)}</b><small>${[e.gruppo,e.luogo].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')+(E.length>5?'<div class="dr"><div><small>altri '+(E.length-5)+' eventi</small></div><button id="dcm">Calendario</button></div>':''):'<p class="hint">Nessun evento oggi o domani.</p>';if($('#dcm'))$('#dcm').onclick=()=>dashGo('calendario')}catch(e){if(vivo())$('#dcal').innerHTML='<p class="hint">Calendario non disponibile.</p>'}})();
   if(NEW)(async()=>{try{const r=(await post({action:'richieste',op:'lista'})).data||[];if(!vivo())return;const k=r.filter(x=>x.stato==='Nuova');$('#dkn').textContent=k.length;$('#dks').textContent=k.length?'da approvare':'nessuna in attesa'}catch(e){if(vivo())$('#dkn').textContent='–'}
     try{const r=(await post({action:'magazzino',op:'lista'})).data;if(!vivo())return;const L=[];(r.articoli||[]).filter(a=>a.attivo).forEach(a=>mgT(a).forEach(x=>{if(x.q!=null&&x.q<=2)L.push({d:a.desc,t:x.t,q:x.q})}));
-      $('#dmag').innerHTML=L.length?L.map(x=>`<div class="dr"><div><b>${esc(x.d)}</b><small>taglia ${esc(x.t)}</small></div><span class="b ${x.q<=0?'r':'o'}">${x.q<=0?'ESAURITO':'restano '+x.q}</span></div>`).join(''):'<p class="hint">Giacenze a posto.</p>'}catch(e){if(vivo())$('#dmag').innerHTML='<p class="hint">Magazzino non disponibile.</p>'}})();
+      $('#dmag').innerHTML=L.length?L.slice(0,6).map(x=>`<div class="dr"><div><b>${esc(x.d)}</b><small>taglia ${esc(x.t)}</small></div><span class="b ${x.q<=0?'r':'o'}">${x.q<=0?'ESAURITO':'restano '+x.q}</span></div>`).join('')+(L.length>6?`<div class="dr"><div><small>altri ${L.length-6} articoli</small></div><button id="dmg">Magazzino</button></div>`:''):'<p class="hint">Giacenze a posto.</p>';if($('#dmg'))$('#dmg').onclick=()=>dashGo('magazzino')}catch(e){if(vivo())$('#dmag').innerHTML='<p class="hint">Magazzino non disponibile.</p>'}})();
 }
 /* ---------- Scadenze: filtri, ordine per tipo e data ---------- */
 let SCD=[];const SF={t:'',p:'a',q:''};
