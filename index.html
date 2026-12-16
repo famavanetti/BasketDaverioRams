@@ -623,16 +623,19 @@ async function presScheda(id,seq){
     const d=(await post({action:'presenze',id})).data;
     if(seq!==viewSeq||!$('#pres'))return;
     const t=d.totale;
-    if(!t.n){$('#pres').innerHTML=`<div class="card"><h3 style="margin:4px 0">📊 Presenze · ${esc(d.stagione)}</h3><p class="hint">Nessun appello registrato in questa stagione.</p></div>`;return}
-    const bar=(l,s)=>`<div class="pl"><span>${l}</span><div class="pbar"><i style="width:${pc(s)||0}%"></i></div><b>${pcs(s)}</b><small>${s.p}/${s.n}</small></div>`;
-    const mesi=d.mesi.map(m=>{const v=pc(m),g=m.gn?Math.round(m.gp*100/m.gn):null;return `<div class="mc"><div class="mcb">${g==null?'':`<u style="bottom:${g}%"></u>`}<i style="height:${v||0}%"></i></div><b>${v==null?'':v+'%'}</b><small>${esc(m.lab)}</small></div>`}).join('');
-    $('#pres').innerHTML=`<div class="card"><h3 style="margin:4px 0 8px">📊 Presenze · ${esc(d.stagione)}</h3>
-      <div style="display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap"><div><div class="pbig">${pcs(t)}</div><div class="hint">${t.p} presenze su ${t.n}</div></div>
-      ${d.gm&&d.gm.n?`<div><div style="font-size:20px;font-weight:700">${pcs(d.gm)}</div><div class="hint">media del gruppo${d.gruppo?' ('+esc(d.gruppo)+')':''}</div></div>`:''}
-      ${d.serie>=2?`<span class="b r">${d.serie} assenze consecutive</span>`:''}</div>
-      <div style="margin-top:10px">${bar('Allenamenti',d.allenamenti)}${bar('Partite',d.partite)}</div>
-      ${d.mesi.length?`<div class="mcs">${mesi}</div><p class="hint" style="margin:6px 0 0">Barra blu = atleta · linea gialla = media del gruppo</p>`:''}</div>`;
-  }catch(e){/* il riquadro presenze è accessorio: se manca, la scheda resta utilizzabile */}
+    const testa=`<h3 style="margin:4px 0 8px">📊 Presenze · ${esc(d.stagione)}</h3>`;
+    if(!t.n){$('#pres').innerHTML=`<div class="card">${testa}<p class="hint">Nessun appello registrato in questa stagione.</p></div>`;return}
+    const lista=(titolo,tipo,s)=>{
+      const L=(d.elenco||[]).filter(x=>x.tipo===tipo);
+      return `<div style="flex:1 1 260px;min-width:0"><h3 style="margin:8px 0 4px">${titolo} <small>${s.p}/${s.n}</small></h3>`
+        +(L.length?`<table>${L.map(x=>`<tr><td>${GS[iDow(x.data)]} ${fiso(x.data)}</td><td style="text-align:right"><span class="b ${x.presente?'k':'r'}">${x.presente?'✓ Presente':'✗ Assente'}</span></td></tr>`).join('')}</table>`
+        :'<p class="hint">Nessuna data.</p>')+'</div>';
+    };
+    $('#pres').innerHTML=`<div class="card">${testa}
+      <div><span class="pbig">${pcs(t)}</span> <span class="hint">${t.p} presenze su ${t.n}</span></div>
+      ${d.elenco?`<div style="display:flex;flex-wrap:wrap;gap:8px 32px;align-items:flex-start;margin-top:8px">${lista('Allenamenti','Allenamento',d.allenamenti)}${lista('Partite','Partita',d.partite)}</div>`
+      :'<p class="hint">Dettaglio non disponibile: aggiorna Code.gs.</p>'}</div>`;
+  }catch(e){/* il riquadro presenze è accessorio */}
 }
 /* ---------- Aggiungi / modifica / elimina ---------- */
 let CAN=false,ADM=false,NEW=false,ROLE='',S=null,LISTE=null,AD=null;
