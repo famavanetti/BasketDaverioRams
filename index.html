@@ -176,10 +176,18 @@ body:has(#nav:not([hidden])) header img{display:none}
 body:has(#nav:not([hidden])) main{margin:0 0 0 220px;max-width:none}
 }
 .dsol{background:var(--yel);color:var(--navy);border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:8px}
+#burger{display:none;border:0;background:none;color:#fff;font-size:30px;line-height:1;padding:6px 10px;cursor:pointer}
+@media(max-width:899px){
+body:has(#nav:not([hidden])) #burger{display:block}
+#nav{display:none}
+#nav.open{display:flex;flex-direction:column;align-items:stretch;background:#fff;box-shadow:0 6px 12px #0002;margin-bottom:12px}
+#nav.open>button,#nav.open>a{background:#f4f5f9;color:#1a1f36;text-align:left;padding:12px 16px;border-radius:12px}
+#nav.open>button.on{background:var(--yel)}
+}
 </style>
 </head><body>
-<header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="exit" class="back" style="color:#fff" hidden>Esci</button></header>
-<nav id="nav" hidden><button data-a="dashboard" class="on">Dashboard</button><button data-a="scadenze">Scadenze</button><button data-a="persone">Atleti</button><button data-a="staff" hidden>Staff</button><button data-a="calendario">Calendario</button><button data-a="bacheca">Bacheca</button><button data-a="documenti" hidden>Documenti</button><button data-a="archivio">Archivio</button><button data-a="presenze" hidden>Presenze</button><a id="referto" href="referto_tiri.html" hidden>🏀 Referto e tiri</a><a id="stati" href="referto_tiri.html?stat=1#statistiche" hidden>📊 Statistiche</a><button data-a="richieste" hidden>Richieste</button><button data-a="magazzino" hidden>Magazzino</button><button data-a="admin" hidden>Admin</button><a id="guida" href="guida.html">Guida</a></nav>
+<header><img src="logo.png" alt="Rams"><h1>Gestionale<br><small id="who"></small></h1><button id="burger" aria-label="Menu" aria-expanded="false">☰</button></header>
+<nav id="nav" hidden><button data-a="dashboard" class="on">Dashboard</button><button data-a="scadenze">Scadenze</button><button data-a="persone">Atleti</button><button data-a="staff" hidden>Staff</button><button data-a="calendario">Calendario</button><button data-a="bacheca">Bacheca</button><button data-a="documenti" hidden>Documenti</button><button data-a="archivio">Archivio</button><button data-a="presenze" hidden>Presenze</button><a id="referto" href="referto_tiri.html" hidden>🏀 Referto e tiri</a><a id="stati" href="referto_tiri.html?stat=1#statistiche" hidden>📊 Statistiche</a><button data-a="richieste" hidden>Richieste</button><button data-a="magazzino" hidden>Magazzino</button><button data-a="admin" hidden>Admin</button><a id="guida" href="guida.html">Guida</a><button id="exit" hidden>Esci</button></nav>
 <main><div id="login"></div><div id="msg"></div><div id="out"></div></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
@@ -242,8 +250,11 @@ async function enter(){
 function start(){try{localStorage.setItem('rt_s',token)}catch(x){}navRestore();viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('dashboard');setTimeout(()=>{if(typeof calPrefetch==='function')calPrefetch()},1200)}
 function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;if(typeof CAL!=='undefined')CAL.win=null;try{sessionStorage.removeItem('calw')}catch(x){}PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');localStorage.removeItem('rt_s');localStorage.removeItem('rb_navu');localStorage.removeItem('rb_roster_v2');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
+const menu=o=>{$('#nav').classList.toggle('open',o);$('#burger').setAttribute('aria-expanded',o)};
+$('#burger').onclick=()=>menu(!$('#nav').classList.contains('open'));
+$('#nav').addEventListener('click',e=>{if(e.target.closest('button,a'))menu(false)});
 window.onload=()=>token?start():keypad();
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
+document.querySelectorAll('nav button[data-a]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button[data-a]').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
 
 /* ---------- Persone: gruppi, ricerca, filtri ---------- */
 let PEOPLE=null;const F={q:'',g:'',r:'',m:false};
@@ -1859,13 +1870,4 @@ async function r730Excel(){
 }
 function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-</script>
-<script>
-(()=>{
-  const e=document.getElementById('exit');
-  e.removeAttribute('class');
-  e.removeAttribute('style');
-  document.getElementById('nav').appendChild(e);
-})();
-</script>
-</body></html>
+</script></body></html>
