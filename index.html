@@ -1660,7 +1660,7 @@ async function docForm(m){
   }
   const params=()=>{
        if(m==='informativa')return{modello:m,contatti:$('#dco').value};
-       if(m==='foto')return{modello:m,gruppo:$('#dg').value};
+      if(m==='foto'||m==='allergie')return{modello:m,gruppo:$('#dg').value};
     if(m==='liberatoria'){const v=$('#dp').value.trim(),id=v?pickId(v,PEOPLE):'';if(id===null)throw new Error('Scegli il minore dai suggerimenti dell’elenco (oppure lascia vuoto).');return{modello:m,id,genitore:$('#dgn').value}}
     if(m==='safeguarding')return{modello:m,resp:$('#dre').value};
     if(m==='certificato'){const id=pickId($('#dp').value,PEOPLE);if(!id)throw new Error('Scegli la persona dai suggerimenti dell’elenco.');return{modello:m,id}}
