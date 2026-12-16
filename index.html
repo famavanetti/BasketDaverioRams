@@ -1527,10 +1527,10 @@ async function docForm(m){
       <p class="hint">Se lasci i campi vuoti, il documento ha righe da compilare a mano: utile per stampare copie da far firmare.</p>`;
   }else if(m==='safeguarding'){
     body=`<label>Responsabile tutela minori (nome e contatto, facoltativo)<input id="dre" maxlength="200"></label>`;
-  }else if(m==='foto'){
+   }else if(m==='foto'||m==='allergie'){
     if(!I.gruppi.length)return err(new Error('Nessun gruppo disponibile.'));
     body=`<label>Gruppo<select id="dg">${I.gruppi.map(g=>`<option>${esc(g)}</option>`).join('')}</select></label>
-      <p class="hint">Elenco aggiornato a oggi: ✗ NO significa non fotografare né filmare.</p>`;
+      <p class="hint">Elenco aggiornato a oggi, riservato allo staff.</p>`;
   }else if(m==='lettera'){
     body=`<label>Destinatario<input id="dd" maxlength="150" placeholder="es. Famiglie Under 14"></label><label>Oggetto<input id="do" maxlength="150"></label>
       <label>Testo<textarea id="dt" rows="9" maxlength="5000" ${TA}></textarea></label>`;
