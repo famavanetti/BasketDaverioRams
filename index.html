@@ -794,6 +794,17 @@ async function cfScan(cb){
       }
     }
         $('#ms').disabled=true;
+              const fi=md.querySelector('#fileConsenso'),file=fi&&fi.files[0];
+    if(file){
+      try{
+        if(file.size>6*1024*1024)throw new Error('File troppo grande (max 6 MB).');
+        $('#me').textContent='';
+        const b64=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>ko(new Error('Lettura del file non riuscita.'));r.readAsDataURL(file)});
+        const res=await post({action:'upload',id:pid,tipo:'Consenso',mime:file.type,dati:b64});
+        dati['Link documento']=md.querySelector('[data-f="link"]').value=res.data.link;
+        fi.value='';
+      }catch(e){$('#me').textContent=e.message;$('#ms').disabled=false;return}
+    }                   
     const go=async forza=>{
       try{const r=await post({action:'salva',tipo:tp,id:pid,r:it.r||null,dati,extra,legame,forza:!!forza});md.remove();PEOPLE=null;scheda(tp==='persona'?r.data.id:pid)}
       catch(e){
