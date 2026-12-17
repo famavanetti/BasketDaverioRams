@@ -662,7 +662,13 @@ function stag(){const s=new Set((LISTE&&Array.isArray(LISTE.stagioni)?LISTE.stag
 function optsOf(sp){return sp==='@gruppi'?((LISTE&&LISTE.gruppi&&LISTE.gruppi.length)?LISTE.gruppi:ORD):sp==='@stagioni'?stag():LN(sp)}
 function selHtml(attr,k,sp,v){v=String(v??'');let a=optsOf(sp).map(String);if(v&&!a.includes(v))a=[...a,v];
   return `<select ${attr}="${esc(k)}"><option value=""></option>${a.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`}
-const FM={
+const DOCT=['Privacy','Foto/video','Allergie','Safeguarding','Modulo completo','Altro'];
+const docParse=v=>String(v||'').split(/\s+/).filter(u=>/^https:\/\//.test(u)).map(x=>{const[u,n]=x.split('#');return{u:u,n:n?decodeURIComponent(n):''}});
+const docOpts=sel=>'<option value="">— a cosa si riferisce? —</option>'+DOCT.map(t=>`<option${t===sel?' selected':''}>${t}</option>`).join('');
+const docLink=(u,n)=>n?u+'#'+encodeURIComponent(n):u;
+const docCell=v=>docParse(v).map((d,i)=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n||'Documento '+(i+1))}</a>`).join('<br>');
+function docRighe(inp){$('#docnew').innerHTML=[...inp.files].map((f,i)=>`<div class="fl">${esc(f.name)}<select data-new="${i}">${docOpts('')}</select></div>`).join('')}
+ const FM={
   persona:{n:'persona',f:[['Cognome','cog'],['Nome','nm'],['Data di nascita','nascita','date'],['Luogo di nascita','luogo'],['Sesso','sesso','sel:Sesso'],['Codice fiscale','cf'],['Email','email','email'],['Cellulare','cellulare','tel'],['Indirizzo','via'],['CAP','cap'],['Comune','comune'],['Note','note']]},
  tesseramento:{n:'tesseramento',f:[['Stagione','stagione','sel:@stagioni'],['Ruolo','ruolo','sel:Ruoli tesserato'],['Gruppo','gruppo','sel:@gruppi'],['N° maglia','maglia'],['Matricola/Tessera','matricola'],['Scadenza tesseramento','scadenza','date']]},
  certificato:{n:'certificato',f:[['Tipo','tipo','sel:Tipi di certificato/scadenza'],['Data visita/rilascio','data','date'],['Scadenza','scadenza','date'],['Link file (Drive)','link','url']]},
