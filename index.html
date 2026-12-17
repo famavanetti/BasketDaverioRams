@@ -738,7 +738,8 @@ async function cfScan(cb){
   const F=FM[tp],pid=tp==='persona'?(it.id||null):S.persona.id;
    const fld=([l,k,t])=>{let v=it[k]??'';if(!it.r&&(k==='stagione'||k==='Stagione')&&!v)v=(S&&S.stagione)||'';
     if(!it.r&&k==='N° maglia'&&!v){const tt=((S&&S.tesseramenti)||[]).find(x=>x.stagione===S.stagione);v=tt?tt.maglia:''}
-        if(t==='file')return `<label>Documento (PDF o foto, max 6 MB)<input type="file" id="fileConsenso" accept="application/pdf,image/*"><input type="hidden" data-f="${k}" value="${esc(v)}"></label>${/^https:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener">Apri documento attuale</a>`:''}`;                     
+          if(t==='file'){const L=String(v).split(/\s+/).filter(u=>/^https:\/\//.test(u));
+      return `<label>Documenti (PDF o foto, max 6 MB ciascuno)<input type="file" id="fileConsenso" accept="application/pdf,image/*" multiple><input type="hidden" data-f="${k}" value="${esc(v)}"></label>${L.map((u,i)=>`<div class="an"><a href="${esc(u)}" target="_blank" rel="noopener">Documento ${i+1}</a><label class="chk" style="margin:0"><input type="checkbox" data-rm="${esc(u)}"> togli</label></div>`).join('')}`}                  
     const sp=t==='yn'?'Sì/No':(t&&t.startsWith('sel:')?t.slice(4):null);
     const i=sp?selHtml('data-f',k,sp,v):`<input data-f="${k}" type="${t==='date'?'date':t||'text'}" value="${esc(t==='date'?dv(v):v)}">`;
         if(tp==='persona'&&k==='cf')return `<label>${l}<div style="display:flex;gap:6px"><input data-f="cf" value="${esc(v)}" maxlength="16" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase">${CAMOK?'<button type="button" class="rst" id="cfcam" title="Scansiona la tessera sanitaria">📷</button>':''}</div><span class="hint" id="cfh"></span></label>`;
