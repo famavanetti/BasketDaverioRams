@@ -503,7 +503,7 @@ $('#out').innerHTML=`<button class="back bkp" id="bk">← ${prev?esc(prev.nome):
     +sec('👪 Legami',['Relazione','Nome','Codice fiscale','Email','Cellulare','Referente avvisi'],s.legami.map(l=>[esc(l.ruolo),nl(l),esc(l.cf),esc(l.email),esc(l.cellulare),esc(l.referente)]),ROLE==='Allenatore'?'':'legame')
       +sec('🏀 Tesseramenti e gruppo',['Stagione','Ruolo','Gruppo','Maglia','Matricola','Scadenza'],s.tesseramenti.map(t=>[esc(t.stagione),esc(t.ruolo),esc(t.gruppo),esc(t.maglia),esc(t.matricola),bd(t.giorni,t.scadenza)]),'tesseramento')
       +sec('🩺 Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]),'certificato')
-                   +sec('✅ Consensi',['Stagione','Privacy','Foto/video','Allergie','Safeguarding','Documento','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.allergie),yn(x.safeguarding),String(x.link||'').split(/\s+/).filter(Boolean).map((u,i)=>lk(u).replace('>apri<',`>Documento ${i+1}<`)).join('<br>'),fd(x.data),esc(x.esito)]),'consenso')
+                   +sec('✅ Consensi',['Stagione','Privacy','Foto/video','Allergie','Safeguarding','Documento','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.allergie),yn(x.safeguarding),docCell(x.link),fd(x.data),esc(x.esito)]),'consenso')
       +(s.iscrizioni&&!stf?sec('📝 Iscrizione',['Stagione','Iscritto il','Rinnovo','Stato','Modulo','Quota','Agevolazioni'],s.iscrizioni.map(x=>[esc(x['Stagione']),fd(x['Data iscrizione']),fd(x['Data rinnovo']),esc(x['Stato iscrizione']),mod(x['Modulo iscrizione']),eur(x['Quota prevista']),esc(x['Agevolazioni'])]),'iscrizione'):'')
            +(s.pagamenti&&!stf?sec('💶 Pagamenti',['Stagione','Causale','Tipo','Importo','Pagato','Residuo','Data pag.','Modalità','Scadenza'],s.pagamenti.map(x=>{const rs=num(x['Importo'])-num(x['Importo pagato']);return [esc(x['Stagione']),esc(x['Causale']),esc(x['Tipo quota']),eur(x['Importo']),eur(x['Importo pagato']),rs>0.005?`<span class="b o">${eur(rs)}</span>`:'<span class="b k">✓ Saldato</span>',fd(x['Data pagamento']),esc(x['Modalità']),fd(x['Scadenza'])]}),'pagamento',CAN?'<button class="mini" id="rc">🧾 Ricevuta 730</button><span id="rcl">'+ricevuteLinks()+'</span>':''):'')
            +(s.materiale&&!stf?sec('👕 Materiale sportivo',['Stagione','Materiale','Taglia','N° maglia','Consegnato','Data consegna','Restituito','Data rest.','Note'],s.materiale.map(x=>[esc(x['Stagione']),esc(x['Materiale']),esc(x['Taglia']),esc(x['N° maglia']),yn(x['Consegnato']),fd(x['Data consegna']),yn(x['Restituito']),fd(x['Data restituzione']),esc(x['Note'])]),'materiale'):'');
@@ -800,21 +800,22 @@ async function cfScan(cb){
       }
     }
            $('#ms').disabled=true;
-    const fi=md.querySelector('#fileConsenso');
+       const fi=md.querySelector('#fileConsenso');
     if(fi){
       try{
-        const files=[...fi.files];
+        const files=[...fi.files],tipi=[...md.querySelectorAll('[data-new]')].map(x=>x.value);
         if(files.some(f=>f.size>6*1024*1024))throw new Error('Un file è troppo grande (max 6 MB ciascuno).');
+        if(tipi.some(x=>!x))throw new Error('Scegli a cosa si riferisce ogni file.');
         const tolti=[...md.querySelectorAll('[data-rm]:checked')].map(x=>x.dataset.rm);
-        const links=md.querySelector('[data-f="link"]').value.split(/\s+/).filter(u=>u&&!tolti.includes(u));
+        const links=[...md.querySelectorAll('[data-u]')].filter(x=>!tolti.includes(x.dataset.u)).map(x=>docLink(x.dataset.u,x.value));
         for(let i=0;i<files.length;i++){
           const f=files[i];
-          if(!f.url){ // se riprovi dopo un errore, non ricarica i file già caricati
+          if(!f.url){
             $('#me').textContent=`Carico il file ${i+1} di ${files.length}…`;
             const b64=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>ko(new Error('Lettura del file non riuscita.'));r.readAsDataURL(f)});
             f.url=(await post({action:'upload',id:pid,tipo:'Consenso',mime:f.type,dati:b64})).data.link;
           }
-          links.push(f.url);
+          links.push(docLink(f.url,tipi[i]));
         }
         dati['Link documento']=links.join(' ');
         $('#me').textContent='';
