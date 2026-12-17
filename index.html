@@ -1347,7 +1347,7 @@ function richView(x){
     ${x.dupG?`<p class="hint" style="color:#b36b00">Il genitore è già in anagrafica (${esc(x.dupG)}): al momento dell'approvazione verrà collegato, non duplicato.</p>`:''}
     <h3 class="sub">Ragazzo/a</h3>${row('Nome',(d.a_cognome||'')+' '+(d.a_nome||''))}${row('Nato/a il',fiso(d.a_nascita))}${row('Codice fiscale',d.a_cf)}${row('Sesso',d.a_sesso==='M'?'Maschio':d.a_sesso==='F'?'Femmina':'')}${row('Gruppo richiesto',d.a_gruppo)}${row('Note',d.note)}
     <h3 class="sub">Genitore / tutore</h3>${row('Nome',(d.g_cognome||'')+' '+(d.g_nome||''))}${row('Codice fiscale',d.g_cf)}${row('Email',d.g_email)}${row('Cellulare',d.g_cell)}${row('Indirizzo',[d.g_via,d.g_cap,d.g_comune].filter(Boolean).join(' '))}
-    <h3 class="sub">Consensi</h3>${row('Privacy',ck(c.privacy))}${row('Foto/video',ck(c.foto))}${row('Safeguarding',ck(c.safeguarding))}${row('Informativa',d._informativa)}
+   <h3 class="sub">Consensi</h3>${row('Privacy',ck(c.privacy))}${row('Foto/video',ck(c.foto))}${row('Condivisione allergie',ck(c.allergie))}${row('Safeguarding',ck(c.safeguarding))}${row('Informativa',d._informativa)}
     <p id="me" style="margin:10px 0 0;color:#b00"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="rst" id="mc">Chiudi</button>
     ${x.stato==='Nuova'?'<button class="rst" id="rrj" style="background:#f8cbad">Respingi</button><button class="rst" id="rap" style="background:var(--yel);font-weight:700">Approva…</button>':''}
