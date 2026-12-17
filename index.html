@@ -666,8 +666,7 @@ const FM={
   persona:{n:'persona',f:[['Cognome','cog'],['Nome','nm'],['Data di nascita','nascita','date'],['Luogo di nascita','luogo'],['Sesso','sesso','sel:Sesso'],['Codice fiscale','cf'],['Email','email','email'],['Cellulare','cellulare','tel'],['Indirizzo','via'],['CAP','cap'],['Comune','comune'],['Note','note']]},
  tesseramento:{n:'tesseramento',f:[['Stagione','stagione','sel:@stagioni'],['Ruolo','ruolo','sel:Ruoli tesserato'],['Gruppo','gruppo','sel:@gruppi'],['N° maglia','maglia'],['Matricola/Tessera','matricola'],['Scadenza tesseramento','scadenza','date']]},
  certificato:{n:'certificato',f:[['Tipo','tipo','sel:Tipi di certificato/scadenza'],['Data visita/rilascio','data','date'],['Scadenza','scadenza','date'],['Link file (Drive)','link','url']]},
- consenso:{n:'consenso',f:[['Stagione','stagione','sel:@stagioni'],['Privacy e dati','privacy','yn'],['Liberatoria foto/video','foto','yn'],['Condivisione allergie','allergie','yn'],['Safeguarding','safeguarding','yn'],<input type="file" id="fileConsenso" accept="application/pdf,image/*">
-<input type="hidden" id="linkConsenso">,['Data raccolta','data','date'],['Esito','esito','sel:Esito consensi']]},
+ consenso:{n:'consenso',f:[['Stagione','stagione','sel:@stagioni'],['Privacy e dati','privacy','yn'],['Liberatoria foto/video','foto','yn'],['Condivisione allergie','allergie','yn'],['Safeguarding','safeguarding','yn'],['Link documento','link','file'],['Data raccolta','data','date'],['Esito','esito','sel:Esito consensi']]},
  legame:{n:'legame',f:[]}};
 const fm=(n,a)=>({n,f:a.map(x=>typeof x==='string'?[x,x]:[x[0],x[0],x[1]])});
 FM.iscrizione=fm('iscrizione',[['Stagione','sel:@stagioni'],['Data iscrizione','date'],['Data rinnovo','date'],['Stato iscrizione','sel:Stato iscrizione'],['Modulo iscrizione','yn'],'Quota prevista',['Agevolazioni','sel:Agevolazioni']]);
