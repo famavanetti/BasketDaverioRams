@@ -1779,7 +1779,7 @@ async function archForm(v){
   };
 }
  /* ---------- Magazzino ---------- */
-const MG={d:null,tab:'a',q:'',st:null};
+const MG={d:null,tab:'a',q:'',st:null,v:'d',rows:[]};
 (function(){const s=document.createElement('style');s.textContent=`.mgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.mgp{font-size:20px;font-weight:700;color:var(--navy);margin:2px 0 6px}.mgs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}.mgs .b{background:#e6e8f0}`;document.head.append(s)})();
 const mgLst=s=>String(s||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean);
 function mgT(a){const g={};mgLst(a.giac).forEach(x=>{const m=/^(.+?)\s*[=:]\s*(-?\d+)$/.exec(x);if(m)g[m[1].trim()]=Number(m[2])});
@@ -1797,29 +1797,7 @@ function magDraw(){
   document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{MG.tab=b.dataset.mt;magDraw()});
   MG.tab==='a'?magArt():magSto();
 }
-function magArt(){
-  $('#mgb').innerHTML=`<div class="tools"><input id="mq" type="search" placeholder="🔍 Cerca per codice o descrizione…" value="${esc(MG.q)}" autocomplete="off"><button class="rst" id="mn" style="background:var(--yel);font-weight:700">+ Nuovo articolo</button></div><div id="cnt"></div><div id="mgl"></div>`;
-  $('#mq').oninput=e=>{MG.q=e.target.value;magList()};
-  $('#mn').onclick=()=>magForm(null);
-  magList();
-}
-function magList(){
-  const q=norm(MG.q).split(/\s+/).filter(Boolean),all=MG.d.articoli,L=all.filter(a=>q.every(w=>norm(a.codice+' '+a.desc).includes(w)));
-  $('#cnt').textContent=L.length+(L.length===1?' articolo':' articoli')+(L.length!==all.length?' su '+all.length:'');
-  $('#mgl').innerHTML=L.length?'<div class="mgg">'+L.map(a=>`<div class="bc${a.attivo?'':' old'}"><div class="bh">${esc(a.desc)}${a.attivo?'':'<span class="b" style="background:#e6e8f0">Non attivo</span>'}</div>
-    <div class="bm">Cod. ${esc(a.codice)}</div><div class="mgp">${eur(a.prezzo)}</div>
-    <div class="mgs">${mgT(a).map(x=>`<span class="b${x.q!=null?(x.q<=0?' r':x.q<=2?' o':''):''}">${esc(x.t)}${x.q!=null?' · '+x.q:''}</span>`).join('')}</div>
-    <div><button class="mini" data-as="${esc(a.id)}" style="background:var(--yel);font-weight:700">Assegna</button><button class="mini" data-me="${esc(a.id)}">✏️</button><button class="mini d" data-md="${esc(a.id)}">🗑</button></div></div>`).join('')+'</div>'
-    :'<p style="text-align:center;color:#5b6280">Nessun articolo. Aggiungi il primo con «+ Nuovo articolo».</p>';
-  const f=id=>all.find(a=>a.id===id);
-  document.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>magAss(f(b.dataset.as)));
-  document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>magForm(f(b.dataset.me)));
-  document.querySelectorAll('[data-md]').forEach(b=>b.onclick=async()=>{
-    const a=f(b.dataset.md);if(!a||!confirm('Eliminare «'+a.desc+'» dal magazzino?\nLe assegnazioni già fatte restano nelle schede.'))return;
-    $('#msg').innerHTML=LD('Eliminazione in corso…');
-    try{await post({action:'magazzino',op:'elimina',id:a.id,r:a.r});magPage(++viewSeq)}catch(e){err(e)}
-  });
-}
+ 
 function magForm(a){
   a=a||{};const md=document.createElement('div');md.id='md';
   md.innerHTML=`<div class="box"><h2 style="margin:0">${a.id?'Modifica':'Nuovo'} articolo</h2>
