@@ -1792,10 +1792,45 @@ async function magPage(seq){
     $('#msg').textContent='';setU(r.user);MG.d=r.data;MG.st=null;magDraw();
   }catch(e){if(seq===viewSeq)err(e)}
 }
-function magDraw(){
-  $('#out').innerHTML=`<div class="tools"><button class="rst${MG.tab==='a'?' on':''}" data-mt="a">Articoli</button><button class="rst${MG.tab==='s'?' on':''}" data-mt="s">Assegnazioni</button></div><div id="mgb"></div>`;
-  document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{MG.tab=b.dataset.mt;magDraw()});
-  MG.tab==='a'?magArt():magSto();
+ function magArt(){
+  $('#mgb').innerHTML=`<div class="tools"><input id="mq" type="search" placeholder="🔍 Cerca per codice o descrizione…" value="${esc(MG.q)}" autocomplete="off">
+    <button class="rst${MG.v==='d'?' on':''}" data-mv="d">Dettaglio per taglia</button><button class="rst${MG.v==='s'?' on':''}" data-mv="s">Schede</button>
+    <button class="rst" id="mn" style="background:var(--yel);font-weight:700">+ Nuovo articolo</button></div><div id="cnt"></div><div id="mgl"></div>`;
+  $('#mq').oninput=e=>{MG.q=e.target.value;magList()};
+  $('#mn').onclick=()=>magForm(null);
+  document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{MG.v=b.dataset.mv;magArt()});
+  magList();
+}
+function magList(){
+  const q=norm(MG.q).split(/\s+/).filter(Boolean),all=MG.d.articoli,L=all.filter(a=>q.every(w=>norm(a.codice+' '+a.desc).includes(w)));
+  const f=id=>all.find(a=>a.id===id);
+  if(MG.v!=='s'){ // una riga per ogni taglia
+    const R=[];L.forEach(a=>mgT(a).forEach(x=>R.push({a:a,t:x.t,q:x.q})));MG.rows=R;
+    const tot=R.reduce((s,r)=>s+(r.q>0?r.q:0),0);
+    $('#cnt').textContent=L.length+(L.length===1?' articolo':' articoli')+(L.length!==all.length?' su '+all.length:'')+' · '+R.length+' taglie · '+tot+' pezzi a magazzino';
+    $('#mgl').innerHTML=R.length?`<div class="card"><table class="rt"><tr class="hd"><th>Codice</th><th>Articolo</th><th>Taglia</th><th>Giacenza</th><th>Prezzo</th><th>Stato</th><th></th></tr>`
+      +R.map((r,i)=>`<tr${r.a.attivo?'':' style="opacity:.6"'}><td data-l="Codice">${esc(r.a.codice)}</td><td data-l="Articolo"><b>${esc(r.a.desc)}</b></td><td data-l="Taglia">${esc(r.t)}</td>
+        <td data-l="Giacenza">${r.q==null?'<span class="hint">non gestita</span>':`<span class="b ${r.q<=0?'r':r.q<=2?'o':'k'}">${r.q<=0?'Esaurita':r.q}</span>`}</td>
+        <td data-l="Prezzo">${eur(r.a.prezzo)}</td><td data-l="Stato">${r.a.attivo?'Attivo':'Non attivo'}</td>
+        <td class="ac" style="white-space:nowrap"><button class="mini" data-ra="${i}" style="background:var(--yel);font-weight:700"${r.q!=null&&r.q<=0?' disabled':''}>Assegna</button><button class="mini" data-me="${esc(r.a.id)}">✏️</button></td></tr>`).join('')+'</table></div>'
+      :'<p style="text-align:center;color:#5b6280">Nessun articolo. Aggiungi il primo con «+ Nuovo articolo».</p>';
+    document.querySelectorAll('[data-ra]').forEach(b=>b.onclick=()=>{const r=MG.rows[b.dataset.ra];magAss(r.a,r.t)});
+    document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>magForm(f(b.dataset.me)));
+    return;
+  }
+  $('#cnt').textContent=L.length+(L.length===1?' articolo':' articoli')+(L.length!==all.length?' su '+all.length:'');
+  $('#mgl').innerHTML=L.length?'<div class="mgg">'+L.map(a=>`<div class="bc${a.attivo?'':' old'}"><div class="bh">${esc(a.desc)}${a.attivo?'':'<span class="b" style="background:#e6e8f0">Non attivo</span>'}</div>
+    <div class="bm">Cod. ${esc(a.codice)}</div><div class="mgp">${eur(a.prezzo)}</div>
+    <div class="mgs">${mgT(a).map(x=>`<span class="b${x.q!=null?(x.q<=0?' r':x.q<=2?' o':''):''}">${esc(x.t)}${x.q!=null?' · '+x.q:''}</span>`).join('')}</div>
+    <div><button class="mini" data-as="${esc(a.id)}" style="background:var(--yel);font-weight:700">Assegna</button><button class="mini" data-me="${esc(a.id)}">✏️</button><button class="mini d" data-md="${esc(a.id)}">🗑</button></div></div>`).join('')+'</div>'
+    :'<p style="text-align:center;color:#5b6280">Nessun articolo. Aggiungi il primo con «+ Nuovo articolo».</p>';
+  document.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>magAss(f(b.dataset.as)));
+  document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>magForm(f(b.dataset.me)));
+  document.querySelectorAll('[data-md]').forEach(b=>b.onclick=async()=>{
+    const a=f(b.dataset.md);if(!a||!confirm('Eliminare «'+a.desc+'» dal magazzino?\nLe assegnazioni già fatte restano nelle schede.'))return;
+    $('#msg').innerHTML=LD('Eliminazione in corso…');
+    try{await post({action:'magazzino',op:'elimina',id:a.id,r:a.r});magPage(++viewSeq)}catch(e){err(e)}
+  });
 }
  
 function magForm(a){
@@ -1817,14 +1852,14 @@ function magForm(a){
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
   };
 }
-async function magAss(a){
+async function magAss(a,sz){
   if(!PEOPLE){try{PEOPLE=(await post({action:'persone'})).data}catch(e){return err(e)}}
   const T=mgT(a),md=document.createElement('div');md.id='md';
   md.innerHTML=`<div class="box"><h2 style="margin:0">Assegna materiale</h2>
     <p class="hint" style="font-size:14px"><b>${esc(a.desc)}</b> · cod. ${esc(a.codice)} · ${eur(a.prezzo)}</p>
     <label>Atleta (scrivi il cognome e scegli dall’elenco)<input id="ma" list="mapl" autocomplete="off"></label>
     <datalist id="mapl">${PEOPLE.filter(p=>p.gruppo).map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist><div id="mal"></div>
-    <label>Taglia<select id="mt">${T.map(x=>`<option value="${esc(x.t)}"${x.q!=null&&x.q<=0?' disabled':''}>${esc(x.t)}${x.q!=null?(x.q>0?' ('+x.q+' disp.)':' (esaurita)'):''}</option>`).join('')}</select></label>
+    <label>Taglia<select id="mt">${T.map(x=>`<option value="${esc(x.t)}"${x.q!=null&&x.q<=0?' disabled':x.t===sz?' selected':''}>${esc(x.t)}${x.q!=null?(x.q>0?' ('+x.q+' disp.)':' (esaurita)'):''}</option>`).join('')}</select></label>
     <label>Consegna<select id="mcn"><option value="Sì">Consegnato adesso</option><option value="No">Da consegnare</option></select></label>
     <label>Pagamento<select id="mpg"><option value="no">Solo assegnazione (nessun addebito)</option>${a.prezzo>0?`<option value="da">Addebita ${eur(a.prezzo)}: da pagare</option><option value="pagato">Già pagato (${eur(a.prezzo)})</option>`:''}</select></label>
     <div id="mpm" hidden><label>Modalità${selHtml('id','mmo','Modalità','')}</label></div>
