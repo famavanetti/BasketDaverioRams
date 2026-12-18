@@ -1780,7 +1780,19 @@ async function archForm(v){
 }
  /* ---------- Magazzino ---------- */
 const MG={d:null,tab:'a',q:'',st:null,v:'d',rows:[]};
+const MG={d:null,tab:'a',q:'',st:null,v:'d',rows:[]};
 (function(){const s=document.createElement('style');s.textContent=`.mgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.mgp{font-size:20px;font-weight:700;color:var(--navy);margin:2px 0 6px}.mgs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}.mgs .b{background:#e6e8f0}`;document.head.append(s)})();
+const mgLst=s=>String(s||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean);
+function mgT(a){const g={};mgLst(a.giac).forEach(x=>{const m=/^(.+?)\s*[=:]\s*(-?\d+)$/.exec(x);if(m)g[m[1].trim()]=Number(m[2])});
+  const t=mgLst(a.taglie);return(t.length?t:['Unica']).map(x=>({t:x,q:Object.prototype.hasOwnProperty.call(g,x)?g[x]:null}))}
+async function magPage(seq){
+  $('#msg').innerHTML=LD();$('#out').innerHTML='';
+  try{
+    const r=await post({action:'magazzino',op:'lista'});
+    if(seq!==viewSeq)return;
+    $('#msg').textContent='';setU(r.user);MG.d=r.data;MG.st=null;magDraw();
+  }catch(e){if(seq===viewSeq)err(e)}
+}
 const mgLst=s=>String(s||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean);
 function mgT(a){const g={};mgLst(a.giac).forEach(x=>{const m=/^(.+?)\s*[=:]\s*(-?\d+)$/.exec(x);if(m)g[m[1].trim()]=Number(m[2])});
   const t=mgLst(a.taglie);return(t.length?t:['Unica']).map(x=>({t:x,q:Object.prototype.hasOwnProperty.call(g,x)?g[x]:null}))}
@@ -1798,7 +1810,7 @@ async function magPage(seq){
   MG.tab==='a'?magArt():magSto();
 }
 
- function magArt(){
+function magArt(){
   $('#mgb').innerHTML=`<div class="tools"><input id="mq" type="search" placeholder="🔍 Cerca per codice o descrizione…" value="${esc(MG.q)}" autocomplete="off">
     <button class="rst${MG.v==='d'?' on':''}" data-mv="d">Dettaglio per taglia</button><button class="rst${MG.v==='s'?' on':''}" data-mv="s">Schede</button>
     <button class="rst" id="mn" style="background:var(--yel);font-weight:700">+ Nuovo articolo</button></div><div id="cnt"></div><div id="mgl"></div>`;
@@ -1807,6 +1819,8 @@ async function magPage(seq){
   document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{MG.v=b.dataset.mv;magArt()});
   magList();
 }
+// ultimo carico di una taglia (se il server manda a.carichi)
+const mgLC=(a,t)=>{const c=(a.carichi||[]).filter(x=>x.taglia===t).sort((p,q)=>String(q.data).localeCompare(String(p.data)))[0];return c?'+'+c.qta+' · '+fd(c.data):'—'};
 function magList(){
   const q=norm(MG.q).split(/\s+/).filter(Boolean),all=MG.d.articoli,L=all.filter(a=>q.every(w=>norm(a.codice+' '+a.desc).includes(w)));
   const f=id=>all.find(a=>a.id===id);
@@ -1814,21 +1828,24 @@ function magList(){
     const R=[];L.forEach(a=>mgT(a).forEach(x=>R.push({a:a,t:x.t,q:x.q})));MG.rows=R;
     const tot=R.reduce((s,r)=>s+(r.q>0?r.q:0),0);
     $('#cnt').textContent=L.length+(L.length===1?' articolo':' articoli')+(L.length!==all.length?' su '+all.length:'')+' · '+R.length+' taglie · '+tot+' pezzi a magazzino';
-    $('#mgl').innerHTML=R.length?`<div class="card"><table class="rt"><tr class="hd"><th>Codice</th><th>Articolo</th><th>Taglia</th><th>Giacenza</th><th>Prezzo</th><th>Stato</th><th></th></tr>`
+    $('#mgl').innerHTML=R.length?`<div class="card"><table class="rt"><tr class="hd"><th>Codice</th><th>Articolo</th><th>Taglia</th><th>Qta</th><th>Ultimo carico</th><th>Prezzo</th><th>Stato</th><th></th></tr>`
       +R.map((r,i)=>`<tr${r.a.attivo?'':' style="opacity:.6"'}><td data-l="Codice">${esc(r.a.codice)}</td><td data-l="Articolo"><b>${esc(r.a.desc)}</b></td><td data-l="Taglia">${esc(r.t)}</td>
-        <td data-l="Giacenza">${r.q==null?'<span class="hint">non gestita</span>':`<span class="b ${r.q<=0?'r':r.q<=2?'o':'k'}">${r.q<=0?'Esaurita':r.q}</span>`}</td>
+        <td data-l="Qta">${r.q==null?'<span class="hint">non gestita</span>':`<span class="b ${r.q<=0?'r':r.q<=2?'o':'k'}">${r.q<=0?'Esaurita':r.q}</span>`}</td>
+        <td data-l="Ultimo carico">${esc(mgLC(r.a,r.t))}</td>
         <td data-l="Prezzo">${eur(r.a.prezzo)}</td><td data-l="Stato">${r.a.attivo?'Attivo':'Non attivo'}</td>
-        <td class="ac" style="white-space:nowrap"><button class="mini" data-ra="${i}" style="background:var(--yel);font-weight:700"${r.q!=null&&r.q<=0?' disabled':''}>Assegna</button><button class="mini" data-me="${esc(r.a.id)}">✏️</button></td></tr>`).join('')+'</table></div>'
+        <td class="ac" style="white-space:nowrap"><button class="mini" data-ra="${i}" style="background:var(--yel);font-weight:700"${r.q!=null&&r.q<=0?' disabled':''}>Assegna</button><button class="mini" data-rc="${i}">＋ Carico</button><button class="mini" data-me="${esc(r.a.id)}">✏️</button></td></tr>`).join('')+'</table></div>'
       :'<p style="text-align:center;color:#5b6280">Nessun articolo. Aggiungi il primo con «+ Nuovo articolo».</p>';
     document.querySelectorAll('[data-ra]').forEach(b=>b.onclick=()=>{const r=MG.rows[b.dataset.ra];magAss(r.a,r.t)});
+    document.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{const r=MG.rows[b.dataset.rc];magCarico(r.a,r.t)});
     document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>magForm(f(b.dataset.me)));
     return;
   }
   $('#cnt').textContent=L.length+(L.length===1?' articolo':' articoli')+(L.length!==all.length?' su '+all.length:'');
-  $('#mgl').innerHTML=L.length?'<div class="mgg">'+L.map(a=>`<div class="bc${a.attivo?'':' old'}"><div class="bh">${esc(a.desc)}${a.attivo?'':'<span class="b" style="background:#e6e8f0">Non attivo</span>'}</div>
+  $('#mgl').innerHTML=L.length?'<div class="mgg">'+L.map(a=>{const T=mgT(a),tot=T.reduce((s,x)=>s+(x.q>0?x.q:0),0),ges=T.some(x=>x.q!=null);
+    return `<div class="bc${a.attivo?'':' old'}"><div class="mgk"><div class="mgk-l"><div class="bh">${esc(a.desc)}${a.attivo?'':'<span class="b" style="background:#e6e8f0">Non attivo</span>'}</div>
     <div class="bm">Cod. ${esc(a.codice)}</div><div class="mgp">${eur(a.prezzo)}</div>
-    <div class="mgs">${mgT(a).map(x=>`<span class="b${x.q!=null?(x.q<=0?' r':x.q<=2?' o':''):''}">${esc(x.t)}${x.q!=null?' · '+x.q:''}</span>`).join('')}</div>
-    <div><button class="mini" data-as="${esc(a.id)}" style="background:var(--yel);font-weight:700">Assegna</button><button class="mini" data-me="${esc(a.id)}">✏️</button><button class="mini d" data-md="${esc(a.id)}">🗑</button></div></div>`).join('')+'</div>'
+    <div><button class="mini" data-as="${esc(a.id)}" style="background:var(--yel);font-weight:700">Assegna</button><button class="mini" data-me="${esc(a.id)}">✏️</button><button class="mini d" data-md="${esc(a.id)}">🗑</button></div></div>
+    <div class="mgk-r"><table class="mgt"><tr><th>Taglia</th><th>Qta</th></tr>${T.map(x=>`<tr><td>${esc(x.t)}</td><td>${x.q==null?'—':`<span class="b${x.q<=0?' r':x.q<=2?' o':''}">${x.q}</span>`}</td></tr>`).join('')}${ges?`<tr class="tt"><td>Totale</td><td>${tot}</td></tr>`:''}</table></div></div></div>`}).join('')+'</div>'
     :'<p style="text-align:center;color:#5b6280">Nessun articolo. Aggiungi il primo con «+ Nuovo articolo».</p>';
   document.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>magAss(f(b.dataset.as)));
   document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>magForm(f(b.dataset.me)));
@@ -1837,6 +1854,23 @@ function magList(){
     $('#msg').innerHTML=LD('Eliminazione in corso…');
     try{await post({action:'magazzino',op:'elimina',id:a.id,r:a.r});magPage(++viewSeq)}catch(e){err(e)}
   });
+}
+function magCarico(a,t){
+  const md=document.createElement('div');md.id='md';
+  md.innerHTML=`<div class="box"><h2 style="margin:0">Carico magazzino</h2>
+    <p class="hint" style="font-size:14px"><b>${esc(a.desc)}</b> · cod. ${esc(a.codice)} · taglia ${esc(t)}</p>
+    <label>Quantità caricata<input id="cq" type="number" min="1" step="1" inputmode="numeric"></label>
+    <label>Data del carico<input id="cd" type="date" value="${iToday()}"></label>
+    <label>Note (facoltative, es. n° DDT)<input id="cn" maxlength="120"></label>
+    <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Registra carico</button></div></div>`;
+  document.body.append(md);$('#mc').onclick=()=>md.remove();
+  $('#ms').onclick=async()=>{
+    const n=parseInt($('#cq').value,10);
+    if(!(n>0)){$('#me').textContent='Inserisci una quantità maggiore di zero.';return}
+    $('#ms').disabled=true;$('#me').textContent='';
+    try{await post({action:'magazzino',op:'carico',id:a.id,r:a.r,taglia:t,qta:n,data:$('#cd').value,note:$('#cn').value});md.remove();cClear();await magPage(++viewSeq);$('#msg').innerHTML='<div class="ok">✓ Carico registrato</div>'}
+    catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
+  };
 }
  
 function magForm(a){
