@@ -1793,17 +1793,7 @@ async function magPage(seq){
     $('#msg').textContent='';setU(r.user);MG.d=r.data;MG.st=null;magDraw();
   }catch(e){if(seq===viewSeq)err(e)}
 }
-const mgLst=s=>String(s||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean);
-function mgT(a){const g={};mgLst(a.giac).forEach(x=>{const m=/^(.+?)\s*[=:]\s*(-?\d+)$/.exec(x);if(m)g[m[1].trim()]=Number(m[2])});
-  const t=mgLst(a.taglie);return(t.length?t:['Unica']).map(x=>({t:x,q:Object.prototype.hasOwnProperty.call(g,x)?g[x]:null}))}
-async function magPage(seq){
-  $('#msg').innerHTML=LD();$('#out').innerHTML='';
-  try{
-    const r=await post({action:'magazzino',op:'lista'});
-    if(seq!==viewSeq)return;
-    $('#msg').textContent='';setU(r.user);MG.d=r.data;MG.st=null;magDraw();
-  }catch(e){if(seq===viewSeq)err(e)}
-}
+
  function magDraw(){
   $('#out').innerHTML=`<div class="tools"><button class="rst${MG.tab==='a'?' on':''}" data-mt="a">Articoli</button><button class="rst${MG.tab==='s'?' on':''}" data-mt="s">Assegnazioni</button></div><div id="mgb"></div>`;
   document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{MG.tab=b.dataset.mt;magDraw()});
