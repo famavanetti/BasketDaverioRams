@@ -221,11 +221,48 @@ table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{text
 <div class="ex"><b>Esempio.</b> Arriva la richiesta di Sara Gallo (Under 12). L’approvazione crea in un colpo ragazza, genitore, legame, tesseramento, iscrizione e consensi. Se il genitore c’è già (fratello iscritto), viene collegato e non duplicato.</div>
 </div></details>
 
-<details class="t" data-r="SD"><summary>Magazzino: articoli, assegnazioni e resi<span class="rl">Segreteria · Admin</span></summary><div>
-<ul><li><b>Articoli:</b> <span class="bt y">+ Nuovo articolo</span> con codice, descrizione, prezzo, taglie (separate da virgola) e giacenze facoltative nel formato <kbd>S=5, M=3, L=2</kbd>. I pezzi a 2 o meno sono segnati in giallo, a zero in rosso e non si possono assegnare.</li>
-<li><b>Assegna:</b> scegli l’atleta, la taglia, se è già consegnato e il pagamento: nessun addebito, da pagare (crea la riga in Pagamenti) o già pagato (con modalità). La giacenza si aggiorna da sola e il materiale compare nella scheda.</li>
-<li><b>Assegnazioni:</b> storico con filtri per atleta, materiale, stato (da consegnare, in carico, restituito) e date. <span class="bt">↩ Reso</span> registra la restituzione e chiede se il pezzo rientra in magazzino o va scartato.</li></ul>
-<div class="ex"><b>Esempio.</b> Articolo «Divisa gara» 39,00 €, taglie «8 anni, 10 anni, 12 anni», giacenze «8 anni=4, 10 anni=6, 12 anni=2». Assegni la taglia 10 a Luca, «Da pagare»: la giacenza scende a 5 e in Pagamenti trovi 39,00 € da incassare.</div>
+<details class="t" data-r="SD"><summary>Magazzino: articoli, carichi, assegnazioni e resi<span class="rl">Segreteria · Admin</span></summary><div>
+<p>La voce <b>Magazzino</b> ha due schede: <span class="bt">Articoli</span> e <span class="bt">Assegnazioni</span>.</p>
+
+<p><b>Scheda Articoli: due modi di vedere</b></p>
+<ul>
+<li><span class="bt">Dettaglio per taglia</span> (predefinita): <b>una riga per ogni taglia</b>, con codice, articolo, taglia, quantità, ultimo carico, prezzo e stato.</li>
+<li><span class="bt">Schede</span>: una scheda per articolo, con le taglie raggruppate.</li>
+<li>Sopra l'elenco la <b>ricerca</b> filtra per codice o descrizione, anche senza accenti, e una riga di riepilogo mostra articoli, taglie e pezzi a magazzino.</li>
+</ul>
+<div class="ex"><b>Esempio.</b> Scrivi «kit» nella ricerca. Il riepilogo diventa «1 articolo su 12 · 8 taglie · 41 pezzi a magazzino».</div>
+
+<p><b>Leggere la quantità</b></p>
+<table><tr><th>Badge</th><th>Significato</th></tr>
+<tr><td><span class="bt" style="background:#c6e0b4">12</span></td><td>Pezzi disponibili (3 o più)</td></tr>
+<tr><td><span class="bt" style="background:#ffe699">2</span></td><td>Scorta bassa (2 pezzi o meno)</td></tr>
+<tr><td><span class="bt" style="background:#f8cbad">Esaurita</span></td><td>Zero pezzi: il pulsante Assegna è disattivato</td></tr>
+<tr><td><span class="hint">non gestita</span></td><td>Per quella taglia non hai inserito la giacenza: il sistema non la scala e non la blocca</td></tr></table>
+<p>Le righe degli articoli <b>non attivi</b> sono attenuate.</p>
+
+<p><b>Pulsanti su ogni riga</b></p>
+<ul>
+<li><span class="bt y">Assegna</span>: assegna quella taglia a un atleta.</li>
+<li><span class="bt">＋ Carico</span>: registra l'arrivo di nuovi pezzi di quella taglia.</li>
+<li><span class="bt">✏️</span>: modifica l'articolo.</li>
+</ul>
+<p>La colonna <b>Ultimo carico</b> mostra la quantità e la data dell'ultimo arrivo registrato per quella taglia (es. «+10 · 12/12/2026»). Se non ci sono carichi vedi «—».</p>
+
+<p><b>Creare o modificare un articolo</b></p>
+<p>Con <span class="bt y">+ Nuovo articolo</span> (o ✏️) compili:</p>
+<ul>
+<li><b>Codice, descrizione, prezzo.</b></li>
+<li><b>Taglie</b>, separate da virgola. Se lasci vuoto, l'articolo è a <b>taglia unica</b>.</li>
+<li><b>Giacenze per taglia</b> (facoltativo), nel formato <kbd>8 anni=13; 10 anni=6; S=3</kbd>. Puoi separare con virgola o punto e virgola.</li>
+<li><b>Stato</b>: Attivo / Non attivo.</li></ul>
+<div class="nt">Se compili le giacenze, ogni assegnazione scala la quantità e le taglie a zero non si possono assegnare. Per la taglia unica scrivi <kbd>Unica=10</kbd>. Una taglia non elencata nelle giacenze risulta «non gestita».</div>
+
+<p><b>Assegnare materiale</b></p>
+<p>Premi Assegna sulla riga, scegli l'atleta e indica se è già consegnato. Poi scegli il pagamento: nessun addebito, <i>da pagare</i> (crea la riga in Pagamenti) o <i>già pagato</i> (con modalità). La giacenza si aggiorna da sola e il materiale compare nella scheda dell'atleta.</p>
+<div class="ex"><b>Esempio.</b> «Kit allenamento» 38,00 €, giacenze «8 anni=13; 10 anni=6». Dalla riga «10 anni» premi Assegna per Luca, «Da pagare»: la giacenza scende a 5 e in Pagamenti trovi 38,00 € da incassare.</div>
+
+<p><b>Scheda Assegnazioni e resi</b></p>
+<p>È lo storico, con filtri per atleta, materiale, stato (da consegnare, in carico, restituito) e date. <span class="bt">↩ Reso</span> registra la restituzione e chiede se il pezzo rientra in magazzino o va scartato.</p>
 </div></details>
 
 <h2 class="ch" id="c9">9. Amministrazione</h2>
