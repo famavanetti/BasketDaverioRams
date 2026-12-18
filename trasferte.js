@@ -112,7 +112,8 @@ function trTabD() {
     <button class="mdc" data-dm="checklist"><b>Checklist di partenza</b><span>Semaforo dei documenti con casella «presente» per l’appello alla partenza.</span></button>
     <button class="mdc" data-dm="contatti"><b>Contatti di emergenza</b><span>Nome, codice fiscale e telefono del genitore di ciascuno. Riservato allo staff.</span></button>
     <button class="mdc" data-dm="autorizzazione"><b>Autorizzazioni dei genitori</b><span>Un modulo per ogni minorenne (${nm}), precompilato, da far firmare.</span></button></div>
-    <p class="hint" style="margin-top:12px">Per le allergie usa «Elenco allergie» in Genera documenti (scegli il gruppo).</p>`;
+      <div class="card trp" style="margin-top:12px"><h3 style="margin:0 0 6px;color:var(--navy)">⚠ Allergie e intolleranze<span class="n">${A.length}</span></h3>
+    ${A.length ? A.map(p => `<div style="padding:6px 0;border-top:1px solid #e6e8f0"><b>${esc(p.nome)}</b> <small style="color:#5b6280">${esc(p.tipo)}</small>${p.voci.map(v => `<div>• ${esc(v.sost || v.tipo)}${v.tipo && v.sost ? ' <small style="color:#5b6280">(' + esc(v.tipo) + ')</small>' : ''}${v.grav ? ' <span class="b ' + (/grav|anafil|sever/i.test(v.grav) ? 'r' : 'o') + '">' + esc(v.grav) + '</span>' : ''}${v.reaz ? '<br><small>Reazione: ' + esc(v.reaz) + '</small>' : ''}${v.farm ? '<br><small>Farmaco: ' + esc(v.farm) + '</small>' : ''}</div>`).join('')}</div>`).join('') + `<div style="margin-top:8px"><button class="rst" data-dm="allergie" style="background:var(--yel);font-weight:700">🖨 Stampa elenco allergie</button></div>` : '<p class="hint">Nessun partecipante ha allergie o intolleranze registrate.</p>'}</div>`;
   document.querySelectorAll('[data-dm]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try { const r = (await post({ action: 'trasferta', op: 'doc', id: TRS.cur.id, r: TRS.cur.r, modello: b.dataset.dm })).data; trDocView(r, b.dataset.dm); }
