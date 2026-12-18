@@ -93,7 +93,14 @@ function trTabP() {
 }
 async function trCampo(pr, f, v) {
   const p = TRS.d.parts.find(x => x.r === pr);
-  try { await post({ action: 'trasferta', op: 'campo', id: TRS.cur.id, pr: pr, pid: p.pid, campo: f, valore: v }); await trLoad(true); } catch (e) { err(e); }
+  if (f === 'Stanza') { // le stanze cambiano anche gli avvisi: serve il ricalcolo del server
+    try { await post({ action: 'trasferta', op: 'campo', id: TRS.cur.id, pr: pr, pid: p.pid, campo: f, valore: v }); await trLoad(true); } catch (e) { err(e); }
+    return;
+  }
+  const c = p.chk.find(z => z.f === f), prev = c && c.st;
+  if (c) { c.st = v === 'Sì' ? 'ok' : 'ko'; c.txt = v === 'Sì' ? '' : 'Mancante'; p.mancano = p.chk.filter(z => z.st === 'ko').length; p.ok = !p.mancano; trDraw(); }
+  try { await post({ action: 'trasferta', op: 'campo', id: TRS.cur.id, pr: pr, pid: p.pid, campo: f, valore: v }); }
+  catch (e) { if (c) c.st = prev; err(e); trLoad(true); }
 }
 
 /* ---------- Scheda Stanze ---------- */
