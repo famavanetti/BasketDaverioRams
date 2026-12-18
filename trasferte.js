@@ -106,7 +106,7 @@ function trTabS() {
 
 /* ---------- Scheda Documenti ---------- */
 function trTabD() {
-  const nm = TRS.d.parts.filter(p => p.min).length;
+ const nm = TRS.d.parts.filter(p => p.min).length, A = TRS.d.parts.filter(p => p.voci && p.voci.length);
   $('#trbody').innerHTML = `<div class="mdl">
     <button class="mdc" data-dm="rooming"><b>Rooming list</b><span>Stanze e ospiti, da mandare all’hotel e alle famiglie.</span></button>
     <button class="mdc" data-dm="checklist"><b>Checklist di partenza</b><span>Semaforo dei documenti con casella «presente» per l’appello alla partenza.</span></button>
