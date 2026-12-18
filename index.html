@@ -1792,6 +1792,12 @@ async function magPage(seq){
     $('#msg').textContent='';setU(r.user);MG.d=r.data;MG.st=null;magDraw();
   }catch(e){if(seq===viewSeq)err(e)}
 }
+ function magDraw(){
+  $('#out').innerHTML=`<div class="tools"><button class="rst${MG.tab==='a'?' on':''}" data-mt="a">Articoli</button><button class="rst${MG.tab==='s'?' on':''}" data-mt="s">Assegnazioni</button></div><div id="mgb"></div>`;
+  document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{MG.tab=b.dataset.mt;magDraw()});
+  MG.tab==='a'?magArt():magSto();
+}
+
  function magArt(){
   $('#mgb').innerHTML=`<div class="tools"><input id="mq" type="search" placeholder="🔍 Cerca per codice o descrizione…" value="${esc(MG.q)}" autocomplete="off">
     <button class="rst${MG.v==='d'?' on':''}" data-mv="d">Dettaglio per taglia</button><button class="rst${MG.v==='s'?' on':''}" data-mv="s">Schede</button>
