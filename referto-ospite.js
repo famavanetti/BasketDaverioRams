@@ -9,7 +9,7 @@
   'use strict';
 
   /* >>> DA COMPILARE: indirizzo della Web App di Apps Script (quello che finisce con /exec) <<< */
-  var API_URL = 'INCOLLA_QUI_L_URL_DELLA_WEB_APP';
+  var API_URL = 'const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';';
 
   var TOK = (new URLSearchParams(location.search).get('inv') || '').toLowerCase();
   var GID = 'ospite';
