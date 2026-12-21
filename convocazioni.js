@@ -65,11 +65,12 @@ function convDetDraw(msg) {
     <div class="dk"><div class="t"><small>Ci sono</small><b>${si}</b></div><div class="t"><small>Non ci sono</small><b class="${no ? 'rd' : ''}">${no}</b></div><div class="t"><small>Senza risposta</small><b>${nr}</b></div></div>
     <div class="tools"><button class="rst" id="cvm" style="background:var(--yel);font-weight:700"${nr ? '' : ' disabled'}>✉ Email a chi non ha risposto (${nr})</button><button class="rst" id="cvu">↻ Aggiorna</button><button class="rst" id="cvx" style="background:#f8cbad;margin-left:auto">🗑 Elimina</button></div>
     <div id="cvs">${msg || ''}</div>
-    <div class="card"><table class="rt"><tr class="hd"><th>Atleta</th><th>Risposta</th><th>Motivo</th><th>Quando</th><th></th></tr>`
+    <div class="card"><table class="rt"><tr class="hd"><th>Atleta</th><th>Risposta</th><th>Motivo</th><th>Chi ha risposto</th><th>Quando</th><th></th></tr>`
     + R.map((r, i) => `<tr><td data-l="Atleta"><b>${esc(r.nome)}</b>${r.invio ? '<br><small style="color:#5b6280">email inviata il ' + esc(r.invio) + '</small>' : ''}</td>
         <td data-l="Risposta">${st(r)}</td><td data-l="Motivo">${esc(r.motivo)}</td>
-        <td data-l="Quando">${r.quando ? esc(r.quando) + (r.da && r.da !== 'Genitore' ? ' · ' + esc(r.da) : '') : ''}</td>
-        <td class="ac" style="white-space:nowrap"><button class="mini wa" data-w="${i}" title="Apri WhatsApp con il messaggio pronto" aria-label="Invia su WhatsApp">${WA_ICON}</button><button class="mini" data-m="${i}" title="Invia email"${r.dest.some(z => z.email) ? '' : ' disabled'}>✉</button><button class="mini" data-k="${i}" title="Copia link">🔗</button><button class="mini" data-s="${i}:Sì" title="Segna: ci sarà">✓</button><button class="mini" data-s="${i}:No" title="Segna: non ci sarà">✗</button><button class="mini" data-s="${i}:" title="Azzera">↺</button></td></tr>`).join('')
+        <td data-l="Chi ha risposto">${r.risposta && r.da ? esc(r.da === 'tu' ? 'inserita da te' : r.da) : ''}</td>
+        <td data-l="Quando">${r.quando ? esc(r.quando) : ''}</td>
+      <td class="ac" style="white-space:nowrap"><button class="mini wa" data-w="${i}" title="Apri WhatsApp con il messaggio pronto" aria-label="Invia su WhatsApp">${WA_ICON}</button><button class="mini" data-m="${i}" title="Invia email"${r.dest.some(z => z.email) ? '' : ' disabled'}>✉</button><button class="mini" data-k="${i}" title="Copia link">🔗</button><button class="mini" data-s="${i}:Sì" title="Segna: ci sarà">✓</button><button class="mini" data-s="${i}:No" title="Segna: non ci sarà">✗</button><button class="mini" data-s="${i}:" title="Azzera">↺</button></td></tr>`).join('')
     + '</table></div><p class="hint">✓ ✗ ↺ servono per inserire a mano la risposta (es. il genitore ha telefonato). Le email non contengono dati sensibili.</p>';
 
   const note = (t, ok) => { $('#cvs').innerHTML = `<div class="${ok ? 'ok' : 'ko'}" style="${ok ? 'font-size:15px;padding:10px' : ''}">${t}</div>`; };
