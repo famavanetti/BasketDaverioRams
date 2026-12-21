@@ -1,0 +1,61 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Conferma presenza</title><meta name="theme-color" content="#222d57"><link rel="icon" href="icon-192.png">
+<style>
+:root{--navy:#222d57;--yel:#ffe100}*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 Arial,sans-serif;background:#f4f5f9;color:#1a1f36}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+header img{height:44px}header h1{font-size:18px;margin:0}
+main{max-width:520px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px}
+h2{margin:0 0 4px;color:var(--navy)}.sub{color:#5b6280;font-size:14px;margin:0 0 10px}
+.row{display:flex;gap:10px;padding:5px 0}.row b{width:84px;flex:none;color:#5b6280;font-weight:400}
+.big{display:block;width:100%;min-height:64px;border:0;border-radius:14px;font:inherit;font-size:19px;font-weight:700;margin:8px 0;cursor:pointer}
+.si{background:#2f9e5b;color:#fff}.no{background:#fff;color:#b00;border:2px solid #d93636}
+.big[disabled]{opacity:.6}
+textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;margin-top:6px}
+.ok{background:#d9f2e0;color:#1a7a2e;font-weight:700;padding:14px;border-radius:12px;text-align:center;margin-bottom:12px}
+.ko{background:#fde2e2;color:#b00;padding:12px;border-radius:12px;margin-bottom:12px}
+.cur{background:var(--yel);color:var(--navy);border-radius:10px;padding:2px 10px;font-weight:700;font-size:14px}
+</style></head><body>
+<header><img src="logo.png" alt="Rams"><h1>Conferma presenza</h1></header>
+<main id="m"><p>Caricamento…</p></main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
+const T=new URLSearchParams(location.search).get('t')||'';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function call(b){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'convpub',t:T,...b})});
+  const j=await r.json();if(j.error)throw new Error(j.error);return j.data;
+}
+const dt=i=>new Date(i+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+let D=null;
+function draw(banner){
+  const d=D,row=(k,v)=>v?`<div class="row"><b>${k}</b><span>${esc(v)}</span></div>`:'';
+  const st=d.risposta==='Sì'?'<span class="cur">Hai confermato: ci sarà</span>':d.risposta==='No'?'<span class="cur">Hai risposto: non ci sarà</span>':'';
+  $('#m').innerHTML=(banner||'')+`<div class="card"><h2>${esc(d.titolo)}</h2><p class="sub">${esc(d.societa)} · ${esc(d.gruppo)}</p>
+    ${row('Atleta',d.atleta)}${row('Quando',dt(d.data)+(d.ora?' alle '+d.ora:''))}${row('Ritrovo',d.ritrovo?'ore '+d.ritrovo:'')}${row('Luogo',d.luogo)}${row('Note',d.note)}
+    <p style="margin:10px 0 0">${st}</p></div>`
+  +(d.chiusa?'<div class="ko">Questa convocazione è già passata: non è più possibile rispondere.</div>'
+   :`<div class="card"><b>${d.risposta?'Vuoi cambiare risposta?':'Ci sarà?'}</b>
+     <button class="big si" id="bs">✓ Ci sarà</button>
+     <label class="sub" for="mo" style="display:block;margin-top:10px">Se non ci sarà, puoi indicare il motivo (facoltativo)</label>
+     <textarea id="mo" rows="2" maxlength="200">${esc(d.motivo)}</textarea>
+     <button class="big no" id="bn">✗ Non ci sarà</button></div>`);
+  if($('#bs')){$('#bs').onclick=()=>send('Sì');$('#bn').onclick=()=>send('No')}
+}
+async function send(v){
+  document.querySelectorAll('.big').forEach(b=>b.disabled=true);
+  try{
+    await call({op:'rispondi',risposta:v,motivo:$('#mo').value});
+    D.risposta=v;D.motivo=v==='No'?$('#mo').value:'';
+    draw('<div class="ok">✓ Risposta registrata, grazie!</div>');window.scrollTo(0,0);
+  }catch(e){draw('<div class="ko">'+esc(e.message)+'</div>')}
+}
+(async()=>{
+  try{D=await call({op:'info'});draw()}
+  catch(e){$('#m').innerHTML='<div class="ko">'+esc(e.message)+'</div><p class="sub">Se il problema continua, contatta la segreteria.</p>'}
+})();
+</script></body></html>
