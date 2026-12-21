@@ -69,14 +69,7 @@ function convDetDraw(msg) {
     + R.map((r, i) => `<tr><td data-l="Atleta"><b>${esc(r.nome)}</b>${r.invio ? '<br><small style="color:#5b6280">email inviata il ' + esc(r.invio) + '</small>' : ''}</td>
         <td data-l="Risposta">${st(r)}</td><td data-l="Motivo">${esc(r.motivo)}</td>
         <td data-l="Quando">${r.quando ? esc(r.quando) + (r.da && r.da !== 'Genitore' ? ' · ' + esc(r.da) : '') : ''}</td>
-      <td class="ac" style="white-space:nowrap"><button class="mini wa" data-w="${i}" title="Apri WhatsApp con il messaggio pronto" aria-label="Invia su WhatsApp">${WA_ICON}</button><button class="mini" data-m="${i}" title="Invia email"${r.dest.some(z => z.email) ? '' : ' disabled'}>✉</button><button class="mini" data-k="${i}" title="Copia link">🔗</button><button class="mini" data-s="${i}:Sì" title="Segna: ci sarà">✓</button><button class="mini" data-s="${i}:No" title="Segna: non ci sarà">✗</button><button class="mini" data-s="${i}:" title="Azzera">↺</button></td></tr>`).join('')
-
-(function () {
-  const s = document.createElement('style');
-  s.textContent = '.mini.wa{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;min-width:34px}'
-    + '@media(max-width:700px){.mini.wa{min-width:40px;min-height:36px}}';
-  document.head.append(s);
-})();<button class="mini" data-m="${i}" title="Invia email"${r.dest.some(z => z.email) ? '' : ' disabled'}>✉</button><button class="mini" data-k="${i}" title="Copia link">🔗</button><button class="mini" data-s="${i}:Sì" title="Segna: ci sarà">✓</button><button class="mini" data-s="${i}:No" title="Segna: non ci sarà">✗</button><button class="mini" data-s="${i}:" title="Azzera">↺</button></td></tr>`).join('')
+        <td class="ac" style="white-space:nowrap"><button class="mini wa" data-w="${i}" title="Apri WhatsApp con il messaggio pronto" aria-label="Invia su WhatsApp">${WA_ICON}</button><button class="mini" data-m="${i}" title="Invia email"${r.dest.some(z => z.email) ? '' : ' disabled'}>✉</button><button class="mini" data-k="${i}" title="Copia link">🔗</button><button class="mini" data-s="${i}:Sì" title="Segna: ci sarà">✓</button><button class="mini" data-s="${i}:No" title="Segna: non ci sarà">✗</button><button class="mini" data-s="${i}:" title="Azzera">↺</button></td></tr>`).join('')
     + '</table></div><p class="hint">✓ ✗ ↺ servono per inserire a mano la risposta (es. il genitore ha telefonato). Le email non contengono dati sensibili.</p>';
 
   const note = (t, ok) => { $('#cvs').innerHTML = `<div class="${ok ? 'ok' : 'ko'}" style="${ok ? 'font-size:15px;padding:10px' : ''}">${t}</div>`; };
