@@ -307,6 +307,7 @@ async function load(a){
   const act=a==='staff'?'persone':a==='dashboard'?'scadenze':a;
   if(a==='admin')return adminPage(undefined,seq);
   if(a==='presenze')return presenzePage(seq);
+ if(a==='convocazioni')return convPage(seq);
  if(a==='referti')return refPage(seq);
   if(a==='richieste')return richPage(seq);
      if(a==='magazzino')return magPage(seq);
