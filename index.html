@@ -307,6 +307,7 @@ async function load(a){
   const act=a==='staff'?'persone':a==='dashboard'?'scadenze':a;
   if(a==='admin')return adminPage(undefined,seq);
   if(a==='presenze')return presenzePage(seq);
+ if(a==='referti')return refPage(seq);
   if(a==='richieste')return richPage(seq);
      if(a==='magazzino')return magPage(seq);
   if(a==='trasferte')return trPage(seq);
@@ -2019,5 +2020,5 @@ async function r730Excel(){
 }
 function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
- </script><script src="trasferte.js"></script><script src="allergie.js"></script></body></html>
+<script src="trasferte.js"></script><script src="allergie.js"></script><script src="referto-gestione.js"></script>
 
