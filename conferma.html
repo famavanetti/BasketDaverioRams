@@ -14,7 +14,7 @@ h2{margin:0 0 4px;color:var(--navy)}.sub{color:#5b6280;font-size:14px;margin:0 0
 .big{display:block;width:100%;min-height:64px;border:0;border-radius:14px;font:inherit;font-size:19px;font-weight:700;margin:8px 0;cursor:pointer}
 .si{background:#2f9e5b;color:#fff}.no{background:#fff;color:#b00;border:2px solid #d93636}
 .big[disabled]{opacity:.6}
-textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;margin-top:6px}
+select,input,textarea{width:100%;background:#fff;font:inherit;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;margin-top:6px}
 .ok{background:#d9f2e0;color:#1a7a2e;font-weight:700;padding:14px;border-radius:12px;text-align:center;margin-bottom:12px}
 .ko{background:#fde2e2;color:#b00;padding:12px;border-radius:12px;margin-bottom:12px}
 .cur{background:var(--yel);color:var(--navy);border-radius:10px;padding:2px 10px;font-weight:700;font-size:14px}
@@ -31,7 +31,7 @@ async function call(b){
   const j=await r.json();if(j.error)throw new Error(j.error);return j.data;
 }
 const dt=i=>new Date(i+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-let D=null;
+let D=null,CHI={rel:'',nome:''};
 function draw(banner){
   const d=D,row=(k,v)=>v?`<div class="row"><b>${k}</b><span>${esc(v)}</span></div>`:'';
   const st=d.risposta==='Sì'?'<span class="cur">Hai confermato: ci sarà</span>':d.risposta==='No'?'<span class="cur">Hai risposto: non ci sarà</span>':'';
@@ -40,6 +40,10 @@ function draw(banner){
     <p style="margin:10px 0 0">${st}</p></div>`
   +(d.chiusa?'<div class="ko">Questa convocazione è già passata: non è più possibile rispondere.</div>'
    :`<div class="card"><b>${d.risposta?'Vuoi cambiare risposta?':'Ci sarà?'}</b>
+     <label class="sub" for="re" style="display:block;margin-top:10px">Chi risponde?</label>
+     <select id="re"><option value="">— scegli —</option>${['Madre','Padre','Tutore','Altro'].map(x=>`<option${x===CHI.rel?' selected':''}>${x}</option>`).join('')}</select>
+     <input id="nm" maxlength="80" placeholder="Nome e cognome" aria-label="Nome e cognome di chi risponde" autocomplete="name" value="${esc(CHI.nome)}">
+     <p id="av" style="color:#b00;margin:6px 0 0"></p>
      <button class="big si" id="bs">✓ Ci sarà</button>
      <label class="sub" for="mo" style="display:block;margin-top:10px">Se non ci sarà, puoi indicare il motivo (facoltativo)</label>
      <textarea id="mo" rows="2" maxlength="200">${esc(d.motivo)}</textarea>
@@ -47,9 +51,11 @@ function draw(banner){
   if($('#bs')){$('#bs').onclick=()=>send('Sì');$('#bn').onclick=()=>send('No')}
 }
 async function send(v){
+  CHI={rel:$('#re').value,nome:$('#nm').value.trim()};
+  if(!CHI.rel||!CHI.nome){$('#av').textContent='Indica chi risponde: scegli la relazione e scrivi nome e cognome.';return}
   document.querySelectorAll('.big').forEach(b=>b.disabled=true);
   try{
-    await call({op:'rispondi',risposta:v,motivo:$('#mo').value});
+    await call({op:'rispondi',risposta:v,motivo:$('#mo').value,chi:CHI.rel+' · '+CHI.nome});
     D.risposta=v;D.motivo=v==='No'?$('#mo').value:'';
     draw('<div class="ok">✓ Risposta registrata, grazie!</div>');window.scrollTo(0,0);
   }catch(e){draw('<div class="ko">'+esc(e.message)+'</div>')}
