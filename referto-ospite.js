@@ -9,7 +9,7 @@
   'use strict';
 
   /* >>> DA COMPILARE: indirizzo della Web App di Apps Script (quello che finisce con /exec) <<< */
-  var API_URL = 'const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';';
+  var API_URL = 'INCOLLA_QUI_L_URL_DELLA_WEB_APP';
 
   var TOK = (new URLSearchParams(location.search).get('inv') || '').toLowerCase();
   var GID = 'ospite';
@@ -39,7 +39,16 @@
     '#ospov h2{font-size:20px;margin-bottom:10px}#ospov p{color:#c6cdf0;font-size:14px;line-height:1.5;margin-bottom:6px;white-space:pre-wrap}' +
     '#ospov .bt{display:block;width:100%;min-height:52px;margin-top:12px;font-size:15px;background:#ffd93a;color:#111}' +
     '#ospov .sp{width:34px;height:34px;border:4px solid #2a3570;border-top-color:#ffd93a;border-radius:50%;margin:0 auto 14px;animation:osp 1s linear infinite}' +
-    '@keyframes osp{to{transform:rotate(360deg)}}';
+    '@keyframes osp{to{transform:rotate(360deg)}}' +
+    /* telefono in verticale: una colonna in sequenza, il log sta in fondo e non copre i pulsanti */
+    '@media (orientation:portrait){' +
+    '.main{display:flex!important;flex-direction:column;gap:6px;overflow-y:auto!important;overflow-x:hidden;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}' +
+    '.main>.fl{order:1;flex:none}' +
+    '.main>.court{order:2;flex:none;height:clamp(200px,36dvh,440px);min-height:0}' +
+    '.main>.pl{order:3;flex:none;height:92px}' +
+    '.main>.ac{order:4;flex:none}' +
+    '.main>.log{order:5;flex:none;max-height:none!important;overflow:visible}' +
+    '}';
   document.head.appendChild(st);
   var ov = document.createElement('div'); ov.id = 'ospov'; document.body.appendChild(ov);
   var pill = document.createElement('div'); pill.id = 'ospbar'; document.body.appendChild(pill);
@@ -263,7 +272,7 @@
     try { S = JSON.parse(ls(KS) || '{}') || {}; } catch (e) { S = {}; }
     S.known = S.known || {};
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('referto-sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () { swState = 1; paint(); }, function () { swState = 2; paint(); });
+      navigator.serviceWorker.register('referto-sw.js', { scope: './referto_tiri.html' }).then(function () { return navigator.serviceWorker.ready; }).then(function () { swState = 1; paint(); }, function () { swState = 2; paint(); });
     } else swState = 2;
     setInterval(loop, 2500);
     addEventListener('online', function () { nextTry = 0; loop(); });
