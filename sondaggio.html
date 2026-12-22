@@ -1,0 +1,64 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Rispondi</title><meta name="theme-color" content="#222d57"><link rel="icon" href="icon-192.png">
+<style>
+:root{--navy:#222d57;--yel:#ffe100}*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 Arial,sans-serif;background:#f4f5f9;color:#1a1f36}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+header img{height:44px}header h1{font-size:18px;margin:0}
+main{max-width:520px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px}
+h2{margin:0 0 4px;color:var(--navy)}.sub{color:#5b6280;font-size:14px;margin:0 0 10px}
+.row{display:flex;gap:10px;padding:5px 0}.row b{width:84px;flex:none;color:#5b6280;font-weight:400}
+.opt{display:block;width:100%;min-height:58px;border:2px solid #d5d8e6;border-radius:14px;background:#fff;font:inherit;font-size:18px;font-weight:700;margin:8px 0;cursor:pointer;color:var(--navy)}
+.opt.on{background:var(--yel);border-color:var(--yel)}
+.go{display:block;width:100%;min-height:58px;border:0;border-radius:14px;background:var(--navy);color:#fff;font:inherit;font-size:18px;font-weight:700;margin-top:12px;cursor:pointer}
+.go[disabled]{opacity:.5}
+input,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #d5d8e6;border-radius:10px;margin-top:4px}
+label{display:block;color:#5b6280;font-size:14px;margin-top:12px}
+.ok{background:#d9f2e0;color:#1a7a2e;font-weight:700;padding:14px;border-radius:12px;text-align:center;margin-bottom:12px}
+.ko{background:#fde2e2;color:#b00;padding:12px;border-radius:12px;margin-bottom:12px}
+.cur{background:var(--yel);color:var(--navy);border-radius:10px;padding:2px 10px;font-weight:700;font-size:14px}
+</style></head><body>
+<header><img src="logo.png" alt="Rams"><h1>Daverio Rams</h1></header>
+<main id="m"><p>Caricamento…</p></main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
+const T=new URLSearchParams(location.search).get('t')||'';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function call(b){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'sondpub',t:T,...b})});
+  const j=await r.json();if(j.error)throw new Error(j.error);return j.data;
+}
+const dt=i=>new Date(i+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+let D=null,SEL='';
+function draw(banner){
+  const d=D,disp=d.tipo==='Disponibilità',row=(k,v)=>v?`<div class="row"><b>${k}</b><span>${esc(v)}</span></div>`:'';
+  const cur=d.risposta?`<p style="margin:10px 0 0"><span class="cur">Risposta attuale: ${esc(d.risposta)}${d.numero!==''&&d.chiedeNumero?' ('+esc(d.numero)+' persone)':''}</span></p>`:'';
+  $('#m').innerHTML=(banner||'')+`<div class="card"><h2>${esc(d.titolo)}</h2><p class="sub">${esc(d.societa)}${d.gruppo&&d.gruppo!=='Tutti'?' · '+esc(d.gruppo):''}</p>
+    ${disp?'':`<p style="margin:0 0 6px"><b>${esc(d.domanda)}</b></p>`}
+    ${row('Atleta',d.atleta)}${row('Quando',d.data?dt(d.data)+(d.ora?' alle '+d.ora:''):'')}${row('Luogo',d.luogo)}${cur}</div>`
+  +(d.chiuso?'<div class="ko">Questo sondaggio è chiuso: non è più possibile rispondere.</div>'
+   :`<div class="card"><b>${disp?'Sei disponibile?':d.risposta?'Vuoi cambiare risposta?':'La tua risposta'}</b>
+     ${d.opzioni.map((o,i)=>`<button class="opt${o===SEL?' on':''}" data-i="${i}">${esc(o)}</button>`).join('')}
+     ${d.chiedeNumero?`<label>Quante persone? <input id="nu" type="number" inputmode="numeric" min="0" max="30" value="${esc(d.numero===''?1:d.numero)}"></label>`:''}
+     <label>Nota (facoltativa)<textarea id="no" rows="2" maxlength="200">${esc(d.nota)}</textarea></label>
+     <button class="go" id="go"${SEL?'':' disabled'}>Invia risposta</button></div>`);
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{SEL=d.opzioni[b.dataset.i];const n=$('#nu')?$('#nu').value:'',t=$('#no')?$('#no').value:'';D.nota=t;if(D.chiedeNumero)D.numero=n;draw()});
+  if($('#go'))$('#go').onclick=send;
+}
+async function send(){
+  $('#go').disabled=true;
+  try{
+    await call({op:'rispondi',risposta:SEL,numero:$('#nu')?$('#nu').value:'',nota:$('#no').value});
+    D.risposta=SEL;D.nota=$('#no').value;if($('#nu'))D.numero=Number($('#nu').value)||0;
+    draw('<div class="ok">✓ Risposta registrata, grazie!</div>');window.scrollTo(0,0);
+  }catch(e){draw('<div class="ko">'+esc(e.message)+'</div>')}
+}
+(async()=>{
+  try{D=await call({op:'info'});SEL=D.risposta||'';draw()}
+  catch(e){$('#m').innerHTML='<div class="ko">'+esc(e.message)+'</div><p class="sub">Se il problema continua, contatta la segreteria.</p>'}
+})();
+</script></body></html>
