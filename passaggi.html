@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Passaggi trasferta</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5fa;--card:#fff;--tx:#222d57;--bd:#d5d8e6;--hi:#ffd83d}
+@media (prefers-color-scheme:dark){:root{--bg:#141929;--card:#1e2540;--tx:#eef0fa;--bd:#3b4368}}
+body{margin:0 auto;max-width:30rem;padding:16px;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+h1{font-size:1.4rem;margin:0 0 4px}
+.car{display:flex;justify-content:space-between;gap:12px;background:var(--card);border-left:6px solid var(--hi);padding:10px 12px;margin:8px 0}
+label{display:block;margin:10px 0}
+input,select,button{box-sizing:border-box;width:100%;font:inherit;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx)}
+button{background:var(--hi);color:#222d57;font-weight:700}
+</style>
+</head>
+<body>
+<h1 id="ti">Caricamento…</h1>
+<p id="su"></p>
+<div id="li"></div>
+<form id="f" hidden>
+  <label>Cosa vuoi fare?<select id="tipo"><option value="auto">Offro un passaggio</option><option value="req">Cerco un passaggio</option></select></label>
+  <label><span id="ln"></span><input id="nome" required maxlength="60"></label>
+  <label>Telefono<input id="tel" type="tel" required></label>
+  <label><span id="lp"></span><input id="posti" type="number" min="1" max="8" value="1" required></label>
+  <label>Partenza da<input id="da" required maxlength="80" placeholder="es. parcheggio palestra"></label>
+  <label id="lo">Ora di partenza<input id="ora" type="time"></label>
+  <button id="b">Invia</button>
+  <p><small>Nome e telefono sono visibili solo allo staff della società, che li usa per organizzare i passaggi.</small></p>
+</form>
+<p id="me" role="status"></p>
+<script>
+const API = 'INCOLLA_QUI_URL_DELLA_WEB_APP'; // lo stesso indirizzo .../exec usato dalle altre pagine
+const $ = s => document.querySelector(s), T = new URLSearchParams(location.search).get('t');
+async function call(extra) {
+  const r = await (await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'passpub', t: T, ...extra }) })).json();
+  if (r.error) throw new Error(r.error);
+  return r.data;
+}
+function draw(d) {
+  $('#ti').textContent = d.titolo;
+  $('#su').textContent = [d.data.split('-').reverse().join('/'), d.gruppo, d.luogo].filter(Boolean).join(', ') + '. Persone che cercano un posto: ' + d.cercano;
+  $('#li').replaceChildren(...d.auto.map(a => {
+    const x = document.createElement('div'); x.className = 'car';
+    for (const s of ['Da ' + (a.da || 'da definire') + (a.ora ? ', ore ' + a.ora : ''), a.liberi ? 'Posti liberi: ' + a.liberi : 'Completa']) {
+      const e = document.createElement('span'); e.textContent = s; x.append(e);
+    }
+    return x;
+  }));
+  $('#f').hidden = d.chiuso;
+  if (d.chiuso) $('#me').textContent = 'La trasferta è passata.';
+}
+function tipo() {
+  const a = $('#tipo').value === 'auto';
+  $('#ln').textContent = a ? 'Il tuo nome e cognome' : 'Nome e cognome di chi viaggia';
+  $('#lp').textContent = a ? 'Posti che offri' : 'Posti che ti servono';
+  $('#lo').hidden = !a;
+}
+$('#tipo').onchange = tipo; tipo();
+$('#f').onsubmit = async e => {
+  e.preventDefault(); $('#b').disabled = true; $('#me').textContent = 'Invio in corso…';
+  try {
+    const p = { op: 'invia' };
+    for (const k of ['tipo', 'nome', 'tel', 'posti', 'da', 'ora']) p[k] = $('#' + k).value;
+    draw(await call(p));
+    $('#f').reset(); tipo();
+    $('#me').textContent = 'Inviato. Lo staff ti contatterà per l’abbinamento.';
+  } catch (x) { $('#me').textContent = x.message; }
+  $('#b').disabled = false;
+};
+call({}).then(draw).catch(x => { $('#ti').textContent = 'Passaggi'; $('#me').textContent = x.message; });
+</script>
+</body>
+</html>
