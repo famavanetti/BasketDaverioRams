@@ -32,7 +32,7 @@ button{background:var(--hi);color:#222d57;font-weight:700}
 </form>
 <p id="me" role="status"></p>
 <script>
-const API = 'INCOLLA_QUI_URL_DELLA_WEB_APP'; // lo stesso indirizzo .../exec usato dalle altre pagine
+const API = 'https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec'; // lo stesso indirizzo .../exec usato dalle altre pagine
 const $ = s => document.querySelector(s), T = new URLSearchParams(location.search).get('t');
 async function call(extra) {
   const r = await (await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'passpub', t: T, ...extra }) })).json();
