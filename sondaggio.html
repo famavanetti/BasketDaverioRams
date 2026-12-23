@@ -43,7 +43,7 @@ function draw(banner){
   +(d.chiuso?'<div class="ko">Questo sondaggio è chiuso: non è più possibile rispondere.</div>'
    :`<div class="card"><b>${disp?'Sei disponibile?':d.risposta?'Vuoi cambiare risposta?':'La tua risposta'}</b>
      ${d.opzioni.map((o,i)=>`<button class="opt${o===SEL?' on':''}" data-i="${i}">${esc(o)}</button>`).join('')}
-     ${d.chiedeNumero?`<label>Quante persone? <input id="nu" type="number" inputmode="numeric" min="0" max="30" value="${esc(d.numero===''?1:d.numero)}"></label>`:''}
+     ${d.chiedeNumero&&(d.positive||[]).indexOf(SEL)>=0?`<label>Quante persone? <input id="nu" type="number" inputmode="numeric" min="0" max="30" value="${esc(d.numero===''?1:d.numero)}"></label>`:''}
      <label>Nota (facoltativa)<textarea id="no" rows="2" maxlength="200">${esc(d.nota)}</textarea></label>
      <button class="go" id="go"${SEL?'':' disabled'}>Invia risposta</button></div>`);
   document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{SEL=d.opzioni[b.dataset.i];const n=$('#nu')?$('#nu').value:'',t=$('#no')?$('#no').value:'';D.nota=t;if(D.chiedeNumero)D.numero=n;draw()});
