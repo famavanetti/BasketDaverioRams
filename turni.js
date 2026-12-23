@@ -26,7 +26,18 @@ function turniDraw() {
   const on = (k, f) => document.querySelectorAll(`#out [data-${k}]`).forEach(b => b.onclick = () => f(...b.dataset[k].split(':'), b));
   $('#tun').onclick = turniForm;
   on('x', (i, vid) => { if (confirm('Togliere questo volontario?')) turniDo({ op: 'togli', id: TU.lista[i].id, vid }); });
-  on('p', (i, j) => { const nome = prompt('Nome e cognome del volontario'); if (nome) turniDo({ op: 'aggiungi', id: TU.lista[i].id, ruolo: TU.lista[i].ruoli[j].n, nome }); });
+  on('p', async (i, j) => {
+    const t = TU.lista[i], r = t.ruoli[j], liberi = r.p - t.vol.filter(v => v.r === r.n).length;
+    const testo = prompt(liberi > 1 ? 'Nomi e cognomi (fino a ' + liberi + '), separati da virgola' : 'Nome e cognome del volontario');
+    if (!testo) return;
+    const errori = [];
+    for (const nome of testo.split(',').map(x => x.trim()).filter(Boolean)) {
+      try { await post({ action: 'turni', op: 'aggiungi', id: t.id, ruolo: r.n, nome }); }
+      catch (e) { errori.push(nome + ': ' + e.message); }
+    }
+    await turniPage(++viewSeq);
+    if (errori.length) alert(errori.join('\n'));
+  });
   on('w', i => { const t = TU.lista[i]; window.open('https://wa.me/?text=' + encodeURIComponent('Cerchiamo volontari per ' + t.titolo + ' del ' + iFull(t.data) + '. Segnatevi qui: ' + link(t)), '_blank', 'noopener'); });
   on('c', async (i, b) => { try { await navigator.clipboard.writeText(link(TU.lista[i])); b.textContent = 'Copiato'; } catch (e) { prompt('Copia il link', link(TU.lista[i])); } });
   on('d', i => { if (confirm('Eliminare i turni di «' + TU.lista[i].titolo + '»?')) turniDo({ op: 'elimina', id: TU.lista[i].id }); });
