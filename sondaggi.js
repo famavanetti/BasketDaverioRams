@@ -5,6 +5,8 @@
    ===================================================================== */
 const SD = { d: null, sel: null, f: { q: '', r: '' } };
 const SDB = () => new URL('sondaggio.html', location.href).href;
+// da dove si è arrivati al dettaglio: 'conv' = pagina Convocazioni, 'sond' = pagina Sondaggi
+const sdBack = () => SD.ctx === 'conv' ? convPage(++viewSeq) : sondPage(++viewSeq);
 
 // pulsante «Sondaggi» visibile a chi vede «Presenze»
 (function () {
@@ -45,6 +47,7 @@ const sdChip = (s, o, n) => `<span class="b ${sdCls(s, o)}"${sdCls(s, o) ? '' : 
 const sdQuando = s => (s.data ? iFull(s.data) + (s.ora ? ' ore ' + s.ora : '') : '');
 
 async function sondPage(seq) {
+  SD.ctx = 'sond';
   $('#msg').innerHTML = LD(); $('#out').innerHTML = '';
   try {
     const r = await post({ action: 'sondaggio', op: 'lista' });
@@ -54,14 +57,13 @@ async function sondPage(seq) {
 }
 
 function sondDraw() {
-  const L = SD.d.lista;
-  $('#out').innerHTML = `<div class="tools"><button class="rst" id="sdn1" style="background:var(--yel);font-weight:700">+ Disponibilità partita/torneo</button><button class="rst" id="sdn2" style="background:var(--yel);font-weight:700">+ Sondaggio rapido</button><button class="rst" id="sdr">↻ Aggiorna</button></div>`
+  const L = SD.d.lista.filter(x => x.tipo !== 'Disponibilità'); // le disponibilità stanno nella pagina Convocazioni
+  $('#out').innerHTML = `<div class="tools"><button class="rst" id="sdn2" style="background:var(--yel);font-weight:700">+ Sondaggio rapido</button><button class="rst" id="sdr">↻ Aggiorna</button></div>`
     + (L.length ? L.map(x => `<div class="bc${x.chiuso ? ' old' : ''}" data-sd="${esc(x.id)}" style="cursor:pointer">
         <div class="bh">${esc(x.titolo)} <span class="b" style="background:#dbeafe">${esc(x.tipo)}</span>${x.chiuso ? '<span class="b" style="background:#e6e8f0">Chiuso</span>' : ''}</div>
         <div class="bm">${x.gruppo === 'Tutti' ? 'Tutta la società' : esc(x.gruppo)}${sdQuando(x) ? ' · ' + esc(sdQuando(x)) : ''}${x.luogo ? ' · ' + esc(x.luogo) : ''} · hanno risposto ${x.ris}/${x.tot}</div>
         ${x.opzioni.map(o => sdChip(x, o, x.conta[o] || 0)).join(' ')}</div>`).join('')
-      : '<p style="text-align:center;color:#5b6280">Nessuna disponibilità o sondaggio. Creane uno con i pulsanti qui sopra.</p>');
-  $('#sdn1').onclick = () => sondForm('Disponibilità');
+      : '<p style="text-align:center;color:#5b6280">Nessun sondaggio. Creane uno con il pulsante qui sopra.</p>');
   $('#sdn2').onclick = () => sondForm('Sondaggio');
   $('#sdr').onclick = () => sondPage(++viewSeq);
   document.querySelectorAll('[data-sd]').forEach(b => b.onclick = () => sondDet(b.dataset.sd));
@@ -90,7 +92,7 @@ function sondDetDraw(msg) {
     const x = R.filter(r => r.risposta === o), p = s.numero && sdPos(s, o) ? somma(x) : null;
     return `<div class="t"><small>${esc(o)}</small><b>${x.length}</b>${p !== null ? `<small>${p} persone</small>` : ''}</div>`;
   };
-  $('#out').innerHTML = `<button class="back bkp" id="sdb">← Sondaggi</button>
+  $('#out').innerHTML = `<button class="back bkp" id="sdb">← ${SD.ctx === 'conv' ? 'Convocazioni' : 'Sondaggi'}</button>
     <h2 style="margin:0 0 4px">${esc(s.titolo)}</h2>
     <p class="hint" style="font-size:14px;margin:0 0 4px">${esc(s.tipo)} · ${s.gruppo === 'Tutti' ? 'tutta la società' : esc(s.gruppo)}${sdQuando(s) ? ' · ' + esc(sdQuando(s)) : ''}${s.luogo ? ' · ' + esc(s.luogo) : ''}${s.chiuso ? ' · <b>chiuso</b>' : ''}</p>
     ${disp ? '' : `<p style="margin:0 0 8px"><b>${esc(s.domanda)}</b></p>`}
@@ -182,11 +184,11 @@ function sondDetDraw(msg) {
     $('#sdpr').onclick = () => { const w = $('#sdfr').contentWindow; w.focus(); w.print(); };
   };
 
-  $('#sdb').onclick = () => sondPage(++viewSeq);
+  $('#sdb').onclick = sdBack;
   $('#sdu').onclick = () => sondDet(s.id);
   $('#sdx').onclick = async () => {
     if (!confirm('Eliminare «' + s.titolo + '» con tutte le risposte?\nI link già inviati smettono di funzionare.')) return;
-    try { await post({ action: 'sondaggio', op: 'elimina', id: s.id }); sondPage(++viewSeq); } catch (e) { note(esc(e.message), false); }
+    try { await post({ action: 'sondaggio', op: 'elimina', id: s.id }); sdBack(); } catch (e) { note(esc(e.message), false); }
   };
   $('#sdm').onclick = e => { if (confirm('Inviare l’email a ' + nuovi + ' famiglie?')) invia(null, false, e.target); };
   $('#sds').onclick = e => { if (confirm('Inviare un sollecito a ' + soll + ' famiglie che hanno già ricevuto l’email ma non hanno risposto?')) invia(null, true, e.target); };
@@ -254,3 +256,33 @@ async function sondForm(tipo) {
     } catch (e) { $('#me').textContent = e.message; $('#ms').disabled = false; }
   };
 }
+
+// ---------- Pagina Convocazioni: passo 1 «Disponibilità», passo 2 «Convocazioni» ----------
+(function () {
+  const o = convDraw;
+  convDraw = function () {
+    o();
+    const t = document.querySelector('#out .tools'); if (!t) return;
+    const b = document.createElement('button');
+    b.className = 'rst'; b.id = 'cvdisp'; b.style.cssText = 'background:var(--yel);font-weight:700'; b.textContent = '+ Chiedi disponibilità';
+    b.onclick = async () => {
+      SD.ctx = 'conv';
+      try { if (!SD.d) SD.d = (await post({ action: 'sondaggio', op: 'lista' })).data; } catch (e) { return err(e); }
+      sondForm('Disponibilità');
+    };
+    t.prepend(b);
+    t.insertAdjacentHTML('afterend', '<h3 style="margin:12px 0 6px">1 · Disponibilità <small class="hint">chiedi chi può esserci</small></h3><div id="cvdl"><p class="hint">Carico…</p></div>'
+      + '<h3 style="margin:16px 0 6px">2 · Convocazioni <small class="hint">conferma dei convocati</small></h3>');
+    post({ action: 'sondaggio', op: 'lista' }).then(r => {
+      const box = $('#cvdl'); if (!box) return;
+      SD.d = r.data;
+      const L = r.data.lista.filter(x => x.tipo === 'Disponibilità' && !x.chiuso);
+      box.innerHTML = L.length ? L.map(x => `<div class="bc" data-sdc="${esc(x.id)}" style="cursor:pointer">
+          <div class="bh">${esc(x.titolo)} <span class="b" style="background:#dbeafe">Disponibilità</span></div>
+          <div class="bm">${esc(x.gruppo)}${sdQuando(x) ? ' · ' + esc(sdQuando(x)) : ''}${x.luogo ? ' · ' + esc(x.luogo) : ''} · hanno risposto ${x.ris}/${x.tot}</div>
+          ${x.opzioni.map(op => sdChip(x, op, x.conta[op] || 0)).join(' ')}</div>`).join('')
+        : '<p class="hint" style="margin:0 0 6px">Nessuna disponibilità aperta. Usa «+ Chiedi disponibilità» prima di convocare.</p>';
+      box.querySelectorAll('[data-sdc]').forEach(c => c.onclick = () => { SD.ctx = 'conv'; sondDet(c.dataset.sdc); });
+    }).catch(() => { const box = $('#cvdl'); if (box) box.innerHTML = '<p class="hint">Disponibilità non disponibili: controlla di aver aggiornato Code.gs.</p>'; });
+  };
+})();
