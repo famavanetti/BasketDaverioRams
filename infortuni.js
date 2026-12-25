@@ -140,3 +140,35 @@ const infBadge = x => `<span class="b ${infCls(x.gravita) || 'o'} inf" title="In
     return p;
   };
 })();
+
+// ---------- Avviso nelle Presenze (allenamento e partita) ----------
+const infTxt = x => esc(x.zona) + (x.prev ? ' · rientro ' + esc(iFull(x.prev).slice(0, 5)) : '');
+(function () {
+  const o = drawRosa;
+  drawRosa = function () {
+    o();
+    const r = PD;
+    if (!r || !r.atleti || !r.atleti.length) return;
+    infAttivi().then(M => {
+      const box = $('#pr'); if (PD !== r || !box || box.querySelector('#pinf')) return;
+      const inj = [];
+      box.querySelectorAll('.pb').forEach(b => {
+        const a = r.atleti[b.dataset.i], x = a && M[a.id];
+        if (!x || b.querySelector('.inf')) return;
+        b.insertAdjacentHTML('beforeend', `<small class="inf" style="display:block;font-size:12px;font-weight:700;color:${x.gravita === 'Grave' ? '#a61b1b' : '#b36b00'}">🩹 ${infTxt(x)}</small>`);
+        inj.push(esc(a.nome) + ' (' + infTxt(x) + ')');
+      });
+      if (inj.length && $('#pm')) $('#pm').insertAdjacentHTML('afterend', `<div id="pinf" style="background:#fff3cd;color:#7a5200;padding:10px 12px;border-radius:10px;margin:10px 0">🩹 <b>${inj.length === 1 ? '1 atleta con infortunio in corso' : inj.length + ' atleti con infortunio in corso'}:</b> ${inj.join(', ')}</div>`);
+    });
+  };
+  // tabella «Statistiche gruppo»: badge accanto al nome
+  const s = statGruppo;
+  statGruppo = async function () {
+    await s.apply(this, arguments);
+    const M = await infAttivi();
+    document.querySelectorAll('#pb tr.cl').forEach(tr => {
+      const x = M[tr.dataset.id], td = tr.children[0];
+      if (x && td && !td.querySelector('.inf')) td.insertAdjacentHTML('beforeend', infBadge(x));
+    });
+  };
+})();
