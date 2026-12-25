@@ -71,7 +71,6 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 }
 /* smartphone: scadenze come schede compatte (niente scorrimento laterale) e presenze su due righe */
 .pr-sel select,.pr-sel input{flex:1 1 0;min-width:0}
-.pr-tp .rst{flex:1 1 0;padding:12px 10px}
 @media(max-width:700px){
  #sl .card{padding:2px 10px;overflow-x:visible}
  #sl table,#sl tbody{display:block;width:100%}
@@ -564,13 +563,12 @@ function renderPres(){
   if(!PI.gruppi.length){$('#out').innerHTML='<p style="text-align:center">Nessun gruppo disponibile.</p>';return}
   $('#out').innerHTML=`<div class="tools"><button class="rst${PA.tab==='a'?' on':''}" data-pt="a">Appello</button><button class="rst${PA.tab==='s'?' on':''}" data-pt="s">Statistiche gruppo</button></div>
     <div class="tools pr-sel"><select id="pg">${PI.gruppi.map(g=>`<option${g===PA.g?' selected':''}>${esc(g)}</option>`).join('')}</select>${PA.tab==='a'?`<input id="pdt" type="date" value="${esc(PA.d)}" max="${esc(PI.oggi)}">`:''}</div>
-    ${PA.tab==='a'?`<div class="tools pr-tp"><button class="rst${PA.t==='Allenamento'?' on':''}" data-tp="Allenamento">Allenamento</button><button class="rst${PA.t==='Partita'?' on':''}" data-tp="Partita">Partita</button></div>`:''}<div id="pb"></div>`;
+    ${PA.tab==='a'?'<p class="hint" style="margin:0 2px 6px">Appello degli allenamenti. Per le partite usa <b>Convocazioni</b>.</p>':''}<div id="pb"></div>`;
   document.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{PA.tab=b.dataset.pt;renderPres()});
   $('#pg').onchange=e=>{PA.g=e.target.value;PA.tab==='a'?appelloRosa():statGruppo()};
   if(PA.tab==='a'){
     $('#pb').innerHTML='<div id="pr"></div>';
     $('#pdt').onchange=e=>{PA.d=e.target.value||PI.oggi;appelloRosa()};
-    document.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{PA.t=b.dataset.tp;document.querySelectorAll('[data-tp]').forEach(x=>x.classList.toggle('on',x===b));appelloRosa()});
     appelloRosa();
   }else statGruppo();
 }
@@ -625,9 +623,9 @@ async function presScheda(id,seq){
   try{
     const d=(await post({action:'presenze',id})).data;
     if(seq!==viewSeq||!$('#pres'))return;
-    const t=d.totale;
-    const testa=`<h3 style="margin:4px 0 8px">📊 Presenze · ${esc(d.stagione)}</h3>`;
-    if(!t.n){$('#pres').innerHTML=`<div class="card">${testa}<p class="hint">Nessun appello registrato in questa stagione.</p></div>`;return}
+    const t=d.allenamenti;
+    const testa=`<h3 style="margin:4px 0 8px">📊 Presenze agli allenamenti · ${esc(d.stagione)}</h3>`;
+    if(!t.n){$('#pres').innerHTML=`<div class="card">${testa}<p class="hint">Nessun appello di allenamento in questa stagione.</p></div>`;return}
     const lista=(titolo,tipo,s)=>{
       const L=(d.elenco||[]).filter(x=>x.tipo===tipo);
       return `<div style="flex:1 1 260px;min-width:0"><h3 style="margin:8px 0 4px">${titolo} <small>${s.p}/${s.n}</small></h3>`
@@ -636,7 +634,7 @@ async function presScheda(id,seq){
     };
     $('#pres').innerHTML=`<div class="card">${testa}
       <div><span class="pbig">${pcs(t)}</span> <span class="hint">${t.p} presenze su ${t.n}</span></div>
-      ${d.elenco?`<div style="display:flex;flex-wrap:wrap;gap:8px 32px;align-items:flex-start;margin-top:8px">${lista('Allenamenti','Allenamento',d.allenamenti)}${lista('Partite','Partita',d.partite)}</div>`
+      ${d.elenco?`<div style="display:flex;flex-wrap:wrap;gap:8px 32px;align-items:flex-start;margin-top:8px">${lista('Allenamenti','Allenamento',d.allenamenti)}</div>`
       :'<p class="hint">Dettaglio non disponibile: aggiorna Code.gs.</p>'}</div>`;
   }catch(e){/* il riquadro presenze è accessorio */}
 }
