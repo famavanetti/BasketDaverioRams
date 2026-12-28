@@ -35,27 +35,55 @@ startGame=function(id){var g=D.games.filter(function(z){return z.id===id})[0];
  if(g&&!g.roster&&g.sq&&roster(g.sq).length)return scegliConvocati(g,false);
  _sg(id)};
 
-/* ---- convocati: si scelgono all'inizio e si possono cambiare dal menu ---- */
+/* ---- convocati: si scelgono all'inizio e si possono cambiare dal menu ----
+   Se per questo gruppo e questa data esiste una convocazione compare l'interruttore «Dalla convocazione / A mano»:
+   - Dalla convocazione: spunta chi ha risposto «Ci sarà» o non ha ancora risposto, lascia fuori chi ha detto «Non ci sarà» e BLOCCA l'elenco.
+   - A mano: sblocca e scegli tu.
+   All'inizio partita è «Dalla convocazione»; dal menu 👥 Convocati (partita in corso) parte «A mano», per non cambiare l'elenco attuale. */
 var MAXR=12; /* giocatori a referto */
 function scegliConvocati(g,modifica){
  var tutti=roster(g.sq),ora={};(g.roster||[]).forEach(function(p){ora[p.pk]=1});
  var fisso={};if(modifica){R.log.forEach(function(e){if(e.pk)fisso[e.pk]=1;(e.on||[]).forEach(function(k){fisso[k]=1})});R.on.forEach(function(k){fisso[k]=1});D.shots.forEach(function(z){if(z.g===g.id)fisso[z.pk]=1})}
  var extra=(g.extra||[]).filter(function(p){return!p.t}).length,max=MAXR-extra;
  var sel={};tutti.forEach(function(p){if(ora[p.pk]||fisso[p.pk])sel[p.pk]=1});
+ var cv=null,modo=modifica?'man':'conv',tocc=0; /* cv = convocazione trovata per questa data (st: risposta di ogni atleta) */
  var m=document.createElement('div');m.className='mo';m.id='conv';m.style.zIndex=55;
- m.innerHTML='<div class="md" style="max-height:92vh;overflow:auto;width:min(520px,94vw)"><h3>Convocati · '+esc(g.sq)+'</h3><div class="hint">Tocca chi gioca questa partita: massimo '+MAXR+' a referto.'+(modifica?' Chi è già sceso in campo non si può togliere.':'')+'</div><div class="row" style="margin:8px 0"><button id="ct_all" style="min-height:44px">Tutti</button><button id="ct_no" style="min-height:44px">Nessuno</button></div><div id="ct_l"></div><div class="row" style="position:sticky;bottom:-16px;background:inherit;padding:10px 0"><button id="ct_x" style="min-height:48px">Annulla</button><button id="ct_ok" class="gold" style="min-height:48px"></button></div></div>';
+ m.innerHTML='<div class="md" style="max-height:92vh;overflow:auto;width:min(520px,94vw)"><h3>Convocati · '+esc(g.sq)+'</h3><div class="hint">Tocca chi gioca questa partita: massimo '+MAXR+' a referto.'+(modifica?' Chi è già sceso in campo non si può togliere.':'')+'</div><div id="ct_cv"></div><div class="row" style="margin:8px 0"><button id="ct_all" style="min-height:44px">Tutti</button><button id="ct_no" style="min-height:44px">Nessuno</button></div><div id="ct_l"></div><div class="row" style="position:sticky;bottom:-16px;background:inherit;padding:10px 0"><button id="ct_x" style="min-height:48px">Annulla</button><button id="ct_ok" class="gold" style="min-height:48px"></button></div></div>';
  document.body.appendChild(m);
  var q=function(i){return m.querySelector('#'+i)};
- function paint(){q('ct_l').innerHTML=tutti.map(function(p,i){var s=sel[p.pk];return'<button data-i="'+i+'" style="display:block;width:100%;min-height:44px;margin:4px 0;text-align:left;padding:0 12px'+(s?';background:var(--gold);color:#111':'')+'">'+(s?'✓ ':'')+'#'+esc(p.n)+' '+esc(p.nm)+'</button>'}).join('');
-  var n=Object.keys(sel).length;q('ct_ok').textContent=(modifica?'Salva':'Inizia')+' ('+(n+extra)+'/'+MAXR+')';q('ct_all').hidden=tutti.length>max}
- q('ct_l').onclick=function(e){var b=e.target.closest('[data-i]');if(!b)return;var k=tutti[+b.dataset.i].pk;if(fisso[k])return toast('È già sceso in campo');if(sel[k])delete sel[k];else{if(Object.keys(sel).length>=max)return toast('Massimo '+MAXR+' a referto: togli prima un giocatore');sel[k]=1}paint()};
+ function applicaConv(){sel={};var n=0;cv.extra=0;
+  tutti.forEach(function(p){if(fisso[p.pk]){sel[p.pk]=1;n++}});
+  tutti.forEach(function(p){var s=cv.st[p.pk];if(fisso[p.pk]||s===undefined||s==='No')return;if(n<max){sel[p.pk]=1;n++}else cv.extra++})}
+ function cvUi(){var b=q('ct_cv');
+  if(!cv){b.innerHTML='';return}
+  if(!cv.n){b.innerHTML='<div class="hint">Nessuna convocazione per questa data: scegli tu i convocati.</div>';return}
+  var no=Object.keys(cv.st).filter(function(k){return cv.st[k]==='No'}).length,ok=Object.keys(cv.st).length-no;
+  b.innerHTML='<div class="row" style="margin:6px 0"><button data-m="conv" style="min-height:44px'+(modo==='conv'?';background:var(--gold);color:#111':'')+'">Dalla convocazione ('+ok+')</button><button data-m="man" style="min-height:44px'+(modo==='man'?';background:var(--gold);color:#111':'')+'">A mano</button></div>'
+   +'<div class="hint">'+(modo==='conv'?'Elenco preso dalla convocazione'+(cv.n>1?' ('+cv.n+' unite)':'')+(no?' · '+no+' hanno risposto «Non ci sarà»':'')+(cv.extra?' · altri '+cv.extra+' oltre il massimo di '+MAXR+': passa ad «A mano» per scegliere chi lasciare fuori':'')+'. Elenco bloccato.':'Scelta a mano: tocca i giocatori.')+'</div>'}
+ function paint(){var bl=!!(cv&&cv.n&&modo==='conv');
+  q('ct_l').style.pointerEvents=bl?'none':'';
+  q('ct_l').innerHTML=tutti.map(function(p,i){var s=sel[p.pk],z=cv&&cv.n?cv.st[p.pk]:null,t=cv&&cv.n?(z===undefined?' · non convocato':z==='No'?' · non ci sarà':z===''?' · ?':''):'';
+   return'<button data-i="'+i+'" style="display:block;width:100%;min-height:44px;margin:4px 0;text-align:left;padding:0 12px'+(s?';background:var(--gold);color:#111':'')+'">'+(s?'✓ ':'')+'#'+esc(p.n)+' '+esc(p.nm)+esc(t)+'</button>'}).join('');
+  var n=Object.keys(sel).length;q('ct_ok').textContent=(modifica?'Salva':'Inizia')+' ('+(n+extra)+'/'+MAXR+')';q('ct_all').hidden=tutti.length>max||bl;q('ct_no').hidden=bl}
+ q('ct_l').onclick=function(e){var b=e.target.closest('[data-i]');if(!b)return;tocc=1;var k=tutti[+b.dataset.i].pk;if(fisso[k])return toast('È già sceso in campo');if(sel[k])delete sel[k];else{if(Object.keys(sel).length>=max)return toast('Massimo '+MAXR+' a referto: togli prima un giocatore');sel[k]=1}paint()};
+ q('ct_cv').onclick=function(e){var b=e.target.closest('[data-m]');if(!b||!cv||!cv.n)return;modo=b.dataset.m;if(modo==='conv')applicaConv();cvUi();paint()};
  q('ct_all').onclick=function(){tutti.forEach(function(p){sel[p.pk]=1});paint()};
  q('ct_no').onclick=function(){sel={};tutti.forEach(function(p){if(fisso[p.pk])sel[p.pk]=1});paint()};
  q('ct_x').onclick=function(){m.remove();if(!modifica){mutD(function(){D.games=D.games.filter(function(z){return z.id!==g.id});if(D.cur===g.id)D.cur=''});render()}};
  q('ct_ok').onclick=function(){var l=tutti.filter(function(p){return sel[p.pk]});if(!l.length)return toast('Scegli almeno un giocatore');if(l.length>max)return toast('Massimo '+MAXR+' a referto');
   var altri=(g.roster||[]).filter(function(p){return p.t||!tutti.some(function(z){return z.pk===p.pk})});
   mutD(function(){var x=D.games.filter(function(z){return z.id===g.id})[0];if(x)x.roster=l.concat(altri)});m.remove();if(modifica)render();else _sg(g.id)};
- paint()}
+ paint();
+ /* cerco la convocazione di questo gruppo e di questa data (se ce n'è più di una, si uniscono). Senza accesso o offline: si sceglie a mano. */
+ var d0=g.d||today(),base=new URL('conferma.html',location.href).href;
+ api({action:'convoca',op:'lista'}).then(function(r){
+  var Ls=r.data.lista.filter(function(c){return c.gruppo===g.sq&&c.data===d0});
+  if(!Ls.length)return{n:0};
+  return Promise.all(Ls.map(function(c){return api({action:'convoca',op:'dettaglio',id:c.id,base:base})})).then(function(rs){
+   var st={};rs.forEach(function(x){x.data.righe.forEach(function(r){var k='p|'+r.pid,v=r.risposta||'',o=st[k];
+    if(o===undefined||v==='Sì'||(v===''&&o==='No'))st[k]=v});});
+   return{n:Ls.length,st:st}})
+ }).then(function(x){if(!document.body.contains(m))return;cv=x;if(modo==='conv'&&tocc)modo='man';if(cv.n&&modo==='conv')applicaConv();cvUi();paint()}).catch(function(){})}
 function loadRoster(){return api({action:'tiri',op:'rosa'}).then(function(r){localStorage.setItem(KRO,JSON.stringify({ts:Date.now(),s:token,gruppi:r.data.gruppi}));toast('Rose aggiornate');render()}).catch(function(e){toast(e.message)})}
 
 /* ---- liberi, cambi e minuti: copiati nella partita, cosi' restano anche quando il registro si azzera ---- */
