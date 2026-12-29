@@ -55,6 +55,9 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 .ld img{height:110px;max-width:60vw;object-fit:contain;animation:ldp 1.3s ease-in-out infinite}
 @keyframes ldp{0%,100%{opacity:.3;transform:scale(.93)}50%{opacity:1;transform:scale(1)}}
 /* presenze */
+.prs{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;max-width:620px}.prd{width:132px;height:132px;flex:none;border-radius:50%;display:grid;place-items:center}.prd>div{width:104px;height:104px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}.prd b{font-size:30px;color:var(--navy);line-height:1.1}.prd small,.prm small{color:#5b6280}
+.prg{flex:1 1 240px;min-width:0}.prr{display:flex;align-items:center;gap:8px;padding:5px 0}.prr i{width:10px;height:10px;border-radius:50%}.prr span{flex:1}
+.prm{display:flex;gap:8px;border-top:1px solid #e6e8f0;margin-top:6px;padding-top:8px}.prm>div{flex:1;min-width:0;text-align:center}.prm span{display:flex;align-items:flex-end;height:44px}.prm span i{display:block;width:100%;background:#5fe0b0;border-radius:6px 6px 0 0}
 @media(max-width:700px){
  #out table.rt,#out table.rt tbody{display:block;width:100%}
  #out table.rt tr.hd{display:none}
@@ -623,19 +626,40 @@ async function presScheda(id,seq){
   try{
     const d=(await post({action:'presenze',id})).data;
     if(seq!==viewSeq||!$('#pres'))return;
-    const t=d.allenamenti;
-    const testa=`<h3 style="margin:4px 0 8px">📊 Presenze agli allenamenti · ${esc(d.stagione)}</h3>`;
-    if(!t.n){$('#pres').innerHTML=`<div class="card">${testa}<p class="hint">Nessun appello di allenamento in questa stagione.</p></div>`;return}
+    let E=(d.elenco||[]).filter(x=>x.tipo==='Allenamento'),nota='Carico le partite dalle convocazioni…';
+    const di=tipo=>E.filter(x=>x.tipo===tipo);
+    const conta=tipo=>{const L=di(tipo).filter(x=>x.presente!==null);return{p:L.filter(x=>x.presente).length,n:L.length}};
+    const disegna=()=>{
+    const A=d.elenco?conta('Allenamento'):(d.allenamenti||{p:0,n:0}),P=conta('Partita'),T={p:A.p+P.p,n:A.n+P.n};
+    const testa=`<h3 style="margin:4px 0 8px">📊 Presenze · ${esc(d.stagione)}</h3>`;
+    if(!T.n&&!di('Partita').length&&!nota){$('#pres').innerHTML=`<div class="card">${testa}<p class="hint">Nessun appello o convocazione in questa stagione.</p></div>`;return}
+    const riga=(nome,col,s)=>`<div class="prr"><i style="background:${col}"></i><span>${nome}</span><b>${s.n?s.p+' su '+s.n:'—'}</b></div>`;
+    const M={};E.filter(x=>x.presente!==null).forEach(x=>{const k=String(x.data).slice(0,7),m=M[k]||(M[k]={p:0,n:0});m.n++;if(x.presente)m.p++});
+    const mesi=Object.keys(M).sort().map(k=>`<div title="${M[k].p} su ${M[k].n}"><small>${pcs(M[k])}</small><span><i style="height:${pc(M[k])}%"></i></span><small>${['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'][+k.slice(5)-1]||''}</small></div>`).join('');
     const lista=(titolo,tipo,s)=>{
-      const L=(d.elenco||[]).filter(x=>x.tipo===tipo);
+      const L=di(tipo);
       return `<div style="flex:1 1 260px;min-width:0"><h3 style="margin:8px 0 4px">${titolo} <small>${s.p}/${s.n}</small></h3>`
-        +(L.length?`<table>${L.map(x=>`<tr><td>${GS[iDow(x.data)]} ${fiso(x.data)}</td><td style="text-align:right"><span class="b ${x.presente?'k':'r'}">${x.presente?'✓ Presente':'✗ Assente'}</span></td></tr>`).join('')}</table>`
+        +(L.length?`<table>${L.map(x=>`<tr><td>${GS[iDow(x.data)]} ${fiso(x.data)}${x.titolo?'<br><small style="color:#5b6280">'+esc(x.titolo)+'</small>':''}</td><td style="text-align:right"><span class="b ${x.presente===null?'o':x.presente?'k':'r'}">${x.presente===null?'Senza risposta':x.presente?'✓ Presente':'✗ Assente'}</span></td></tr>`).join('')}</table>`
         :'<p class="hint">Nessuna data.</p>')+'</div>';
     };
     $('#pres').innerHTML=`<div class="card">${testa}
-      <div><span class="pbig">${pcs(t)}</span> <span class="hint">${t.p} presenze su ${t.n}</span></div>
-      ${d.elenco?`<div style="display:flex;flex-wrap:wrap;gap:8px 32px;align-items:flex-start;margin-top:8px">${lista('Allenamenti','Allenamento',d.allenamenti)}</div>`
-      :'<p class="hint">Dettaglio non disponibile: aggiorna Code.gs.</p>'}</div>`;
+      <div class="prs"><div class="prd" style="background:conic-gradient(#35c58b ${pc(T)}%,#e6e8f0 0)"><div><b>${pcs(T)}</b><small>presenze</small></div></div>
+        <div class="prg">${riga('Allenamenti','#2f80ed',A)}${riga('Partite','#e8710a',P)}${mesi?`<div class="prm">${mesi}</div>`:''}</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px 32px;align-items:flex-start;margin-top:8px">${lista('Allenamenti','Allenamento',A)}${lista('Partite','Partita',P)}</div>${nota?'<p class="hint">'+nota+'</p>':''}</div>`;
+    };
+    disegna();
+    // le partite vengono dalle convocazioni (fino a oggi, stagione in corso): la risposta vale come presenza
+    try{
+      const dal=String(d.stagione).slice(0,4)+'-07-01',oggi=new Date().toLocaleDateString('sv');
+      const L=(await post({action:'convoca',op:'lista'})).data.lista.filter(c=>c.data>=dal&&c.data<=oggi);
+      const R=await Promise.all(L.map(async c=>{
+        const r=(await post({action:'convoca',op:'dettaglio',id:c.id,base:new URL('conferma.html',location.href).href})).data.righe.find(z=>String(z.pid)===String(id));
+        return r&&{data:c.data,tipo:'Partita',titolo:c.titolo,presente:r.risposta==='Sì'?true:r.risposta==='No'?false:null};
+      }));
+      E=E.concat(R.filter(Boolean).sort((x,y)=>x.data.localeCompare(y.data)));nota='';
+    }catch(e){nota='Partite non disponibili: '+esc(e.message)}
+    if(seq!==viewSeq||!$('#pres'))return;
+    disegna();
   }catch(e){/* il riquadro presenze è accessorio */}
 }
 /* ---------- Aggiungi / modifica / elimina ---------- */
