@@ -6,14 +6,26 @@
 <meta name="robots" content="noindex">
 <title>Passaggi trasferta</title>
 <style>
-:root{color-scheme:light dark;--bg:#f4f5fa;--card:#fff;--tx:#222d57;--bd:#d5d8e6;--hi:#ffd83d}
+:root{color-scheme:light dark;--bg:#f4f5fa;--card:#fff;--tx:#222d57;--bd:#d5d8e6;--hi:#ffd83d;--bus:#e8742c}
 @media (prefers-color-scheme:dark){:root{--bg:#141929;--card:#1e2540;--tx:#eef0fa;--bd:#3b4368}}
 body{margin:0 auto;max-width:30rem;padding:16px;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
 h1{font-size:1.4rem;margin:0 0 4px}
-.car{display:flex;justify-content:space-between;gap:12px;background:var(--card);border-left:6px solid var(--hi);padding:10px 12px;margin:8px 0}
-label{display:block;margin:10px 0}
-input,select,button{box-sizing:border-box;width:100%;font:inherit;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx)}
-button{background:var(--hi);color:#222d57;font-weight:700}
+[hidden]{display:none!important}
+.car{display:flex;align-items:center;gap:12px;background:var(--card);border-left:6px solid var(--hi);border-radius:12px;padding:12px;margin:8px 0}
+.car.bus{border-left-color:var(--bus)}
+.car i{font-style:normal;font-size:1.6rem}
+.car span{flex:1}
+.car b{white-space:nowrap}
+label{display:block;margin:12px 0;font-weight:600}
+input,button{box-sizing:border-box;width:100%;font:inherit;color:var(--tx);background:var(--card)}
+input{margin-top:4px;padding:11px;border:1px solid var(--bd);border-radius:10px;font-weight:400}
+button{cursor:pointer;font-weight:700;border:2px solid #222d57;border-radius:999px;padding:12px;box-shadow:0 4px 0 #222d57}
+button:active{transform:translateY(4px);box-shadow:none}
+button:focus-visible{outline:3px solid var(--bus);outline-offset:3px}
+button:disabled{opacity:.5;cursor:wait}
+.scelta{display:flex;gap:10px;margin:18px 0}
+.scelta button[aria-pressed=true],#b{background:var(--hi);color:#222d57}
+@media (prefers-color-scheme:dark){button{border-color:var(--hi);box-shadow:0 4px 0 #8a7420}}
 </style>
 </head>
 <body>
@@ -21,7 +33,12 @@ button{background:var(--hi);color:#222d57;font-weight:700}
 <p id="su"></p>
 <div id="li"></div>
 <form id="f" hidden>
-  <label>Cosa vuoi fare?<select id="tipo"><option value="auto">Offro un passaggio</option><option value="req">Cerco un passaggio</option></select></label>
+  <div class="scelta" role="group" aria-label="Cosa vuoi fare?">
+    <button type="button" data-t="auto">🚗 Offro posti</button>
+    <button type="button" data-t="req">🙋 Cerco un posto</button>
+  </div>
+  <input id="tipo" type="hidden" value="auto">
+  <p id="pb" hidden><small>Per salire sul pullman scegli «Cerco un posto».</small></p>
   <label><span id="ln"></span><input id="nome" required maxlength="60"></label>
   <label>Telefono<input id="tel" type="tel" required></label>
   <label><span id="lp"></span><input id="posti" type="number" min="1" max="8" value="1" required></label>
@@ -43,22 +60,27 @@ function draw(d) {
   $('#ti').textContent = d.titolo;
   $('#su').textContent = [d.data.split('-').reverse().join('/'), d.gruppo, d.luogo].filter(Boolean).join(', ') + '. Persone che cercano un posto: ' + d.cercano;
   $('#li').replaceChildren(...d.auto.map(a => {
-    const x = document.createElement('div'); x.className = 'car';
-    for (const s of ['Da ' + (a.da || 'da definire') + (a.ora ? ', ore ' + a.ora : ''), a.liberi ? 'Posti liberi: ' + a.liberi : 'Completa']) {
-      const e = document.createElement('span'); e.textContent = s; x.append(e);
+    const bus = a.mezzo === 'bus', x = document.createElement('div');
+    x.className = bus ? 'car bus' : 'car';
+    const testo = (bus ? 'Pullman da ' : 'Auto da ') + (a.da || 'da definire') + (a.ora ? ', ore ' + a.ora : '');
+    for (const [tag, s] of [['i', bus ? '🚌' : '🚗'], ['span', testo], ['b', a.liberi ? 'Posti liberi: ' + a.liberi : 'Completo']]) {
+      const e = document.createElement(tag); e.textContent = s; x.append(e);
     }
     return x;
   }));
+  $('#pb').hidden = !d.auto.some(a => a.mezzo === 'bus');
   $('#f').hidden = d.chiuso;
   if (d.chiuso) $('#me').textContent = 'La trasferta è passata.';
 }
 function tipo() {
-  const a = $('#tipo').value === 'auto';
+  const v = $('#tipo').value, a = v === 'auto';
+  document.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === v));
   $('#ln').textContent = a ? 'Il tuo nome e cognome' : 'Nome e cognome di chi viaggia';
   $('#lp').textContent = a ? 'Posti che offri' : 'Posti che ti servono';
   $('#lo').hidden = !a;
 }
-$('#tipo').onchange = tipo; tipo();
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { $('#tipo').value = b.dataset.t; tipo(); });
+tipo();
 $('#f').onsubmit = async e => {
   e.preventDefault(); $('#b').disabled = true; $('#me').textContent = 'Invio in corso…';
   try {
