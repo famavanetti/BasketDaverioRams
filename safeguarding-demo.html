@@ -18,8 +18,14 @@ p{margin:0 0 6px}
 ul{margin:0 0 6px;padding-left:20px}li{margin-bottom:3px}
 .firma{margin-top:22px;border-top:1px solid var(--bd);padding-top:12px;color:#555;font-size:12px}
 .demo{background:#fff8d6;border:1px solid #e6d27a;border-radius:6px;padding:6px 10px;font-size:12px;margin-bottom:14px}
+.sign{display:none;margin-top:18px;border-top:2px solid var(--navy,#222d57);padding-top:12px}.firma-on .sign{display:block}
+.sign h3{margin-top:0}.rg{display:flex;flex-wrap:wrap;gap:6px 26px;margin:12px 0}.rg>span{flex:1 1 230px;display:flex;gap:6px;align-items:flex-end}.rg i{flex:1;border-bottom:1px solid #555;font-style:normal;min-height:20px;padding:0 4px}
+.q{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin:8px 0}.q b{flex:1 1 280px;font-weight:400}
+.bar{display:none;margin:0 10px 10px}.firma-on .bar{display:block}.bar button{padding:10px 18px;font-size:14px;border:0;border-radius:8px;background:#ffe000;font-weight:700}
+@page{margin:14mm}@media print{.bar,h1.top{display:none!important}.frame{border:0;margin:0;padding:0;max-width:none}.sign{break-inside:avoid}}
 </style></head><body>
 <h1 class="top">Policy tutela minori</h1>
+<div class="bar"><button onclick="window.print()">🖨️ Stampa / salva PDF</button></div>
 <div class="frame">
 <div class="demo"><b>Testo dimostrativo</b>: verrà sostituito dal documento definitivo.</div>
 <div class="org">
@@ -37,10 +43,20 @@ ul{margin:0 0 6px;padding-left:20px}li{margin-bottom:3px}
 <li>rispettare il Codice di condotta e le norme federali sulla tutela dei minori (D.Lgs. 39/2021 e linee guida di settore).</li>
 </ul>
 <h3>Responsabile della tutela dei minori</h3>
-<p>La società individua un responsabile a cui famiglie e atleti possono rivolgersi per dubbi o segnalazioni. Nominativo e contatti: ______________________________________</p>
+<p>La società individua un responsabile a cui famiglie e atleti possono rivolgersi per dubbi o segnalazioni. Nominativo e contatti: Mario Esempio · tutela.minori@example.com · tel. 000 000 0000 (dati inventati).</p>
 <h3>Segnalazioni</h3>
 <p>Le segnalazioni possono essere fatte in forma scritta o verbale, anche in modo riservato. La società le esamina con tempestività, tutela chi segnala in buona fede e, se necessario, informa le autorità e la federazione competenti.</p>
 <h3>Presa visione</h3>
 <p>Genitori e tutori dichiarano di aver preso visione della presente policy al momento dell'iscrizione.</p>
+<div class="sign">
+<h3>Firma per presa visione</h3>
+<div class="rg"><span>Atleta <i data-q="atleta"></i></span><span>Nato/a il <i></i></span></div><p>Dichiaro di aver preso visione della policy di tutela dei minori.</p><div class="rg"><span>Luogo e data <i></i></span></div><div class="rg"><span>Genitore/tutore 1 <i data-q="genitore"></i></span><span>Firma <i></i></span></div><div class="rg"><span>Genitore/tutore 2 <i></i></span><span>Firma <i></i></span></div>
 </div>
+</div>
+<script>
+/* pagina.html = da leggere · pagina.html#firma&atleta=Nome&genitore=Nome = da stampare e firmare (dopo # i nomi non arrivano al server) */
+(function(){function apri(){var q=new URLSearchParams(location.hash.slice(1));document.body.classList.toggle('firma-on',q.has('firma'));
+document.querySelectorAll('[data-q]').forEach(function(e){e.textContent=q.get(e.dataset.q)||''})}
+window.addEventListener('hashchange',apri);apri()})();
+</script>
 </body></html>
