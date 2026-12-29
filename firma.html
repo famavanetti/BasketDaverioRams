@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Documenti da firmare · Daverio Rams</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f9;font:16px/1.45 Arial,sans-serif;color:#1b1f33}
+header{background:#222d57;color:#fff;text-align:center;padding:14px}header h1{margin:0;font-size:20px}
+main{max-width:620px;margin:0 auto;padding:12px 16px}
+.c{background:#fff;border:1px solid #d5d8e3;border-radius:12px;padding:14px 16px;margin-bottom:12px}.c h2{margin:0 0 6px;font-size:17px;color:#222d57}
+.b{display:inline-block;border-radius:20px;padding:2px 10px;font-size:13px;font-weight:700;background:#fff0b3}.ok{background:#cdeac0}.ko{background:#f8cbad}
+.btn{display:inline-block;border:0;border-radius:8px;padding:11px 16px;font-size:15px;font-weight:700;background:#ffe000;color:#1b1f33;text-decoration:none;cursor:pointer}.btn:disabled{opacity:.5}
+ol{padding-left:20px}li{margin:10px 0}label{margin-right:18px}input[type=file]{display:block;width:100%;margin:6px 0}.err{color:#b00020}.hint{color:#5b6280;font-size:14px}
+</style></head><body>
+<header><h1>Documenti da firmare</h1><div>A.S.D. Polisportiva Daverio · Daverio Rams</div></header>
+<main><div id="out"><p>Caricamento…</p></div></main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
+const T=new URLSearchParams(location.hash.slice(1)).get('t')||'';
+const D=[{k:'privacy',t:'Informativa privacy',u:'privacy-demo.html',q:'Sul foglio, al consenso su allergie e farmaci, ho segnato:'},
+ {k:'foto',t:'Liberatoria foto e video',u:'Liberatoria foto e video(Demo).html',q:'Sul foglio, per foto e video, ho segnato:'},
+ {k:'safe',t:'Tutela dei minori',u:'safeguarding-demo.html'}];
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(o){const r=await(await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({action:'firmapub',t:T},o))})).json();if(r.error)throw new Error(r.error);return r.data}
+const b64=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>ko(new Error('Lettura del file non riuscita'));r.readAsDataURL(f)});
+/* le foto del telefono si riducono prima dell'invio */
+async function prepara(f){
+  if(f.type==='application/pdf'){if(f.size>6*1048576)throw new Error('Il PDF supera 6 MB');return{mime:f.type,dati:await b64(f)}}
+  let img;try{img=await createImageBitmap(f)}catch(e){throw new Error('Formato non leggibile: usa una foto JPG o PNG, oppure un PDF')}
+  const k=Math.min(1,2200/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  return{mime:'image/jpeg',dati:c.toDataURL('image/jpeg',.85).split(',')[1]};
+}
+function disegna(S){
+  const q=new URLSearchParams({atleta:S.atleta,genitore:S.genitore}).toString().replace(/\+/g,'%20');
+  $('#out').innerHTML=`<p>Documenti di <b>${esc(S.atleta)}</b> · stagione ${esc(S.stagione)}</p>
+  <p class="hint">Per ogni documento: stampalo, segna le scelte, firmate (entrambi i genitori), poi carica la foto o il PDF. Potete farlo anche in momenti diversi.</p>`
+  +D.map(d=>{const s=S.stato[d.k],st=s?s.stato:'';
+    const badge=st==='Approvata'?'<span class="b ok">✓ Approvato</span>':st==='Nuova'?'<span class="b">Ricevuto, in controllo</span>':st==='Respinta'?'<span class="b ko">Da rifare</span>':'<span class="b">Da firmare</span>';
+    return `<div class="c" id="c_${d.k}"><h2>${d.t}</h2>${badge}${st==='Respinta'&&s.motivo?`<p class="err">Motivo: ${esc(s.motivo)}</p>`:''}`
+    +(st==='Approvata'||st==='Nuova'?'':`<ol><li><a class="btn" href="${encodeURI(d.u)}#firma&${esc(q)}" target="_blank" rel="noopener">Apri e stampa</a></li>
+      ${d.q?`<li>${d.q}<br><label><input type="radio" name="s_${d.k}" value="Sì"> Sì</label><label><input type="radio" name="s_${d.k}" value="No"> No</label></li>`:''}
+      <li>Carica il foglio firmato (massimo 3 file)<input type="file" accept="application/pdf,image/*" multiple><button class="btn" data-k="${d.k}">Invia</button></li></ol><p class="err" role="alert"></p>`)+'</div>'}).join('');
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.k,c=$('#c_'+k),me=c.querySelector('.err[role]'),F=[...c.querySelector('input[type=file]').files],r=c.querySelector('input[type=radio]:checked');
+    me.textContent='';
+    if(k!=='safe'&&!r){me.textContent='Indica se sul foglio hai segnato Sì o No.';return}
+    if(!F.length||F.length>3){me.textContent='Allega da 1 a 3 file.';return}
+    b.disabled=true;b.textContent='Invio in corso…';
+    try{const files=[];for(const f of F)files.push(await prepara(f));await api({op:'invia',doc:k,scelta:r?r.value:'',files});carica()}
+    catch(e){me.textContent=e.message;b.disabled=false;b.textContent='Invia'}
+  });
+}
+async function carica(){try{disegna(await api({op:'info'}))}catch(e){$('#out').innerHTML=`<p class="err">${esc(e.message)}</p>`}}
+carica();
+</script></body></html>
