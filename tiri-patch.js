@@ -134,6 +134,17 @@ render=function(){_r();if(SOLO){var ov=$('stv');if(!ov){SF.g=SF.g||defTeam();ope
  var k=document.querySelector('[data-a=crea]');
  if(k&&!document.querySelector('[data-a=rose]'))k.parentNode.insertAdjacentHTML('beforeend','<button data-a="rose">⬇ Scarica rose</button><button data-a="stat">📊 Statistiche</button>')};
 
+/* ---- nuova partita da una convocazione: compila gruppo, data e avversario (la data serve per ritrovare i convocati) ---- */
+var CVL=null,CVP=null,_r2=render;
+function menuConv(){var ns=$('ns'),nd=$('nd');if(!ns||!nd||$('ncv')||!CVL)return;
+ var L=CVL.filter(function(c){return c.data>=today()&&teams().indexOf(c.gruppo)>=0}).sort(function(a,b){return a.data.localeCompare(b.data)});if(!L.length)return;
+ var d=document.createElement('div');d.innerHTML='<label>Da una convocazione</label><select id="ncv"><option value="">— scegli, oppure compila a mano —</option>'+L.map(function(c,i){return'<option value="'+i+'">'+esc(c.data.split('-').reverse().join('/')+' · '+c.gruppo+' · '+c.titolo)+'</option>'}).join('')+'</select>';
+ ns.parentNode.insertBefore(d,document.querySelector('label[for=ns]')||ns);
+ d.querySelector('select').onchange=function(e){var c=L[e.target.value];if(!c||e.target.value==='')return;ns.value=c.gruppo;ns.dispatchEvent(new Event('change',{bubbles:true}));
+  var set=function(id,v){var x=$(id);if(x)x.value=v};set('nd',c.data);set('nv',String(c.titolo||'').replace(/^\s*(partita\s+)?(vs\.?|contro)\s+/i,''))}}
+render=function(){_r2();if(!token||G())return;menuConv();
+ if(!CVP&&$('ns'))CVP=api({action:'convoca',op:'lista'}).then(function(r){CVL=r.data.lista;menuConv()}).catch(function(){CVP=null})};
+
 /* ---- statistiche (squadra e singolo atleta) ---- */
 /* squadra di partenza: Admin e Segreteria scelgono, l'Allenatore trova la sua gia' impostata */
 function ruolo(){var u=J('rb_navu',null);return u&&u.ruolo||''}
