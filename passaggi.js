@@ -6,6 +6,10 @@
 .tools:has([data-tt]) .rst.on,#trn{background:#ffd83d}
 .tools:has([data-tt]) .rst:active,#trbody .tools .rst:active,#trn:active{transform:translateY(3px);box-shadow:none}
 #trbody .tools .wa{background:#1f7a4d;border-color:#14553a;box-shadow:0 3px 0 #14553a;color:#fff}
+#trbody [data-pa],#trbody [data-pd]{font:inherit;font-size:13px;font-weight:700;color:#222d57;background:#fff;cursor:pointer;
+  border:2px solid #222d57;border-radius:999px;padding:5px 12px;box-shadow:0 3px 0 #222d57;margin:4px 6px 4px 0;vertical-align:middle}
+#trbody [data-pd]{color:#a8321f;border-color:#a8321f;box-shadow:0 3px 0 #a8321f}
+#trbody [data-pd]:active{transform:translateY(3px);box-shadow:none}
 .bc.bus{border-left-color:#e8742c}`;
   document.head.append(s);
   const draw0 = trDraw;
@@ -32,7 +36,7 @@ function paDraw(d) {
   const link = new URL('passaggi.html', location.href.split(/[?#]/)[0]).href + '?t=' + d.token;
   const msg = 'Passaggi per «' + TRS.d.trasferta.titolo + '»: offrite o cercate un posto qui ' + link;
   const chi = x => esc(x.nome) + (x.tel ? ` · <a href="tel:${esc(x.tel.replace(/ /g, ''))}">${esc(x.tel)}</a>` : '');
-  const del = x => `<button class="mini d" data-pd="${x.id}" title="Togli">🗑</button>`;
+  const del = x => `<button class="mini d" data-pd="${x.id}" title="Togli">🗑 Togli</button>`;
   const liberi = a => a.posti - d.req.filter(q => q.auto === a.id).reduce((s, q) => s + q.posti, 0);
   const ico = a => a.mezzo === 'bus' ? '🚌' : '🚗';
   const sel = q => `<select data-pa="${q.id}"><option value="">Da assegnare</option>${d.auto.filter(a => a.id === q.auto || liberi(a) >= q.posti).map(a => `<option value="${a.id}"${a.id === q.auto ? ' selected' : ''}>${ico(a)} ${esc(a.nome)}</option>`).join('')}</select>`;
