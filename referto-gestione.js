@@ -148,7 +148,10 @@
     const carica = async () => {
       $('#ms').disabled = true; $('#fb').innerHTML = LD('Carico i dati…'); $('#me').textContent = '';
       try { P = await call({ op: 'prepara', gruppo: $('#fg').value }); } catch (e) { $('#fb').innerHTML = ''; $('#me').textContent = e.message; return; }
+      let CL = []; // convocazioni di questo gruppo, da oggi in poi
+      try { CL = (await post({ action: 'convoca', op: 'lista' })).data.lista.filter(c => c.gruppo === $('#fg').value && c.data >= iToday()).sort((a, b) => a.data.localeCompare(b.data)); } catch (e) { /* si compila a mano */ }
       $('#fb').innerHTML = `
+        <label class="fl">Partita da una convocazione<select id="fcz"><option value="">${CL.length ? '— scegli —' : 'Nessuna convocazione da oggi in poi'}</option>${CL.map((c, i) => `<option value="${i}">${esc(fiso(c.data) + ' ' + (c.ora || '') + ' · ' + c.titolo)}</option>`).join('')}</select></label>
         <label class="fl">Partita dal calendario<select id="fev"><option value="">— compila a mano —</option>${P.eventi.map((e, i) => `<option value="${i}">${esc(fiso(e.giorno) + ' ' + (e.inizio || '') + ' · ' + e.titolo)}</option>`).join('')}</select></label>
         <label class="fl">Avversario<input id="fav" maxlength="80"></label>
         <div style="display:flex;gap:8px"><label class="fl" style="flex:1">Data<input id="fda" type="date" value="${iToday()}"></label><label class="fl" style="flex:1">Ora della partita<input id="fo" type="time"></label></div>
@@ -162,6 +165,18 @@
         <p class="hint" id="fsc"></p>
         <label class="chk" style="margin-top:8px"><input type="checkbox" id="fml" disabled> Invia anche il messaggio per email</label>`;
       $('#fev').onchange = () => { const e = P.eventi[$('#fev').value]; if (!e) return; $('#fda').value = e.giorno; $('#fo').value = e.inizio || ''; $('#fav').value = e.titolo || ''; scad(); };
+      $('#fcz').onchange = async () => {
+        const c = CL[$('#fcz').value]; if (!c) return;
+        $('#fda').value = c.data; $('#fo').value = c.ora || ''; $('#fav').value = String(c.titolo || '').replace(/^\s*(partita\s+)?(vs\.?|contro)\s+/i, ''); scad();
+        $('#ms').disabled = true; $('#me').textContent = '';
+        try {
+          const R = (await post({ action: 'convoca', op: 'dettaglio', id: c.id, base: new URL('conferma.html', location.href).href })).data.righe;
+          // spuntati chi ha detto «Ci sarà», poi chi non ha risposto, fino a 15
+          const ids = R.filter(r => r.risposta === 'Sì').concat(R.filter(r => !r.risposta)).slice(0, 15).map(r => String(r.pid));
+          md.querySelectorAll('#fcv input').forEach(x => x.checked = ids.includes(x.dataset.a)); conta();
+        } catch (e) { $('#me').textContent = 'Convocati non caricati: ' + e.message; }
+        $('#ms').disabled = false;
+      };
       $('#fda').onchange = scad; $('#fo').oninput = scad; $('#fh').onchange = scad;
       $('#fall').onclick = () => { md.querySelectorAll('#fcv input').forEach((x, i) => x.checked = i < 15); conta(); };
       $('#fnon').onclick = () => { md.querySelectorAll('#fcv input').forEach(x => x.checked = false); conta(); };
