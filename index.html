@@ -156,6 +156,7 @@ body.calw .tools select,body.calw .tools .rst,body.calw .tools b{font-size:15px}
 @media(min-width:1000px){.agn{width:56px}.agn b{font-size:24px}.agh{font-size:18px}.agt{font-size:14px}.agm{font-size:15px}}
 table.pt{table-layout:fixed;width:100%}table.pt td,table.pt th{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:700px){#sl td:nth-child(7){grid-area:3/1/4/3;justify-self:end;margin-top:4px}#sl td:nth-child(7):empty{display:none}} 
+.nsez{flex:0 0 100%;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5b6280;padding:10px 14px 2px}#nav>.nsez{flex:none}@media(min-width:900px){body #nav>.nsez{color:#aab2dc}}
 </style><style>
 .dk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:4px 0 12px}
 .dk .t{background:#fff;border-radius:10px;padding:12px 14px}.dk .t.cl{cursor:pointer}.dk .t.nv{background:var(--navy);color:#fff}
@@ -2043,4 +2044,22 @@ async function r730Excel(){
 }
 function err(e){$('#msg').textContent='Errore: '+e.message}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-</script><script src="trasferte.js"></script><script src="passaggi.js"></script><script src="allergie.js"></script><script src="convocazioni.js"></script><script src="compleanni.js"></script><script src="sondaggi.js"></script><script src="infortuni.js"></script><script src="referto-gestione.js"></script><script src="turni.js?v=2"></script></body></html>
+</script><script src="trasferte.js"></script><script src="passaggi.js"></script><script src="allergie.js"></script><script src="convocazioni.js"></script><script src="compleanni.js"></script><script src="sondaggi.js"></script><script src="infortuni.js"></script><script src="referto-gestione.js"></script><script src="turni.js?v=2"></script><script>
+/* ordine del menu a blocchi: va caricato dopo tutti gli altri script. Il titolo di un blocco sparisce se il ruolo non ne vede nessuna voce */
+(function(){
+  const nav=$('#nav'),fine=$('#guida'),B=[];
+  const voce=k=>k[0]==='#'?$(k):nav.querySelector('[data-a="'+k+'"]');
+  [['',['dashboard','calendario','bacheca']],
+   ['Campo',['presenze','convocazioni','referti','#referto','#stati','infortuni']],
+   ['Persone',['persone','staff','richieste']],
+   ['Organizzazione',['trasferte','turni','sondaggi']],
+   ['Segreteria',['scadenze','documenti','archivio','magazzino']],
+   ['',['admin']]].forEach(([titolo,voci])=>{
+    const els=voci.map(voce).filter(Boolean);
+    if(titolo){const h=document.createElement('div');h.className='nsez';h.textContent=titolo;nav.insertBefore(h,fine);B.push([h,els])}
+    els.forEach(e=>nav.insertBefore(e,fine));
+  });
+  const agg=()=>B.forEach(([h,els])=>{const v=els.every(e=>e.hidden);if(h.hidden!==v)h.hidden=v});
+  new MutationObserver(agg).observe(nav,{subtree:true,attributes:true,attributeFilter:['hidden']});agg();
+})();
+</script></body></html>
