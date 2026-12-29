@@ -157,6 +157,7 @@ body.calw .tools select,body.calw .tools .rst,body.calw .tools b{font-size:15px}
 table.pt{table-layout:fixed;width:100%}table.pt td,table.pt th{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:700px){#sl td:nth-child(7){grid-area:3/1/4/3;justify-self:end;margin-top:4px}#sl td:nth-child(7):empty{display:none}} 
 .nsez{flex:0 0 100%;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5b6280;padding:10px 14px 2px}#nav>.nsez{flex:none}@media(min-width:900px){body #nav>.nsez{color:#aab2dc}}
+.dfl{display:block;white-space:nowrap;margin-top:4px}.cons{border:1px solid #e6e8f0;border-radius:10px;padding:8px 10px;margin:10px 0}.cons>label{margin:0}.dfr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:6px 0}.dfr select{flex:1;width:auto}.dfr label{margin:0;display:flex;flex-direction:row;align-items:center;gap:6px}.dfr input[type=checkbox]{width:auto}.cons input[type=file]{margin-top:6px;width:100%}
 </style><style>
 .dk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:4px 0 12px}
 .dk .t{background:#fff;border-radius:10px;padding:12px 14px}.dk .t.cl{cursor:pointer}.dk .t.nv{background:var(--navy);color:#fff}
@@ -509,7 +510,7 @@ $('#out').innerHTML=`<button class="back bkp" id="bk">← ${prev?esc(prev.nome):
     +sec('👪 Legami',['Relazione','Nome','Codice fiscale','Email','Cellulare','Referente avvisi'],s.legami.map(l=>[esc(l.ruolo),nl(l),esc(l.cf),esc(l.email),esc(l.cellulare),esc(l.referente)]),ROLE==='Allenatore'?'':'legame')
       +sec('🏀 Tesseramenti e gruppo',['Stagione','Ruolo','Gruppo','Maglia','Matricola','Scadenza'],s.tesseramenti.map(t=>[esc(t.stagione),esc(t.ruolo),esc(t.gruppo),esc(t.maglia),esc(t.matricola),bd(t.giorni,t.scadenza)]),'tesseramento')
       +sec('🩺 Certificati',['Tipo','Data','Scadenza','File'],s.certificati.map(x=>[esc(x.tipo),fd(x.data),bd(x.giorni,x.scadenza),lk(x.link)]),'certificato')
-                   +sec('✅ Consensi',['Stagione','Privacy','Foto/video','Allergie','Safeguarding','Documento','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy),yn(x.foto),yn(x.allergie),yn(x.safeguarding),docCell(x.link),fd(x.data),esc(x.esito)]),'consenso')
+                   +sec('✅ Consensi',['Stagione','Privacy','Foto/video','Allergie','Safeguarding','Altri documenti','Data','Esito'],s.consensi.map(x=>[esc(x.stagione),yn(x.privacy)+docCell(x.link,'Privacy'),yn(x.foto)+docCell(x.link,'Foto/video'),yn(x.allergie)+docCell(x.link,'Allergie'),yn(x.safeguarding)+docCell(x.link,'Safeguarding'),docCell(x.link),fd(x.data),esc(x.esito)]),'consenso')
       +(s.iscrizioni&&!stf?sec('📝 Iscrizione',['Stagione','Iscritto il','Rinnovo','Stato','Modulo','Quota','Agevolazioni'],s.iscrizioni.map(x=>[esc(x['Stagione']),fd(x['Data iscrizione']),fd(x['Data rinnovo']),esc(x['Stato iscrizione']),mod(x['Modulo iscrizione']),eur(x['Quota prevista']),esc(x['Agevolazioni'])]),'iscrizione'):'')
            +(s.pagamenti&&!stf?sec('💶 Pagamenti',['Stagione','Causale','Tipo','Importo','Pagato','Residuo','Data pag.','Modalità','Scadenza'],s.pagamenti.map(x=>{const rs=num(x['Importo'])-num(x['Importo pagato']);return [esc(x['Stagione']),esc(x['Causale']),esc(x['Tipo quota']),eur(x['Importo']),eur(x['Importo pagato']),rs>0.005?`<span class="b o">${eur(rs)}</span>`:'<span class="b k">✓ Saldato</span>',fd(x['Data pagamento']),esc(x['Modalità']),fd(x['Scadenza'])]}),'pagamento',CAN?'<button class="mini" id="rc">🧾 Ricevuta 730</button><span id="rcl">'+ricevuteLinks()+'</span>':''):'')
            +(s.materiale&&!stf?sec('👕 Materiale sportivo',['Stagione','Materiale','Taglia','N° maglia','Consegnato','Data consegna','Restituito','Data rest.','Note'],s.materiale.map(x=>[esc(x['Stagione']),esc(x['Materiale']),esc(x['Taglia']),esc(x['N° maglia']),yn(x['Consegnato']),fd(x['Data consegna']),yn(x['Restituito']),fd(x['Data restituzione']),esc(x['Note'])]),'materiale'):'');
@@ -692,7 +693,11 @@ const DOCT=['Privacy','Foto/video','Allergie','Safeguarding','Modulo completo','
 const docParse=v=>String(v||'').split(/\s+/).filter(u=>/^https:\/\//.test(u)).map(x=>{const[u,n]=x.split('#');return{u:u,n:n?decodeURIComponent(n):''}});
 const docOpts=sel=>'<option value="">— a cosa si riferisce? —</option>'+DOCT.map(t=>`<option${t===sel?' selected':''}>${t}</option>`).join('');
 const docLink=(u,n)=>n?u+'#'+encodeURIComponent(n):u;
-const docCell=v=>docParse(v).map((d,i)=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n||'Documento '+(i+1))}</a>`).join('<br>');
+/* ogni file sta sotto la voce a cui si riferisce; in «Altri documenti» vanno modulo completo, altro e file senza tipo */
+const DCONS={privacy:'Privacy',foto:'Foto/video',allergie:'Allergie',safeguarding:'Safeguarding'};
+const docCell=(v,tipo)=>{const L=docParse(v).filter(d=>tipo?d.n===tipo:!Object.values(DCONS).includes(d.n));return L.map((d,i)=>`<a class="dfl" href="${esc(d.u)}" target="_blank" rel="noopener">📎 ${esc(tipo?'File'+(L.length>1?' '+(i+1):''):(d.n||'Documento')+(L.filter(z=>z.n===d.n).length>1?' '+(L.slice(0,i+1).filter(z=>z.n===d.n).length):''))}</a>`).join('')};
+/* finestra consenso: sotto ogni voce i file già caricati e il pulsante per aggiungerne */
+const docVoce=(v,tipo)=>docParse(v).filter(d=>d.n===tipo).map((d,i,L)=>`<div class="dfr"><a href="${esc(d.u)}" target="_blank" rel="noopener">📎 Apri file${L.length>1?' '+(i+1):''}</a><input type="hidden" data-u="${esc(d.u)}" value="${esc(tipo)}"><label><input type="checkbox" data-rm="${esc(d.u)}"> togli</label></div>`).join('')+`<input type="file" class="fdoc" data-t="${esc(tipo)}" accept="application/pdf,image/*" multiple aria-label="Aggiungi file ${esc(tipo)}">`;
 function docRighe(inp){$('#docnew').innerHTML=[...inp.files].map((f,i)=>`<div class="fl">${esc(f.name)}<select data-new="${i}">${docOpts('')}</select></div>`).join('')}
  const FM={
   persona:{n:'persona',f:[['Cognome','cog'],['Nome','nm'],['Data di nascita','nascita','date'],['Luogo di nascita','luogo'],['Sesso','sesso','sel:Sesso'],['Codice fiscale','cf'],['Email','email','email'],['Cellulare','cellulare','tel'],['Indirizzo','via'],['CAP','cap'],['Comune','comune'],['Note','note']]},
@@ -770,10 +775,11 @@ async function cfScan(cb){
   const F=FM[tp],pid=tp==='persona'?(it.id||null):S.persona.id;
    const fld=([l,k,t])=>{let v=it[k]??'';if(!it.r&&(k==='stagione'||k==='Stagione')&&!v)v=(S&&S.stagione)||'';
     if(!it.r&&k==='N° maglia'&&!v){const tt=((S&&S.tesseramenti)||[]).find(x=>x.stagione===S.stagione);v=tt?tt.maglia:''}
-            if(t==='file')return `<label>Documenti (PDF o foto, max 6 MB ciascuno)<input type="file" id="fileConsenso" accept="application/pdf,image/*" multiple onchange="docRighe(this)"><input type="hidden" data-f="${k}" value="${esc(v)}"></label><div id="docnew"></div>${docParse(v).map((d,i)=>`<div class="fl"><a href="${esc(d.u)}" target="_blank" rel="noopener">Apri documento ${i+1}</a><select data-u="${esc(d.u)}">${docOpts(d.n)}</select><label class="chk"><input type="checkbox" data-rm="${esc(d.u)}"> togli</label></div>`).join('')}`;           
+            if(t==='file')return `<div class="cons"><b>Altri documenti</b> <span class="hint">(modulo completo, altro)</span>${docParse(v).filter(d=>!Object.values(DCONS).includes(d.n)).map(d=>`<div class="dfr"><a href="${esc(d.u)}" target="_blank" rel="noopener">📎 Apri file</a><select data-u="${esc(d.u)}">${docOpts(d.n)}</select><label><input type="checkbox" data-rm="${esc(d.u)}"> togli</label></div>`).join('')}<input type="file" id="fileConsenso" accept="application/pdf,image/*" multiple onchange="docRighe(this)" aria-label="Aggiungi altri documenti"><input type="hidden" data-f="${k}" value="${esc(v)}"><div id="docnew"></div></div><p class="hint">PDF o foto, massimo 6 MB per file.</p>`;
     const sp=t==='yn'?'Sì/No':(t&&t.startsWith('sel:')?t.slice(4):null);
     const i=sp?selHtml('data-f',k,sp,v):`<input data-f="${k}" type="${t==='date'?'date':t||'text'}" value="${esc(t==='date'?dv(v):v)}">`;
         if(tp==='persona'&&k==='cf')return `<label>${l}<div style="display:flex;gap:6px"><input data-f="cf" value="${esc(v)}" maxlength="16" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase">${CAMOK?'<button type="button" class="rst" id="cfcam" title="Scansiona la tessera sanitaria">📷</button>':''}</div><span class="hint" id="cfh"></span></label>`;
+    if(tp==='consenso'&&DCONS[k])return `<div class="cons"><label>${l}${i}</label>${docVoce(it.link,DCONS[k])}</div>`;
     return `<label>${l}${i}</label>`};
   const ext=tp==='persona'&&!it.r?`<h3 class="sub">Tesseramento (stagione corrente)</h3><p class="hint">Scegli il ruolo (es. Atleta) e il gruppo. Lascia vuoto se la persona non è tesserata.</p>
       <label>Ruolo${selHtml('data-x','Ruolo','Ruoli tesserato',PRD)}</label>
@@ -829,7 +835,8 @@ async function cfScan(cb){
        const fi=md.querySelector('#fileConsenso');
     if(fi){
       try{
-        const files=[...fi.files],tipi=[...md.querySelectorAll('[data-new]')].map(x=>x.value);
+        const voci=[...md.querySelectorAll('.fdoc')].flatMap(x=>[...x.files].map(f=>[f,x.dataset.t])),nuovi=[...md.querySelectorAll('[data-new]')].map(x=>x.value);
+        const files=voci.map(x=>x[0]).concat([...fi.files]),tipi=voci.map(x=>x[1]).concat(nuovi);
         if(files.some(f=>f.size>6*1024*1024))throw new Error('Un file è troppo grande (max 6 MB ciascuno).');
         if(tipi.some(x=>!x))throw new Error('Scegli a cosa si riferisce ogni file.');
         const tolti=[...md.querySelectorAll('[data-rm]:checked')].map(x=>x.dataset.rm);
