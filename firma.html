@@ -11,7 +11,8 @@ main{max-width:620px;margin:0 auto;padding:12px 16px}
 ol{padding-left:20px}li{margin:10px 0}label{margin-right:18px}input[type=file]{display:block;width:100%;margin:6px 0}.err{color:#b00020}.hint{color:#5b6280;font-size:14px}
 </style></head><body>
 <header><h1>Documenti da firmare</h1><div>A.S.D. Polisportiva Daverio · Daverio Rams</div></header>
-<main><div id="out"><p>Caricamento…</p></div></main>
+<main><div id="out"><p>Caricamento…</p></div><div id="alg"></div></main>
+<script src="allergie-campi.js"></script>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
 const T=new URLSearchParams(location.hash.slice(1)).get('t')||'';
@@ -49,6 +50,26 @@ function disegna(S){
     catch(e){me.textContent=e.message;b.disabled=false;b.textContent='Invia'}
   });
 }
-async function carica(){try{disegna(await api({op:'info'}))}catch(e){$('#out').innerHTML=`<p class="err">${esc(e.message)}</p>`}}
+let ALGfatta=false;
+/* sezione allergie: sta fuori da #out, così non si cancella quando si invia un documento */
+function allergie(A){
+  if(!A||ALGfatta)return;ALGfatta=true;
+  const box=$('#alg'),st=A.stato;
+  const badge=st==='Approvata'?'<span class="b ok">✓ Registrato</span>':st==='Nuova'?'<span class="b">Ricevuto, in controllo</span>':st==='Respinta'?'<span class="b ko">Da rifare</span>':'<span class="b">Da compilare</span>';
+  box.innerHTML=`<div class="c"><h2>Allergie e intolleranze</h2>${badge}${st==='Respinta'&&A.motivo?`<p class="err">Motivo: ${esc(A.motivo)}</p>`:''}<div id="alb"></div></div>`;
+  const b=$('#alb');if(st==='Nuova')return;
+  const form=()=>{
+    b.innerHTML='<div id="alf"></div><p class="err" role="alert"></p><button class="btn">Invia</button>';
+    const G=allergieCampi($('#alf'),A.voci),me=b.querySelector('.err'),bt=b.querySelector('button.btn');
+    bt.onclick=async()=>{
+      me.textContent=G.manca();if(me.textContent)return;
+      bt.disabled=true;bt.textContent='Invio in corso…';
+      try{await api({op:'allergie',allergie:await G.dati()});ALGfatta=false;allergie({stato:'Nuova',voci:[]})}
+      catch(e){me.textContent=e.message;bt.disabled=false;bt.textContent='Invia'}
+    };
+  };
+  if(st==='Approvata'){b.innerHTML='<p><button class="btn">È cambiato qualcosa</button></p>';b.querySelector('button').onclick=form}else form();
+}
+async function carica(){try{const S=await api({op:'info'});disegna(S);allergie(S.allergie)}catch(e){$('#out').innerHTML=`<p class="err">${esc(e.message)}</p>`}}
 carica();
 </script></body></html>
