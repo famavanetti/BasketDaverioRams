@@ -1408,6 +1408,7 @@ function richView(x){
     ${x.dupA?`<p class="hint" style="color:#b00">⚠ Il codice fiscale del ragazzo/a è già in anagrafica: ${esc(x.dupA)}.</p>`:''}
     ${x.dupG?`<p class="hint" style="color:#b36b00">Il genitore è già in anagrafica (${esc(x.dupG)}): al momento dell'approvazione verrà collegato, non duplicato.</p>`:''}
     <h3 class="sub">Ragazzo/a</h3>${row('Nome',(d.a_cognome||'')+' '+(d.a_nome||''))}${row('Nato/a il',fiso(d.a_nascita))}${row('Codice fiscale',d.a_cf)}${row('Sesso',d.a_sesso==='M'?'Maschio':d.a_sesso==='F'?'Femmina':'')}${row('Gruppo richiesto',d.a_gruppo)}${row('Note',d.note)}
+    ${d.allergie?`<h3 class="sub">Allergie e intolleranze</h3>${d.allergie.risposta==='Sì'?(d.allergie.voci||[]).map(allVoceRich).join('')+allFileRich(d.files):'<p>No</p>'}`:''}
     <h3 class="sub">Genitore / tutore</h3>${row('Nome',(d.g_cognome||'')+' '+(d.g_nome||''))}${row('Codice fiscale',d.g_cf)}${row('Email',d.g_email)}${row('Cellulare',d.g_cell)}${row('Indirizzo',[d.g_via,d.g_cap,d.g_comune].filter(Boolean).join(' '))}
    <h3 class="sub">Consensi</h3>${row('Privacy',ck(c.privacy))}${row('Foto/video',ck(c.foto))}${row('Condivisione allergie',ck(c.allergie))}${row('Safeguarding',ck(c.safeguarding))}${row('Informativa',d._informativa)}
     <p id="me" style="margin:10px 0 0;color:#b00"></p>
@@ -1473,12 +1474,13 @@ function richViewFirma(x){
 
 /* ---------- Allergie: richieste dei genitori, approvazione e invio del link ---------- */
 const ALLF=()=>new URL('allergie-form.html',location.href).href;
+const allVoceRich=y=>`<div class="an"><div style="width:120px;color:#5b6280;flex:none">${esc(y.Tipo)}<br><b>${esc(y['Gravità'])}</b></div><div style="min-width:0;word-break:break-word"><b>${esc(y.Sostanza)}</b>${y.Reazione?'<br>'+esc(y.Reazione):''}${y.Farmaco?'<br>Farmaco: '+esc(y.Farmaco):''}</div></div>`;
+const allFileRich=L=>(L||[]).filter(u=>/^https:\/\//.test(u)).map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener" style="display:block;margin:6px 0">📎 Apri documento allegato ${i+1}</a>`).join('');
 function richViewAll(x){
   const d=x.dati||{},v=d.voci||[],md=document.createElement('div');md.id='md';
-  const voce=y=>`<div class="an"><div style="width:120px;color:#5b6280;flex:none">${esc(y.Tipo)}<br><b>${esc(y['Gravità'])}</b></div><div style="min-width:0;word-break:break-word"><b>${esc(y.Sostanza)}</b>${y.Reazione?'<br>'+esc(y.Reazione):''}${y.Farmaco?'<br>Farmaco: '+esc(y.Farmaco):''}</div></div>`;
   md.innerHTML=`<div class="box w"><h2 style="margin:0">Allergie dichiarate dal genitore</h2><p class="hint">Ricevute il ${esc(fdt(x.data))} · stato: <b>${esc(x.stato)}</b>${x.da?' · gestita da '+esc(x.da)+' il '+esc(fdt(x.quando)):''}</p>
     <h3 class="sub">${esc((d.a_cognome||'')+' '+(d.a_nome||''))}</h3>
-    ${d.nessuna?'<p><b>Nessuna allergia né intolleranza.</b> Approvando, le voci oggi presenti in anagrafica per questa persona vengono eliminate.</p>':v.map(voce).join('')}
+    ${d.nessuna?'<p><b>Nessuna allergia né intolleranza.</b> Approvando, le voci oggi presenti in anagrafica per questa persona vengono eliminate.</p>':v.map(allVoceRich).join('')+allFileRich(d.files)}
     <h3 class="sub">Consenso</h3><div class="an"><div style="width:120px;color:#5b6280;flex:none">Dati sanitari</div><div>${(d.consensi||{}).salute?'✓ Sì':d.nessuna?'non necessario':'✗ No'}</div></div>
     <p class="hint">Informativa: ${esc(d._informativa||'')}. Approvando, le voci in anagrafica di questa persona vengono sostituite da queste.</p>
     <p id="me" style="margin:10px 0 0;color:#b00"></p>
@@ -1487,9 +1489,13 @@ function richViewAll(x){
     ${x.stato==='Respinta'?'<button class="rst" id="rro">Riapri</button>':''}</div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
   const go=async st=>{
-    if(st==='Respinta'&&!confirm('Respingere questa richiesta?'))return;
+    let motivo='';
+    if(st==='Respinta'){
+      if(d.stagione){motivo=prompt('Perché lo rimandi? Il genitore leggerà questo testo.','');if(motivo===null)return}
+      else if(!confirm('Respingere questa richiesta?'))return;
+    }
     document.querySelectorAll('#md button').forEach(b=>b.disabled=true);$('#me').textContent='';
-    try{await post({action:'richieste',op:'stato',r:x.r,id:x.id,stato:st});x.stato=st;x.da='tu';x.quando=new Date().toISOString();md.remove();renderRich()}
+    try{await post({action:'richieste',op:'stato',r:x.r,id:x.id,stato:st,motivo});x.stato=st;x.da='tu';x.quando=new Date().toISOString();md.remove();renderRich()}
     catch(e){$('#me').textContent=e.message;document.querySelectorAll('#md button').forEach(b=>b.disabled=false)}
   };
   if($('#rap'))$('#rap').onclick=()=>{md.remove();richApprovaAll(x)};if($('#rrj'))$('#rrj').onclick=()=>go('Respinta');if($('#rro'))$('#rro').onclick=()=>go('Nuova');
