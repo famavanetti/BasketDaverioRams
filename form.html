@@ -64,7 +64,8 @@ summary{cursor:pointer;font-weight:bold;color:var(--navy);padding:4px 0 10px}
 </div>
 
 <label><span>Gruppo / annata di interesse</span><select name="a_gruppo"><option value="">— Non so / da decidere —</option><option>Pulcini</option><option>Aquilotti</option><option>Esordienti</option><option>Under 13</option><option>Under 14</option><option>Under 15</option><option>Under 16</option><option>Under 17</option><option>Under 18</option><option>Under 19</option></select></label>
-<label><span>Note (allergie, esigenze, altro)</span><textarea name="note" rows="3" maxlength="600"></textarea></label>
+<div id="allergie"></div>
+<label><span>Note (esigenze, altro)</span><textarea name="note" rows="3" maxlength="600"></textarea></label>
 </fieldset>
 
 <fieldset><legend>Consensi</legend>
@@ -85,6 +86,7 @@ summary{cursor:pointer;font-weight:bold;color:var(--navy);padding:4px 0 10px}
 </form>
 <div id="ok"><h2>Richiesta inviata</h2><p>Grazie! La segreteria la esaminerà e ti contatterà all'indirizzo email indicato.</p></div>
 </main>
+<script src="allergie-campi.js"></script>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z]/g,'');
@@ -110,6 +112,7 @@ function cfCheck(cf,cg,nm,nas,sx){
 
 const f=document.getElementById('f'),err=document.getElementById('err'),btn=document.getElementById('b');
 const v=n=>f.elements[n].value.trim();
+const ALG=allergieCampi(document.getElementById('allergie'));
 function cfHint(){const c=cfBase(v('a_cognome'),v('a_nome'),v('a_nascita'),v('a_sesso'));document.getElementById('cfh').textContent=c?'Le prime 11 lettere/cifre del codice fiscale del ragazzo dovrebbero essere: '+c:''}
 f.addEventListener('input',()=>{window._cfOk=false;cfHint()});
 f.addEventListener('submit',async e=>{
@@ -124,6 +127,7 @@ f.addEventListener('submit',async e=>{
   });
   if(!document.getElementById('c_priv').checked)miss.push('• Serve il consenso privacy');
   if(!document.getElementById('c_safe').checked)miss.push('• Serve la presa visione della policy di tutela dei minori');
+  const am=ALG.manca();if(am)miss.push('• '+am);
   if(miss.length){err.textContent=[...new Set(miss)].join('\n');return}
   if(soft.length&&!window._cfOk){err.textContent=soft.join('\n')+'\nSe i dati sono corretti, premi di nuovo «Invia richiesta».';window._cfOk=true;return}
   const dati={};['g_cognome','g_nome','g_cf','g_cell','g_email','g_via','g_cap','g_comune','a_cognome','a_nome','a_nascita','a_cf','a_sesso','a_gruppo','note'].forEach(k=>dati[k]=v(k));
@@ -131,6 +135,7 @@ f.addEventListener('submit',async e=>{
   dati.consensi={privacy:true,foto:document.getElementById('c_foto').checked,safeguarding:true};
   btn.disabled=true;btn.textContent='Invio in corso…';
   try{
+    dati.allergie=await ALG.dati();
     const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'modulo',tipo:'iscrizione',hp:v('hp'),dati})});
     const j=await r.json();
     if(j.error)throw new Error(j.error);
