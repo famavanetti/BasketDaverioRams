@@ -1455,7 +1455,7 @@ function richViewFirma(x){
   const files=(d.files||[]).filter(u=>/^https:\/\//.test(u)).map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener" style="display:block;margin:6px 0">📎 Apri file ${i+1}</a>`).join('');
   md.innerHTML=`<div class="box w"><h2 style="margin:0">Documento firmato · ${esc(FDN[d.doc]||'')}</h2><p class="hint">Ricevuto il ${esc(fdt(x.data))} · stato: <b>${esc(x.stato)}</b>${x.da?' · gestita da '+esc(x.da)+' il '+esc(fdt(x.quando)):''}</p>
     <p><b>${esc(d.a_cognome||'')}</b> · link inviato a ${esc(d.g_cognome||'')} · stagione ${esc(d.stagione||'')}</p>${files}
-    ${d.doc!=='safe'?`<label class="fl">${d.doc==='foto'?'Foto e video':'Consenso allergie'} (controlla sul foglio)<select id="fds"${x.stato==='Nuova'?'':' disabled'}><option${d.scelta==='Sì'?' selected':''}>Sì</option><option${d.scelta==='No'?' selected':''}>No</option></select></label>`:''}
+    ${d.doc==='foto'?`<label class="fl">Foto e video (controlla sul foglio)<select id="fds"${x.stato==='Nuova'?'':' disabled'}><option${d.scelta==='Sì'?' selected':''}>Sì</option><option${d.scelta==='No'?' selected':''}>No</option></select></label>`:''}
     ${x.stato==='Nuova'?'<p class="hint">Prima di approvare controlla che il foglio sia leggibile, completo e firmato da entrambi i genitori.</p>':''}
     ${d.motivo?`<p class="hint">Motivo del rifiuto: ${esc(d.motivo)}</p>`:''}<p id="me" style="margin:10px 0 0;color:#b00"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="rst" id="mc">Chiudi</button>
