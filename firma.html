@@ -16,7 +16,7 @@ ol{padding-left:20px}li{margin:10px 0}label{margin-right:18px}input[type=file]{d
 <script>
 const API='https://script.google.com/macros/s/AKfycbxeBJxge4Mve0OxTFoXUKxnv3EM2JsCTaMMaZKTXA5eOSV2761Ts1Nv9N75qFpKgsbY0A/exec';
 const T=new URLSearchParams(location.hash.slice(1)).get('t')||'';
-const D=[{k:'privacy',t:'Informativa privacy',u:'privacy-demo.html',q:'Sul foglio, al consenso su allergie e farmaci, ho segnato:'},
+const D=[{k:'privacy',t:'Informativa privacy',u:'privacy-demo.html'},
  {k:'foto',t:'Liberatoria foto e video',u:'Liberatoria foto e video(Demo).html',q:'Sul foglio, per foto e video, ho segnato:'},
  {k:'safe',t:'Tutela dei minori',u:'safeguarding-demo.html'}];
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -43,7 +43,7 @@ function disegna(S){
   document.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{
     const k=b.dataset.k,c=$('#c_'+k),me=c.querySelector('.err[role]'),F=[...c.querySelector('input[type=file]').files],r=c.querySelector('input[type=radio]:checked');
     me.textContent='';
-    if(k!=='safe'&&!r){me.textContent='Indica se sul foglio hai segnato Sì o No.';return}
+    if(c.querySelector('input[type=radio]')&&!r){me.textContent='Indica se sul foglio hai segnato Sì o No.';return}
     if(!F.length||F.length>3){me.textContent='Allega da 1 a 3 file.';return}
     b.disabled=true;b.textContent='Invio in corso…';
     try{const files=[];for(const f of F)files.push(await prepara(f));await api({op:'invia',doc:k,scelta:r?r.value:'',files});carica()}
