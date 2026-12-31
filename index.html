@@ -2070,14 +2070,19 @@ async function magStoLoad(){
     MG.st=r;magStoPaint();
   }catch(e){if(n===mfN&&$('#mgl2'))$('#mgl2').innerHTML='<div class="ko">'+esc(e.message)+'</div>'}
 }
+const mgChiusi=new Set(); // squadre richiuse dall'utente: restano chiuse anche dopo un reso
 function magStoPaint(){
   const L=MG.st,fil=MF.q||MF.materiale||MF.stato||MF.da||MF.a;
-  $('#cnt').textContent=L.length>=300?'Primi 300 risultati: restringi la ricerca':L.length+(L.length===1?' assegnazione':' assegnazioni');
-  $('#mgl2').innerHTML=L.length?`<div class="card"><table><tr><th>Atleta</th><th>Materiale</th><th>Taglia</th><th>Consegnato</th><th>Data</th><th>Restituito</th><th></th></tr>`
-    +L.map((x,i)=>`<tr class="cl" data-id="${esc(x.id)}"><td>${esc(x.nome)}</td><td>${esc(x.materiale)}<br><small style="color:#5b6280">${esc(x.note)}</small></td><td>${esc(x.taglia)}</td><td>${x.cons==='Sì'?'✓':'—'}</td><td>${fd(x.dc)}</td><td>${x.rest==='Sì'?'✓ '+fd(x.dr):'—'}</td><td>${x.cons==='Sì'&&x.rest!=='Sì'?`<button class="mini" data-rs="${i}">↩ Reso</button>`:''}</td></tr>`).join('')+'</table></div>'
+  $('#cnt').textContent=L.length>=2000?'Primi 2000 risultati: restringi la ricerca':L.length+(L.length===1?' assegnazione':' assegnazioni');
+  // per squadra (nell'ordine della pagina Atleti), poi atleta dalla A alla Z, poi la consegna più recente
+  L.sort((x,y)=>(!x.gruppo-!y.gruppo)||byG(x.gruppo||'',y.gruppo||'')||x.nome.localeCompare(y.nome,'it')||String(y.dci||'').localeCompare(String(x.dci||'')));
+  const G=new Map();L.forEach((x,i)=>{const k=x.gruppo||'Senza gruppo';if(!G.has(k))G.set(k,[]);G.get(k).push([x,i])});
+  const riga=([x,i])=>`<tr class="cl" data-id="${esc(x.id)}"><td>${esc(x.nome)}</td><td>${esc(x.materiale)}<br><small style="color:#5b6280">${esc(x.note)}</small></td><td>${esc(x.taglia)}</td><td>${x.cons==='Sì'?'✓':'—'}</td><td>${fd(x.dc)}</td><td>${x.rest==='Sì'?'✓ '+fd(x.dr):'—'}</td><td style="white-space:nowrap">${x.cons==='Sì'&&x.rest!=='Sì'?`<button class="mini" data-rs="${i}">↩ Reso</button>`:''}</td></tr>`;
+  $('#mgl2').innerHTML=L.length?[...G].map(([k,R])=>`<details class="grp" data-g="${esc(k)}"${mgChiusi.has(k)?'':' open'}><summary>${esc(k)}<span class="n">${R.length}</span></summary><div class="card" style="overflow-x:auto"><table style="min-width:640px"><colgroup>${[22,26,8,11,12,12,9].map(w=>`<col style="width:${w}%">`).join('')}</colgroup><tr><th>Atleta</th><th>Materiale</th><th>Taglia</th><th>Consegnato</th><th>Data</th><th>Restituito</th><th></th></tr>${R.map(riga).join('')}</table></div></details>`).join('')
     :`<p style="text-align:center;color:#5b6280">${fil?'Nessun risultato con questi filtri.':'Nessun materiale assegnato dal magazzino.'}</p>`;
+  document.querySelectorAll('#mgl2 details').forEach(d=>d.ontoggle=()=>{d.open?mgChiusi.delete(d.dataset.g):mgChiusi.add(d.dataset.g)});
   document.querySelectorAll('#mgl2 tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
-  document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=e=>{e.stopPropagation();magReso(MG.st[b.dataset.rs])});
+  document.querySelectorAll('#mgl2 [data-rs]').forEach(b=>b.onclick=e=>{e.stopPropagation();magReso(MG.st[b.dataset.rs])});
 }
 function magReso(x){
   const md=document.createElement('div');md.id='md';
