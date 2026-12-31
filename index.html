@@ -1746,6 +1746,7 @@ async function docForm(m){
   }else{
     if(!I.gruppi.length)return err(new Error('Nessun gruppo disponibile.'));
     body=`<label>Gruppo<select id="dg">${I.gruppi.map(g=>`<option>${esc(g)}</option>`).join('')}</select></label>
+      ${m==='convocazione'?'<label>Da una convocazione<select id="dcv"><option value="">— nessuna —</option></select></label>':''}
       <label>Dal calendario (partite e tornei)<select id="dev"><option value="">— compila a mano —</option></select></label>
       <label>Data<input id="ddt" type="date" value="${esc(I.oggi)}"></label>
       <label>Ora gara<input id="dor" type="time"></label>
@@ -1780,15 +1781,39 @@ async function docForm(m){
     inp.addEventListener('change',run);
   }
   if(m==='convocazione'||m==='distinta'){
+    let giro=0;
     const caric=async()=>{
-      $('#dra').textContent='Caricamento…';
+      const n=++giro;$('#dra').textContent='Caricamento…';
       try{
-        const r=(await post({action:'documenti',op:'rosa',gruppo:$('#dg').value})).data;DC.r=r;
+        const r=(await post({action:'documenti',op:'rosa',gruppo:$('#dg').value})).data;if(n!==giro)return false;DC.r=r;
         $('#dra').innerHTML=r.atleti.length?r.atleti.map(a=>`<label><input type="checkbox" data-a="${esc(a.id)}" checked> ${esc(a.nome)}</label>`).join(''):'Nessun atleta in questo gruppo.';
         $('#dev').innerHTML='<option value="">— compila a mano —</option>'+r.eventi.map((e,i)=>`<option value="${i}">${esc(fiso(e.giorno)+' '+(e.inizio||'')+' · '+e.titolo)}</option>`).join('');
-      }catch(e){$('#dra').textContent=e.message}
+        return true;
+      }catch(e){if(n===giro)$('#dra').textContent=e.message;return false}
     };
-    $('#dg').onchange=caric;caric();
+    let scelta=0;
+    $('#dg').onchange=()=>{scelta++;if($('#dcv'))$('#dcv').value='';caric()};caric();
+    if($('#dcv')){
+      (async()=>{try{
+        const L=(await post({action:'convoca',op:'lista'})).data.lista.filter(c=>I.gruppi.includes(c.gruppo));
+        if(md.isConnected)$('#dcv').innerHTML='<option value="">— nessuna —</option>'+L.map(c=>`<option value="${esc(c.id)}">${esc(fiso(c.data)+' · '+c.gruppo+' · '+c.titolo)}</option>`).join('');
+      }catch(e){if(md.isConnected)$('#me').textContent='Convocazioni non disponibili: '+e.message}})();
+      $('#dcv').onchange=async()=>{
+        const id=$('#dcv').value,k=++scelta;$('#me').textContent='';$('#ms').disabled=false;
+        if(!id)return;
+        $('#ms').disabled=true; // niente anteprima con i dati a metà
+        try{
+          const d=(await post({action:'convoca',op:'dettaglio',id,base:new URL('conferma.html',location.href).href})).data,c=d.conv;
+          if(k!==scelta||!md.isConnected)return;
+          $('#dg').value=c.gruppo;
+          if(!await caric()||k!==scelta)return;
+          $('#ddt').value=c.data||'';$('#dor').value=c.ora||'';$('#drt').value=c.ritrovo||'';$('#dl').value=c.luogo||'';$('#dv').value=c.titolo||'';$('#dn').value=c.note||'';
+          const si=new Set(d.righe.filter(r=>r.risposta!=='No').map(r=>String(r.pid)));
+          md.querySelectorAll('[data-a]').forEach(x=>x.checked=si.has(x.dataset.a));
+        }catch(e){if(k===scelta)$('#me').textContent=e.message}
+        finally{if(k===scelta&&md.isConnected)$('#ms').disabled=false}
+      };
+    }
     $('#dev').onchange=()=>{const e=DC.r&&DC.r.eventi[$('#dev').value];if(!e)return;$('#ddt').value=e.giorno;$('#dor').value=e.inizio||'';$('#dl').value=e.luogo||'';$('#dv').value=e.titolo||''};
     $('#dall').onclick=()=>md.querySelectorAll('[data-a]').forEach(x=>x.checked=true);
     $('#dnon').onclick=()=>md.querySelectorAll('[data-a]').forEach(x=>x.checked=false);
