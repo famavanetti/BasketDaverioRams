@@ -157,7 +157,7 @@ body.calw .tools select,body.calw .tools .rst,body.calw .tools b{font-size:15px}
 table.pt{table-layout:fixed;width:100%}table.pt td,table.pt th{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:700px){#sl td:nth-child(7){grid-area:3/1/4/3;justify-self:end;margin-top:4px}#sl td:nth-child(7):empty{display:none}} 
 .nsez{flex:0 0 100%;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5b6280;padding:10px 14px 2px}#nav>.nsez{flex:none}@media(min-width:900px){body #nav>.nsez{color:#aab2dc}}
-.dfl{display:block;white-space:nowrap;margin-top:4px}.cons{border:1px solid #e6e8f0;border-radius:10px;padding:8px 10px;margin:10px 0}.cons>label{margin:0}.dfr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:6px 0}.dfr select{flex:1;width:auto}.dfr label{margin:0;display:flex;flex-direction:row;align-items:center;gap:6px}.dfr input[type=checkbox]{width:auto}.cons input[type=file]{margin-top:6px;width:100%}
+.dfl{display:block;white-space:nowrap;margin-top:4px}.cons{border:1px solid #e6e8f0;border-radius:10px;padding:8px 10px;margin:10px 0}.cons>label{margin:0}.dfr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:6px 0}.dfr select{flex:1;width:auto}.dfr label{margin:0;display:flex;flex-direction:row;align-items:center;gap:6px}.dfr input[type=checkbox]{width:auto}.cons input[type=file]{margin-top:6px;width:100%}#md .dfr label{display:flex;align-items:center;gap:6px;margin:0}#md .dfr input[type=checkbox]{width:auto}#md .dfr select{width:auto}
 </style><style>
 .dk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:4px 0 12px}
 .dk .t{background:#fff;border-radius:10px;padding:12px 14px}.dk .t.cl{cursor:pointer}.dk .t.nv{background:var(--navy);color:#fff}
@@ -698,11 +698,23 @@ const DCONS={privacy:'Privacy',foto:'Foto/video',allergie:'Allergie',safeguardin
 const docCell=(v,tipo)=>{const L=docParse(v).filter(d=>tipo?d.n===tipo:!Object.values(DCONS).includes(d.n));return L.map((d,i)=>`<a class="dfl" href="${esc(d.u)}" target="_blank" rel="noopener">📎 ${esc(tipo?'File'+(L.length>1?' '+(i+1):''):(d.n||'Documento')+(L.filter(z=>z.n===d.n).length>1?' '+(L.slice(0,i+1).filter(z=>z.n===d.n).length):''))}</a>`).join('')};
 /* finestra consenso: sotto ogni voce i file già caricati e il pulsante per aggiungerne */
 const docVoce=(v,tipo)=>docParse(v).filter(d=>d.n===tipo).map((d,i,L)=>`<div class="dfr"><a href="${esc(d.u)}" target="_blank" rel="noopener">📎 Apri file${L.length>1?' '+(i+1):''}</a><input type="hidden" data-u="${esc(d.u)}" value="${esc(tipo)}"><label><input type="checkbox" data-rm="${esc(d.u)}"> togli</label></div>`).join('')+`<input type="file" class="fdoc" data-t="${esc(tipo)}" accept="application/pdf,image/*" multiple aria-label="Aggiungi file ${esc(tipo)}">`;
+/* allegato singolo: al posto del vecchio campo «link Drive». Il link resta in un campo nascosto */
+const upCampo=(nome,v,attr)=>`<div class="cons"><b>${nome}</b>${v?`<div class="dfr"><a href="${esc(v)}" target="_blank" rel="noopener">📎 Apri file attuale</a><label><input type="checkbox" class="upx"> togli</label></div>`:''}<input type="file" class="upf" accept="application/pdf,image/jpeg,image/png" aria-label="${nome}"><input type="hidden" ${attr} value="${esc(v)}"></div><p class="hint">PDF o foto, massimo 6 MB.${v?' Un nuovo file sostituisce quello attuale.':''}</p>`;
+async function upLink(md,extra){
+  const h=md.querySelector('.upf'),f=h.files[0],x=md.querySelector('.upx');
+  if(!f)return x&&x.checked?'':h.nextElementSibling.value;
+  if(f.url)return f.url;
+  if(f.size>6*1024*1024)throw new Error('Il file è troppo grande (massimo 6 MB).');
+  $('#me').textContent='Carico il file…';
+  const b64=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>ko(new Error('Lettura del file non riuscita.'));r.readAsDataURL(f)});
+  f.url=(await post(Object.assign({action:'upload',mime:f.type,dati:b64},extra))).data.link;
+  $('#me').textContent='';return f.url;
+}
 function docRighe(inp){$('#docnew').innerHTML=[...inp.files].map((f,i)=>`<div class="fl">${esc(f.name)}<select data-new="${i}">${docOpts('')}</select></div>`).join('')}
  const FM={
   persona:{n:'persona',f:[['Cognome','cog'],['Nome','nm'],['Data di nascita','nascita','date'],['Luogo di nascita','luogo'],['Sesso','sesso','sel:Sesso'],['Codice fiscale','cf'],['Email','email','email'],['Cellulare','cellulare','tel'],['Indirizzo','via'],['CAP','cap'],['Comune','comune'],['Note','note']]},
  tesseramento:{n:'tesseramento',f:[['Stagione','stagione','sel:@stagioni'],['Ruolo','ruolo','sel:Ruoli tesserato'],['Gruppo','gruppo','sel:@gruppi'],['N° maglia','maglia'],['Matricola/Tessera','matricola'],['Scadenza tesseramento','scadenza','date']]},
- certificato:{n:'certificato',f:[['Tipo','tipo','sel:Tipi di certificato/scadenza'],['Data visita/rilascio','data','date'],['Scadenza','scadenza','date'],['Link file (Drive)','link','url']]},
+ certificato:{n:'certificato',f:[['Tipo','tipo','sel:Tipi di certificato/scadenza'],['Data visita/rilascio','data','date'],['Scadenza','scadenza','date'],['Link file (Drive)','link','upfile']]},
  consenso:{n:'consenso',f:[['Stagione','stagione','sel:@stagioni'],['Privacy e dati','privacy','yn'],['Liberatoria foto/video','foto','yn'],['Condivisione allergie','allergie','yn'],['Safeguarding','safeguarding','yn'],['Link documento','link','file'],['Data raccolta','data','date'],['Esito','esito','sel:Esito consensi']]},
  legame:{n:'legame',f:[]}};
 const fm=(n,a)=>({n,f:a.map(x=>typeof x==='string'?[x,x]:[x[0],x[0],x[1]])});
@@ -776,6 +788,7 @@ async function cfScan(cb){
    const fld=([l,k,t])=>{let v=it[k]??'';if(!it.r&&(k==='stagione'||k==='Stagione')&&!v)v=(S&&S.stagione)||'';
     if(!it.r&&k==='N° maglia'&&!v){const tt=((S&&S.tesseramenti)||[]).find(x=>x.stagione===S.stagione);v=tt?tt.maglia:''}
             if(t==='file')return `<div class="cons"><b>Altri documenti</b> <span class="hint">(modulo completo, altro)</span>${docParse(v).filter(d=>!Object.values(DCONS).includes(d.n)).map(d=>`<div class="dfr"><a href="${esc(d.u)}" target="_blank" rel="noopener">📎 Apri file</a><select data-u="${esc(d.u)}">${docOpts(d.n)}</select><label><input type="checkbox" data-rm="${esc(d.u)}"> togli</label></div>`).join('')}<input type="file" id="fileConsenso" accept="application/pdf,image/*" multiple onchange="docRighe(this)" aria-label="Aggiungi altri documenti"><input type="hidden" data-f="${k}" value="${esc(v)}"><div id="docnew"></div></div><p class="hint">PDF o foto, massimo 6 MB per file.</p>`;
+    if(t==='upfile')return upCampo('File del certificato',v,`data-f="${k}"`);
     const sp=t==='yn'?'Sì/No':(t&&t.startsWith('sel:')?t.slice(4):null);
     const i=sp?selHtml('data-f',k,sp,v):`<input data-f="${k}" type="${t==='date'?'date':t||'text'}" value="${esc(t==='date'?dv(v):v)}">`;
         if(tp==='persona'&&k==='cf')return `<label>${l}<div style="display:flex;gap:6px"><input data-f="cf" value="${esc(v)}" maxlength="16" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase">${CAMOK?'<button type="button" class="rst" id="cfcam" title="Scansiona la tessera sanitaria">📷</button>':''}</div><span class="hint" id="cfh"></span></label>`;
@@ -832,6 +845,10 @@ async function cfScan(cb){
       }
     }
            $('#ms').disabled=true;
+    if(md.querySelector('.upf')){
+      try{dati['Link file (Drive)']=await upLink(md,{id:pid,tipo:'Certificato'})}
+      catch(e){$('#me').textContent=e.message;$('#ms').disabled=false;return}
+    }
        const fi=md.querySelector('#fileConsenso');
     if(fi){
       try{
@@ -1850,7 +1867,7 @@ async function archForm(v){
     <label>Persona (facoltativa: scrivi il cognome e scegli dall’elenco)<input id="arp" list="arpl" value="${esc(v.idp?v.persona+' ['+v.idp+']':'')}" autocomplete="off"></label>
     <datalist id="arpl">${P.map(p=>`<option value="${esc(p.nome+' ['+p.id+']')}">`).join('')}</datalist><div id="arg"></div>
     <label>Descrizione (facoltativa)<textarea id="ard" rows="2" maxlength="500" ${TA}>${esc(v.desc||'')}</textarea></label>
-    <label>Link al file (Drive o altro, https://)<input id="arl" type="url" value="${esc(v.link||'')}" placeholder="https://drive.google.com/…"></label>
+    ${upCampo('File',v.link||'','id="arl"')}
     <label>Data<input id="ara" type="date" value="${esc(v.data||iToday())}"></label>
     <label>Chi lo può vedere<select id="arv"><option value="Tutti"${v.visib!=='Segreteria'?' selected':''}>Tutti gli utenti (allenatori solo per i propri gruppi)</option><option value="Segreteria"${v.visib==='Segreteria'?' selected':''}>Solo Admin e Segreteria</option></select></label>
     <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Salva</button></div></div>`;
@@ -1859,8 +1876,13 @@ async function archForm(v){
   $('#ms').onclick=async()=>{
     const idp=pickId($('#arp').value,P);
     if(idp===null){$('#me').textContent='Scegli la persona dai suggerimenti dell’elenco (oppure lascia vuoto).';return}
+    if(!$('#art').value.trim()){$('#me').textContent='Scrivi il titolo.';return}
+    if(!$('#arc').value){$('#me').textContent='Scegli la categoria.';return}
+    const x=md.querySelector('.upx');
+    if(!md.querySelector('.upf').files[0]&&(!$('#arl').value||(x&&x.checked))){$('#me').textContent='Scegli il file da allegare.';return}
     $('#ms').disabled=true;$('#me').textContent='';
-    try{await post({action:'archivio',op:'salva',id:v.id||null,r:v.r||null,dati:{Titolo:$('#art').value,Categoria:$('#arc').value,'ID persona':idp,Descrizione:$('#ard').value,Link:$('#arl').value,Data:$('#ara').value,'Visibilità':$('#arv').value}});md.remove();archPage(++viewSeq)}
+    try{const link=await upLink(md,{id:idp,tipo:'Archivio',nome:$('#art').value.trim()});
+    await post({action:'archivio',op:'salva',id:v.id||null,r:v.r||null,dati:{Titolo:$('#art').value,Categoria:$('#arc').value,'ID persona':idp,Descrizione:$('#ard').value,Link:link,Data:$('#ara').value,'Visibilità':$('#arv').value}});md.remove();archPage(++viewSeq)}
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
   };
 }
