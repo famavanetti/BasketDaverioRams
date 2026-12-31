@@ -1928,9 +1928,9 @@ async function magPage(seq){
 }
 
  function magDraw(){
-  $('#out').innerHTML=`<div class="tools"><button class="rst${MG.tab==='a'?' on':''}" data-mt="a">Articoli</button><button class="rst${MG.tab==='s'?' on':''}" data-mt="s">Assegnazioni</button></div><div id="mgb"></div>`;
+  $('#out').innerHTML=`<div class="tools"><button class="rst${MG.tab==='a'?' on':''}" data-mt="a">Articoli</button><button class="rst${MG.tab==='s'?' on':''}" data-mt="s">Assegnazioni</button><button class="rst${MG.tab==='m'?' on':''}" data-mt="m">Movimenti</button></div><div id="mgb"></div>`;
   document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{MG.tab=b.dataset.mt;magDraw()});
-  MG.tab==='a'?magArt():magSto();
+  MG.tab==='a'?magArt():MG.tab==='m'?magMov():magSto();
 }
 
 function magArt(){
@@ -2051,7 +2051,7 @@ async function magSto(){
   const o=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
   $('#mgb').innerHTML=`<div class="tools"><input id="mfq" type="search" placeholder="🔍 Cerca atleta o materiale…" value="${esc(MF.q)}" autocomplete="off">
     <select id="mfm">${o('','Tutti i materiali',!MF.materiale)}${arts.map(x=>o(x,x,MF.materiale===x)).join('')}</select>
-    <select id="mfs">${o('','Tutti gli stati',!MF.stato)}${o('da_consegnare','Da consegnare',MF.stato==='da_consegnare')}${o('in_carico','In carico (da restituire)',MF.stato==='in_carico')}${o('restituito','Restituito',MF.stato==='restituito')}</select>
+    <select id="mfs">${o('','Tutti gli stati',!MF.stato)}${o('da_consegnare','Da consegnare',MF.stato==='da_consegnare')}${o('in_carico','In carico (da restituire)',MF.stato==='in_carico')}${o('restituito','Restituito',MF.stato==='restituito')}${o('venduto','Venduti',MF.stato==='venduto')}${o('scartato','Scartati',MF.stato==='scartato')}</select>
     <input id="mfd" type="date" title="Consegna dal" value="${esc(MF.da)}"><input id="mfa" type="date" title="Consegna fino al" value="${esc(MF.a)}">
     <button class="rst" id="mfx">Azzera</button></div><div id="cnt"></div><div id="mgl2"></div>`;
   $('#mfq').oninput=e=>{MF.q=e.target.value;clearTimeout(mfT);mfT=setTimeout(magStoLoad,300)};
@@ -2070,6 +2070,15 @@ async function magStoLoad(){
     MG.st=r;magStoPaint();
   }catch(e){if(n===mfN&&$('#mgl2'))$('#mgl2').innerHTML='<div class="ko">'+esc(e.message)+'</div>'}
 }
+// venduto (con lo stato del pagamento) oppure dato in dotazione; vuoto per le assegnazioni vecchie
+function mgTipo(x){
+  if(x.rif==='DOT')return'In dotazione';
+  if(!/^V/.test(x.rif||''))return'<span class="hint">—</span>';
+  const v=x.vend;if(!v)return'Venduto<br><small style="color:#5b6280">addebito eliminato</small>';
+  if(!(v.importo>0))return'Venduto<br><small style="color:#5b6280">rimborsato</small>';
+  return'Venduto '+eur(v.importo)+'<br>'+(v.pagato>=v.importo?'<span class="b k">pagato</span>':`<span class="b o">${v.pagato>0?'da saldare '+eur(v.importo-v.pagato):'da pagare'}</span>`);
+}
+const mgEsito=x=>x.rest!=='Sì'?'—':'✓ '+fd(x.dr)+(/^Scartato/.test(x.esito||'')?`<br><span class="b r">Scartato</span> <small style="color:#5b6280">${esc(x.esito.replace(/^Scartato( · )?/,''))}</small>`:'');
 const mgChiusi=new Set(); // squadre richiuse dall'utente: restano chiuse anche dopo un reso
 function magStoPaint(){
   const L=MG.st,fil=MF.q||MF.materiale||MF.stato||MF.da||MF.a;
@@ -2077,8 +2086,8 @@ function magStoPaint(){
   // per squadra (nell'ordine della pagina Atleti), poi atleta dalla A alla Z, poi la consegna più recente
   L.sort((x,y)=>(!x.gruppo-!y.gruppo)||byG(x.gruppo||'',y.gruppo||'')||x.nome.localeCompare(y.nome,'it')||String(y.dci||'').localeCompare(String(x.dci||'')));
   const G=new Map();L.forEach((x,i)=>{const k=x.gruppo||'Senza gruppo';if(!G.has(k))G.set(k,[]);G.get(k).push([x,i])});
-  const riga=([x,i])=>`<tr class="cl" data-id="${esc(x.id)}"><td>${esc(x.nome)}</td><td>${esc(x.materiale)}<br><small style="color:#5b6280">${esc(x.note)}</small></td><td>${esc(x.taglia)}</td><td>${x.cons==='Sì'?'✓':'—'}</td><td>${fd(x.dc)}</td><td>${x.rest==='Sì'?'✓ '+fd(x.dr):'—'}</td><td style="white-space:nowrap">${x.cons==='Sì'&&x.rest!=='Sì'?`<button class="mini" data-rs="${i}">↩ Reso</button>`:''}</td></tr>`;
-  $('#mgl2').innerHTML=L.length?[...G].map(([k,R])=>`<details class="grp" data-g="${esc(k)}"${mgChiusi.has(k)?'':' open'}><summary>${esc(k)}<span class="n">${R.length}</span></summary><div class="card" style="overflow-x:auto"><table style="min-width:640px"><colgroup>${[22,26,8,11,12,12,9].map(w=>`<col style="width:${w}%">`).join('')}</colgroup><tr><th>Atleta</th><th>Materiale</th><th>Taglia</th><th>Consegnato</th><th>Data</th><th>Restituito</th><th></th></tr>${R.map(riga).join('')}</table></div></details>`).join('')
+  const riga=([x,i])=>`<tr class="cl" data-id="${esc(x.id)}"><td>${esc(x.nome)}</td><td>${esc(x.materiale)}<br><small style="color:#5b6280">${esc(x.note)}</small></td><td>${esc(x.taglia)}</td><td>${x.cons==='Sì'?'✓':'—'}</td><td>${fd(x.dc)}</td><td>${mgTipo(x)}</td><td>${mgEsito(x)}</td><td style="white-space:nowrap">${x.cons==='Sì'&&x.rest!=='Sì'?`<button class="mini" data-rs="${i}">↩ Reso</button>`:''}</td></tr>`;
+  $('#mgl2').innerHTML=L.length?[...G].map(([k,R])=>`<details class="grp" data-g="${esc(k)}"${mgChiusi.has(k)?'':' open'}><summary>${esc(k)}<span class="n">${R.length}</span></summary><div class="card" style="overflow-x:auto"><table style="min-width:760px"><colgroup>${[18,21,7,9,10,13,14,8].map(w=>`<col style="width:${w}%">`).join('')}</colgroup><tr><th>Atleta</th><th>Materiale</th><th>Taglia</th><th>Consegnato</th><th>Data</th><th>Vendita</th><th>Restituito</th><th></th></tr>${R.map(riga).join('')}</table></div></details>`).join('')
     :`<p style="text-align:center;color:#5b6280">${fil?'Nessun risultato con questi filtri.':'Nessun materiale assegnato dal magazzino.'}</p>`;
   document.querySelectorAll('#mgl2 details').forEach(d=>d.ontoggle=()=>{d.open?mgChiusi.delete(d.dataset.g):mgChiusi.add(d.dataset.g)});
   document.querySelectorAll('#mgl2 tr.cl').forEach(r=>r.onclick=()=>scheda(r.dataset.id));
@@ -2086,16 +2095,53 @@ function magStoPaint(){
 }
 function magReso(x){
   const md=document.createElement('div');md.id='md';
+  const v=x.vend&&x.vend.importo>0?x.vend:null;
   md.innerHTML=`<div class="box"><h2 style="margin:0">Reso materiale</h2>
     <p class="hint" style="font-size:14px"><b>${esc(x.materiale)}</b> · taglia ${esc(x.taglia)} · ${esc(x.nome)}</p>
-    <label>Condizione del pezzo<select id="rrn"><option value="1">Rientra in magazzino (rivendibile)</option><option value="0">Non rientra (danneggiato / da scartare)</option></select></label>
+    <label>Condizione del pezzo<select id="rrn"><option value="1">Rientra in magazzino (rivendibile)</option><option value="0">Non rientra (da scartare)</option></select></label>
+    <div id="rsc" hidden><label>Motivo dello scarto<select id="rmo"><option value="">— scegli —</option><option>Rotto / danneggiato</option><option>Usurato</option><option>Difettoso</option><option>Smarrito</option><option>Altro</option></select></label>
+      <label>Dettaglio (facoltativo)<input id="rde" maxlength="80"></label></div>
+    ${v?`<p class="hint" style="font-size:14px">Venduto a ${eur(v.importo)} · ${v.pagato>0?'pagati '+eur(v.pagato):'non ancora pagato'}</p>
+    <label>Addebito<select id="rad">${v.pagato>0?`<option value="">— scegli —</option><option value="rimborsa">Ho rimborsato ${eur(v.pagato)}: azzera la voce</option><option value="lascia">Nessun rimborso: lascia tutto com’è</option>`
+      :`<option value="annulla">Annulla l’addebito</option><option value="lascia">Lascia l’addebito (deve pagare lo stesso)</option>`}</select></label>`:''}
     <p id="me" style="color:#b00;margin:8px 0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="rst" id="mc">Annulla</button><button class="rst" id="ms" style="background:var(--yel);font-weight:700">Registra reso</button></div></div>`;
   document.body.append(md);$('#mc').onclick=()=>md.remove();
+  $('#rrn').onchange=()=>{$('#rsc').hidden=$('#rrn').value==='1'};
   $('#ms').onclick=async()=>{
+    const rientra=$('#rrn').value==='1',mo=$('#rmo').value,de=$('#rde').value.trim(),ad=v?$('#rad').value:'lascia';
+    if(!rientra&&!mo){$('#me').textContent='Scegli il motivo dello scarto.';return}
+    if(!ad){$('#me').textContent='Scegli cosa fare con l’addebito.';return}
     $('#ms').disabled=true;$('#me').textContent='';
-    try{await post({action:'magazzino',op:'reso',mr:x.r,pid:x.id,rientra:$('#rrn').value==='1'});md.remove();cClear();await magPage(++viewSeq);$('#msg').innerHTML='<div class="ok">✓ Reso registrato</div>'}
+    try{await post({action:'magazzino',op:'reso',mr:x.r,pid:x.id,rientra:rientra,motivo:rientra?'':mo+(de?': '+de:''),addebito:ad});md.remove();cClear();await magPage(++viewSeq);$('#msg').innerHTML='<div class="ok">✓ Reso registrato</div>'}
     catch(e){$('#me').textContent=e.message;$('#ms').disabled=false}
   };
+}
+// registro dei movimenti
+const MV={tipo:'',codice:'',da:'',a:''};let mvN=0;
+const MVT={Carico:['Carico','k'],Uscita:['Assegnazione',''],Vendita:['Vendita','o'],Reso:['Reso rientrato','k'],'Reso scartato':['Reso scartato','r']};
+async function magMov(){
+  const o=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
+  const arts=[...(MG.d.articoli||[])].sort((a,b)=>a.desc.localeCompare(b.desc,'it'));
+  $('#mgb').innerHTML=`<div class="tools"><select id="mvt">${o('','Tutti i movimenti',!MV.tipo)}${Object.keys(MVT).map(k=>o(k,MVT[k][0],MV.tipo===k)).join('')}</select>
+    <select id="mvc">${o('','Tutti gli articoli',!MV.codice)}${arts.map(a=>o(a.codice.trim(),a.desc+' ('+a.codice+')',MV.codice===a.codice.trim())).join('')}</select>
+    <input id="mvd" type="date" title="Dal" value="${esc(MV.da)}"><input id="mva" type="date" title="Fino al" value="${esc(MV.a)}">
+    <button class="rst" id="mvx">Azzera</button></div><div id="cnt"></div><div id="mgl3"></div>`;
+  [['mvt','tipo'],['mvc','codice'],['mvd','da'],['mva','a']].forEach(([id,k])=>$('#'+id).onchange=e=>{MV[k]=e.target.value;magMovLoad()});
+  $('#mvx').onclick=()=>{Object.assign(MV,{tipo:'',codice:'',da:'',a:''});magMov()};
+  magMovLoad();
+}
+async function magMovLoad(){
+  const n=++mvN;if(!$('#mgl3'))return;$('#cnt').textContent='';$('#mgl3').innerHTML=LD();
+  try{
+    const L=(await post({action:'magazzino',op:'movimenti',...MV})).data;
+    if(n!==mvN||MG.tab!=='m'||!$('#mgl3'))return;
+    if(!Array.isArray(L))throw new Error('Movimenti non disponibili: aggiorna Code.gs');
+    const tot=t=>L.filter(x=>x.tipo===t).reduce((s,x)=>s+x.qta,0),netto=L.reduce((s,x)=>s+(x.importo||0),0);
+    $('#cnt').textContent=L.length+(L.length===1?' movimento':' movimenti')+' · caricati '+tot('Carico')+' · venduti '+tot('Vendita')+' ('+eur(netto)+' netti) · scartati '+tot('Reso scartato');
+    $('#mgl3').innerHTML=L.length?`<div class="card" style="overflow-x:auto"><table style="min-width:720px"><tr><th>Data</th><th>Movimento</th><th>Articolo</th><th>Taglia</th><th>Qtà</th><th>Atleta</th><th>Importo</th><th>Note</th><th>Utente</th></tr>${L.map(x=>{const t=MVT[x.tipo]||[x.tipo,''];
+      return`<tr><td>${fd(x.data)}</td><td><span class="b ${t[1]}">${esc(t[0])}</span></td><td>${esc(x.desc)}</td><td>${esc(x.taglia)}</td><td>${x.qta}</td><td>${esc(x.atleta)}</td><td style="white-space:nowrap">${x.importo==null?'':eur(x.importo)}</td><td>${esc(x.note)}</td><td>${esc(x.utente)}</td></tr>`}).join('')}</table></div>`
+      :'<p style="text-align:center;color:#5b6280">Nessun movimento'+(MV.tipo||MV.codice||MV.da||MV.a?' con questi filtri.':'.')+'</p>';
+  }catch(e){if(n===mvN&&$('#mgl3'))$('#mgl3').innerHTML='<div class="ko">'+esc(e.message)+'</div>'}
 }
 /* ---------- Riepilogo 730 ---------- */
 const R7={anno:new Date().getFullYear()-1,g:'',st:'',q:'',C:{},n:0};
