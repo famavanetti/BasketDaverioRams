@@ -364,10 +364,10 @@ function dashDraw(){
   if($('#dkr'))$('#dkr').onclick=()=>dashGo('richieste');
   const sq=viewSeq,vv=sel=>sq===viewSeq&&$(sel);
   (async()=>{try{const L=(await post({action:'persone'})).data||[];if(!vv('#dkan'))return;const A=L.filter(p=>!isStaff(p)&&(p.gruppo||p.ruolo));$('#dkan').textContent=A.length;$('#dkas').textContent=new Set(A.map(p=>p.gruppo).filter(Boolean)).size+' gruppi'}catch(e){if(vv('#dkan'))$('#dkan').textContent='–'}})();
-  if(PRES)(async()=>{try{const gr=(await post({action:'appello',op:'info'})).data.gruppi||[];if(!vv('#dpre'))return;
-    $('#dpre').innerHTML=gr.map((g,i)=>`<div class="dpg" id="pg${i}"><span>${esc(g)}</span><div class="pbar"><i style="width:0"></i></div><b>…</b></div>`).join('')||'<p class="hint">Nessun gruppo.</p>';
-    gr.forEach(async(g,i)=>{try{const d=(await post({action:'presenze',gruppo:g})).data;const el=vv('#pg'+i);if(!el)return;let p=0,t=0;d.atleti.forEach(a=>{p+=a.p;t+=a.n});const v=t?Math.round(p*100/t):null;
-      el.querySelector('i').style.width=(v||0)+'%';el.querySelector('i').style.background=v!=null&&v<d.soglia?'#e8710a':'#222d57';el.querySelector('b').textContent=v==null?'—':v+'%'}catch(e){const el=vv('#pg'+i);if(el)el.querySelector('b').textContent='–'}})}catch(e){if(vv('#dpre'))$('#dpre').innerHTML='<p class="hint">Presenze non disponibili.</p>'}})();
+  if(PRES)(async()=>{try{const d=(await post({action:'presenze',riepilogo:true})).data;if(!vv('#dpre'))return;
+    $('#dpre').innerHTML=(d.gruppi||[]).map(x=>{const v=x.n?Math.round(x.p*100/x.n):null;
+      return `<div class="dpg"><span>${esc(x.g)}</span><div class="pbar"><i style="width:${v||0}%;background:${v!=null&&v<d.soglia?'#e8710a':'#222d57'}"></i></div><b>${v==null?'—':v+'%'}</b></div>`}).join('')||'<p class="hint">Nessun gruppo.</p>';
+  }catch(e){if(vv('#dpre'))$('#dpre').innerHTML='<p class="hint">Presenze non disponibili.</p>'}})();
   const seq=viewSeq,vivo=()=>seq===viewSeq&&$('#dcal');
   (async()=>{try{calLoadStore();CAL.d=CAL.d||iToday();await calFetch();if(!vivo())return;
     const oggi=iToday(),dom=iAdd(oggi,1),E=(CAL.win&&CAL.win.ev||[]).filter(e=>e.giorno===oggi||e.giorno===dom).sort((a,b)=>(a.giorno+(a.tutto?'':a.inizio||'')).localeCompare(b.giorno+(b.tutto?'':b.inizio||'')));
@@ -628,7 +628,7 @@ async function presScheda(id,seq){
   try{
     const d=(await post({action:'presenze',id})).data;
     if(seq!==viewSeq||!$('#pres'))return;
-    let E=(d.elenco||[]).filter(x=>x.tipo==='Allenamento'),nota='Carico le partite dalle convocazioni…';
+    let E=(d.elenco||[]).filter(x=>x.tipo==='Allenamento').concat((d.partiteConv||[]).map(x=>Object.assign({tipo:'Partita'},x))),nota=d.partiteConv?'':'Partite non disponibili: aggiorna Code.gs.';
     const di=tipo=>E.filter(x=>x.tipo===tipo);
     const conta=tipo=>{const L=di(tipo).filter(x=>x.presente!==null);return{p:L.filter(x=>x.presente).length,n:L.length}};
     const disegna=()=>{
@@ -649,18 +649,6 @@ async function presScheda(id,seq){
         <div class="prg">${riga('Allenamenti','#2f80ed',A)}${riga('Partite','#e8710a',P)}${mesi?`<div class="prm">${mesi}</div>`:''}</div></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px 32px;align-items:flex-start;margin-top:8px">${lista('Allenamenti','Allenamento',A)}${lista('Partite','Partita',P)}</div>${nota?'<p class="hint">'+nota+'</p>':''}</div>`;
     };
-    disegna();
-    // le partite vengono dalle convocazioni (fino a oggi, stagione in corso): la risposta vale come presenza
-    try{
-      const dal=String(d.stagione).slice(0,4)+'-07-01',oggi=new Date().toLocaleDateString('sv');
-      const L=(await post({action:'convoca',op:'lista'})).data.lista.filter(c=>c.data>=dal&&c.data<=oggi);
-      const R=await Promise.all(L.map(async c=>{
-        const r=(await post({action:'convoca',op:'dettaglio',id:c.id,base:new URL('conferma.html',location.href).href})).data.righe.find(z=>String(z.pid)===String(id));
-        return r&&{data:c.data,tipo:'Partita',titolo:c.titolo,presente:r.risposta==='Sì'?true:r.risposta==='No'?false:null};
-      }));
-      E=E.concat(R.filter(Boolean).sort((x,y)=>x.data.localeCompare(y.data)));nota='';
-    }catch(e){nota='Partite non disponibili: '+esc(e.message)}
-    if(seq!==viewSeq||!$('#pres'))return;
     disegna();
   }catch(e){/* il riquadro presenze è accessorio */}
 }
@@ -700,14 +688,28 @@ const docCell=(v,tipo)=>{const L=docParse(v).filter(d=>tipo?d.n===tipo:!Object.v
 const docVoce=(v,tipo)=>docParse(v).filter(d=>d.n===tipo).map((d,i,L)=>`<div class="dfr"><a href="${esc(d.u)}" target="_blank" rel="noopener">📎 Apri file${L.length>1?' '+(i+1):''}</a><input type="hidden" data-u="${esc(d.u)}" value="${esc(tipo)}"><label><input type="checkbox" data-rm="${esc(d.u)}"> togli</label></div>`).join('')+`<input type="file" class="fdoc" data-t="${esc(tipo)}" accept="application/pdf,image/*" multiple aria-label="Aggiungi file ${esc(tipo)}">`;
 /* allegato singolo: al posto del vecchio campo «link Drive». Il link resta in un campo nascosto */
 const upCampo=(nome,v,attr)=>`<div class="cons"><b>${nome}</b>${v?`<div class="dfr"><a href="${esc(v)}" target="_blank" rel="noopener">📎 Apri file attuale</a><label><input type="checkbox" class="upx"> togli</label></div>`:''}<input type="file" class="upf" accept="application/pdf,image/jpeg,image/png" aria-label="${nome}"><input type="hidden" ${attr} value="${esc(v)}"></div><p class="hint">PDF o foto, massimo 6 MB.${v?' Un nuovo file sostituisce quello attuale.':''}</p>`;
+/* le foto si riducono prima dell'invio (lato lungo 2200 px): i PDF restano come sono */
+async function fileUp(f){
+  let mime=f.type,blob=f;
+  if(/^image\/(jpeg|png|webp)$/.test(f.type)&&f.size>500*1024){
+    try{
+      const img=await createImageBitmap(f),k=Math.min(1,2200/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+      const p=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85));
+      if(p&&p.size<f.size){blob=p;mime='image/jpeg'}
+    }catch(e){/* se non si riesce a ridurla si invia l'originale */}
+  }
+  if(blob.size>6*1024*1024)throw new Error('Il file è troppo grande (massimo 6 MB).');
+  const dati=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>ko(new Error('Lettura del file non riuscita.'));r.readAsDataURL(blob)});
+  return{mime,dati};
+}
 async function upLink(md,extra){
   const h=md.querySelector('.upf'),f=h.files[0],x=md.querySelector('.upx');
   if(!f)return x&&x.checked?'':h.nextElementSibling.value;
   if(f.url)return f.url;
-  if(f.size>6*1024*1024)throw new Error('Il file è troppo grande (massimo 6 MB).');
   $('#me').textContent='Carico il file…';
-  const b64=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>ko(new Error('Lettura del file non riuscita.'));r.readAsDataURL(f)});
-  f.url=(await post(Object.assign({action:'upload',mime:f.type,dati:b64},extra))).data.link;
+  f.url=(await post(Object.assign({action:'upload'},await fileUp(f),extra))).data.link;
   $('#me').textContent='';return f.url;
 }
 function docRighe(inp){$('#docnew').innerHTML=[...inp.files].map((f,i)=>`<div class="fl">${esc(f.name)}<select data-new="${i}">${docOpts('')}</select></div>`).join('')}
@@ -854,7 +856,6 @@ async function cfScan(cb){
       try{
         const voci=[...md.querySelectorAll('.fdoc')].flatMap(x=>[...x.files].map(f=>[f,x.dataset.t])),nuovi=[...md.querySelectorAll('[data-new]')].map(x=>x.value);
         const files=voci.map(x=>x[0]).concat([...fi.files]),tipi=voci.map(x=>x[1]).concat(nuovi);
-        if(files.some(f=>f.size>6*1024*1024))throw new Error('Un file è troppo grande (max 6 MB ciascuno).');
         if(tipi.some(x=>!x))throw new Error('Scegli a cosa si riferisce ogni file.');
         const tolti=[...md.querySelectorAll('[data-rm]:checked')].map(x=>x.dataset.rm);
         const links=[...md.querySelectorAll('[data-u]')].filter(x=>!tolti.includes(x.dataset.u)).map(x=>docLink(x.dataset.u,x.value));
@@ -862,8 +863,7 @@ async function cfScan(cb){
           const f=files[i];
           if(!f.url){
             $('#me').textContent=`Carico il file ${i+1} di ${files.length}…`;
-            const b64=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>ko(new Error('Lettura del file non riuscita.'));r.readAsDataURL(f)});
-            f.url=(await post({action:'upload',id:pid,tipo:'Consenso',mime:f.type,dati:b64})).data.link;
+            f.url=(await post(Object.assign({action:'upload',id:pid,tipo:'Consenso'},await fileUp(f)))).data.link;
           }
           links.push(docLink(f.url,tipi[i]));
         }
