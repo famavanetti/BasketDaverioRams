@@ -164,7 +164,7 @@ html,body{overscroll-behavior:contain} /* trascinando in basso non si ricarica l
 .dk .t{background:#fff;border-radius:10px;padding:12px 14px}.dk .t.cl{cursor:pointer}.dk .t.nv{background:var(--navy);color:#fff}
 .dk small{display:block;color:#505875}.dk .t.nv small{color:#c3c9e6}.dk b{display:block;font-size:28px;line-height:1.2;color:var(--navy)}.dk .t.nv b{color:var(--yel)}.dk b.rd{color:#a61b1b}
 .dg{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin-bottom:12px}.dg>.card{flex:1 1 300px;min-width:0;padding:12px 14px}.dg>.card.w2{flex:2 1 460px}
-.dg h3{margin:0 0 6px;color:var(--navy)}.dr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #e6e8f0}
+.dg h3,.dog h3{margin:0 0 6px;color:var(--navy)}.dog{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-bottom:12px}.dog>.card{flex:1 1 340px;min-width:0;margin:0;padding:12px 14px}.dog .dr{flex-wrap:nowrap;gap:8px}.dog .dr>div{flex:1 1 0}.dog .dr .b{width:78px;flex:none;font-size:11px;padding-left:2px;padding-right:2px}.dog .dr button{flex:none;padding:0 12px}.dr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #e6e8f0}
 .dr>div{flex:1 1 180px;min-width:0}.dr small{display:block;color:#505875}.dr .b{width:96px;text-align:center}
 .dr button{min-height:40px;border:1px solid var(--navy);border-radius:20px;background:#fff;color:var(--navy);font:inherit;font-weight:700;padding:0 16px;cursor:pointer}
 .dv{display:flex;gap:12px;padding:9px 0;border-top:1px solid #e6e8f0}.dv>b{width:54px;flex:none}.dv small{display:block;color:#505875}
@@ -426,18 +426,18 @@ function dashDraw(){
     return `<div class="dr"><span class="b ${s?'r':'o'}">${s?'SCADUTI':'IN SCADENZA'}</span><div><b>${l}: ${s?s+(s===1?' scaduto':' scaduti'):o+' in scadenza'}</b><small>${s?(esc(grp(t))||'')+(o?(grp(t)?' · ':'')+o+' in scadenza':''):'entro i prossimi giorni'}</small></div><button data-dt="${t}">Apri</button></div>`}).join('');
   const imp=ADM?(()=>{const L=SCD.filter(i=>(i.tipo==='Defibrillatore'||i.tipo==='Estintore')&&i.st!=='k');
     return `<div class="card"><h3>Impianti<span class="dsol">Solo Admin</span></h3>${L.length?L.slice(0,6).map(i=>`<div class="dr"><div><b>${esc(i.tipo)}</b><small>${esc(i.cosa||i.chi||'')}</small></div><span class="b ${i.st==='s'?'r':'o'}">${i.st==='s'?'SCADUTO':'tra '+i.giorni+' gg'}</span></div>`).join('')+(L.length>6?`<div class="dr"><div><small>altri ${L.length-6} impianti</small></div><button data-dt="Estintore">Apri</button></div>`:''):'<p class="hint">Tutto in regola.</p>'}</div>`})():'';
-  $('#out').innerHTML=`<div class="dk">
+  $('#out').innerHTML=`${PRES||NEW?`<div class="dog"><div class="card"><h3>Da fare</h3><div id="dfare">${LD()}</div></div>
+    <div class="card"><h3>Partite dei prossimi 7 giorni</h3><div id="dpart">${LD()}</div></div></div>`:''}<div class="dk">
     <div class="t" id="dka"><small>Atleti tesserati</small><b id="dkan">…</b><small id="dkas">&nbsp;</small></div>
     <div class="t cl" data-dt="Certificato"><small>Certificati scaduti</small><b class="${n('Certificato','s')?'rd':''}">${n('Certificato','s')}</b><small>${n('Certificato','o')} in scadenza</small></div>
-    <div class="t cl" data-dt="Pagamento"><small>Pagamenti scaduti</small><b class="${n('Pagamento','s')?'rd':''}">${n('Pagamento','s')}</b><small>${n('Pagamento','o')} in scadenza</small></div>
-    <div class="t cl" data-dt="Iscrizione"><small>Iscrizioni da rinnovare</small><b>${n('Iscrizione','s')+n('Iscrizione','o')}</b><small>${n('Iscrizione','s')} scadute</small></div>
-    ${NEW?'<div class="t nv cl" id="dkr"><small>Richieste da approvare</small><b id="dkn">…</b><small id="dks">&nbsp;</small></div>':''}</div>
-  <div class="dg"><div class="card w2"><h3>Da fare</h3>${righe||'<p class="hint">Nessuna scadenza urgente.</p>'}</div>
+    <div class="t cl" data-dt="Pagamento" id="dkm"><small>Pagamenti scaduti</small><b class="${n('Pagamento','s')?'rd':''}">${n('Pagamento','s')}</b><small>${n('Pagamento','o')} in scadenza</small></div>
+    <div class="t cl" data-dt="Iscrizione"><small>Iscrizioni da rinnovare</small><b>${n('Iscrizione','s')+n('Iscrizione','o')}</b><small>${n('Iscrizione','s')} scadute</small></div></div>
+  <div class="dg"><div class="card w2"><h3>Scadenze</h3>${righe||'<p class="hint">Nessuna scadenza urgente.</p>'}</div>
   <div class="card"><h3>Oggi e domani</h3><div id="dcal">${LD('Calendario…')}</div></div></div>
   <div class="dg">${PRES?'<div class="card"><h3>Presenze per gruppo</h3><p class="hint" style="margin:0 0 6px">stagione in corso · in arancio sotto la soglia</p><div id="dpre">'+LD('Presenze…')+'</div></div>':''}${NEW?'<div class="card"><h3>Magazzino</h3><div id="dmag">'+LD('Magazzino…')+'</div></div>':''}${imp}</div>`;
   document.querySelectorAll('#out [data-dt]').forEach(b=>b.onclick=()=>dashGo('scadenze',b.dataset.dt));
-  if($('#dkr'))$('#dkr').onclick=()=>dashGo('richieste');
   const sq=viewSeq,vv=sel=>sq===viewSeq&&$(sel);
+  if(PRES||NEW)dashOggi(()=>vv('#dfare'));
   (async()=>{try{const L=(await post({action:'persone'})).data||[];if(!vv('#dkan'))return;const A=L.filter(p=>!isStaff(p)&&(p.gruppo||p.ruolo));$('#dkan').textContent=A.length;$('#dkas').textContent=new Set(A.map(p=>p.gruppo).filter(Boolean)).size+' gruppi'}catch(e){if(vv('#dkan'))$('#dkan').textContent='–'}})();
   if(PRES)(async()=>{try{const d=(await post({action:'presenze',riepilogo:true})).data;if(!vv('#dpre'))return;
     $('#dpre').innerHTML=(d.gruppi||[]).map(x=>{const v=x.n?Math.round(x.p*100/x.n):null;
@@ -447,10 +447,36 @@ function dashDraw(){
   (async()=>{try{calLoadStore();CAL.d=CAL.d||iToday();await calFetch();if(!vivo())return;
     const oggi=iToday(),dom=iAdd(oggi,1),E=(CAL.win&&CAL.win.ev||[]).filter(e=>e.giorno===oggi||e.giorno===dom).sort((a,b)=>(a.giorno+(a.tutto?'':a.inizio||'')).localeCompare(b.giorno+(b.tutto?'':b.inizio||'')));
     $('#dcal').innerHTML=E.length?E.slice(0,5).map(e=>`<div class="dv"><b>${e.tutto?'Tutto il giorno':esc(e.inizio)}<small>${e.giorno===oggi?'oggi':'domani'}</small></b><div><b style="width:auto;font-size:inherit;display:block">${esc(e.titolo)}</b><small>${[e.gruppo,e.luogo].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')+(E.length>5?'<div class="dr"><div><small>altri '+(E.length-5)+' eventi</small></div><button id="dcm">Calendario</button></div>':''):'<p class="hint">Nessun evento oggi o domani.</p>';if($('#dcm'))$('#dcm').onclick=()=>dashGo('calendario')}catch(e){if(vivo())$('#dcal').innerHTML='<p class="hint">Calendario non disponibile.</p>'}})();
-  if(NEW)(async()=>{try{const r=(await post({action:'richieste',op:'lista'})).data||[];if(!vivo())return;const k=r.filter(x=>x.stato==='Nuova');$('#dkn').textContent=k.length;$('#dks').textContent=k.length?'da approvare':'nessuna in attesa'}catch(e){if(vivo())$('#dkn').textContent='–'}
+  if(NEW)(async()=>{
     try{const r=(await post({action:'magazzino',op:'lista'})).data;if(!vivo())return;const L=[];(r.articoli||[]).filter(a=>a.attivo).forEach(a=>mgT(a).forEach(x=>{if(x.q!=null&&x.q<=2)L.push({d:a.desc,t:x.t,q:x.q})}));
       $('#dmag').innerHTML=L.length?L.slice(0,6).map(x=>`<div class="dr"><div><b>${esc(x.d)}</b><small>taglia ${esc(x.t)}</small></div><span class="b ${x.q<=0?'r':'o'}">${x.q<=0?'ESAURITO':'restano '+x.q}</span></div>`).join('')+(L.length>6?`<div class="dr"><div><small>altri ${L.length-6} articoli</small></div><button id="dmg">Magazzino</button></div>`:''):'<p class="hint">Giacenze a posto.</p>';if($('#dmg'))$('#dmg').onclick=()=>dashGo('magazzino')}catch(e){if(vivo())$('#dmag').innerHTML='<p class="hint">Magazzino non disponibile.</p>'}})();
 }
+/* ---------- Dashboard: cosa fare e prossime partite ---------- */
+async function dashOggi(vivo){
+  const g=d=>new Date(d+'T12:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'numeric'}),oggi=iToday();
+  const chiedi=p=>post(p).then(r=>r.data,e=>({errore:e.message}));
+  const [C,R,K]=await Promise.all([chiedi({action:'convoca',op:'cruscotto'}),NEW?chiedi({action:'richieste',op:'lista'}):[],chiedi({action:'calendario',da:oggi,a:iAdd(oggi,7)})]);
+  if(!vivo())return;
+  const ok=C&&Array.isArray(C.partite),F=[]; // righe di «Da fare», dalla più urgente
+  const riga=(cls,et,titolo,sotto,attr)=>`<div class="dr"><span class="b ${cls}">${et}</span><div><b>${titolo}</b><small>${sotto}</small></div>${attr?`<button ${attr}>Apri</button>`:''}</div>`;
+  if(ok)C.blocco.forEach(x=>F.push(riga('r','CERTIF.',esc(x.nome),esc(x.motivo)+' · '+esc(x.gruppo)+', '+esc(x.titolo)+' '+g(x.data),`data-p="${esc(x.pid)}"`)));
+  const nuove=Array.isArray(R)?R.filter(x=>x.stato==='Nuova').length:0;
+  if(nuove)F.push(riga('o','RICHIESTE',nuove+(nuove===1?' richiesta da approvare':' richieste da approvare'),'moduli inviati dalle famiglie','data-go="richieste"'));
+  // partite in calendario senza convocazione per quel gruppo e giorno
+  const senza=ok&&K&&Array.isArray(K.eventi)?K.eventi.filter(e=>(e.tipo==='Partita'||e.tipo==='Torneo')&&C.gruppi.includes(e.gruppo)&&e.giorno>=oggi&&!C.partite.some(p=>p.gruppo===e.gruppo&&p.data===e.giorno)):[];
+  senza.forEach(e=>F.push(riga('o','CONVOCA','Convocazione da fare',esc(e.gruppo)+' · '+esc(e.titolo)+' '+g(e.giorno),'data-go="convocazioni"')));
+  if(ok)C.turni.forEach(t=>F.push(riga('o','TURNI',t.mancano+(t.mancano===1?' posto scoperto':' posti scoperti'),esc(t.titolo)+' '+g(t.data),'data-go="turni"')));
+  const guasto=!ok?'<p class="hint">Partite e certificati non disponibili: aggiorna Code.gs.</p>':'';
+  $('#dfare').innerHTML=guasto+(F.length?F.slice(0,5).join('')+(F.length>5?`<div id="daltro" hidden>${F.slice(5).join('')}</div><div class="dr"><div><small>${F.length===6?'un’altra cosa':'altre '+(F.length-5)+' cose'} da fare</small></div><button id="dtutte">Mostra tutte</button></div>`:''):(ok?'<p class="hint">Niente di urgente.</p>':''));
+  $('#dpart').innerHTML=!ok?'<p class="hint">Non disponibili.</p>':C.partite.map(p=>{const n=C.blocco.filter(x=>x.data===p.data&&x.gruppo===p.gruppo&&x.titolo===p.titolo).length;
+    return riga(n?'r':p.nr?'o':'k',g(p.data),esc(p.titolo),[esc(p.gruppo),esc(p.ora),`✓ ${p.si} · ✗ ${p.no} · in attesa ${p.nr}`,n?n+' senza certificato':''].filter(Boolean).join(' · '),'data-go="convocazioni"')}).join('')
+    +senza.map(e=>riga('o',g(e.giorno),esc(e.titolo),esc(e.gruppo)+' · convocazione non ancora fatta','data-go="convocazioni"')).join('')||'<p class="hint">Nessuna partita in programma.</p>';
+  if($('#dtutte'))$('#dtutte').onclick=e=>{$('#daltro').hidden=false;e.target.closest('.dr').remove()};
+  document.querySelectorAll('.dog [data-p]').forEach(b=>b.onclick=()=>scheda(b.dataset.p));
+  document.querySelectorAll('.dog [data-go]').forEach(b=>b.onclick=()=>dashGo(b.dataset.go));
+  if(ok&&C.soldi&&$('#dkm'))$('#dkm').innerHTML=`<small>Da incassare</small><b class="${C.soldi.scaduto>0?'rd':''}">${eur(C.soldi.totale)}</b><small>di cui scaduti ${eur(C.soldi.scaduto)}</small>`;
+}
+
 /* ---------- Scadenze: filtri, ordine per tipo e data ---------- */
 let SCD=[];const SF={t:'',p:'a',q:''};
 function renderScad(){
