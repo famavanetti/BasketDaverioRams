@@ -158,6 +158,7 @@ table.pt{table-layout:fixed;width:100%}table.pt td,table.pt th{overflow:hidden;t
 @media(max-width:700px){#sl td:nth-child(7){grid-area:3/1/4/3;justify-self:end;margin-top:4px}#sl td:nth-child(7):empty{display:none}} 
 .nsez{flex:0 0 100%;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5b6280;padding:10px 14px 2px}#nav>.nsez{flex:none}@media(min-width:900px){body #nav>.nsez{color:#aab2dc}}
 .dfl{display:block;white-space:nowrap;margin-top:4px}.cons{border:1px solid #e6e8f0;border-radius:10px;padding:8px 10px;margin:10px 0}.cons>label{margin:0}.dfr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:6px 0}.dfr select{flex:1;width:auto}.dfr label{margin:0;display:flex;flex-direction:row;align-items:center;gap:6px}.dfr input[type=checkbox]{width:auto}.cons input[type=file]{margin-top:6px;width:100%}#md .dfr label{display:flex;align-items:center;gap:6px;margin:0}#md .dfr input[type=checkbox]{width:auto}#md .dfr select{width:auto}
+html,body{overscroll-behavior:contain} /* trascinando in basso non si ricarica l’app */
 </style><style>
 .dk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:4px 0 12px}
 .dk .t{background:#fff;border-radius:10px;padding:12px 14px}.dk .t.cl{cursor:pointer}.dk .t.nv{background:var(--navy);color:#fff}
@@ -252,13 +253,87 @@ async function enter(){
   catch(e){code='';paint();$('#msg').textContent=e.message}
 }
 function start(){try{localStorage.setItem('rt_s',token)}catch(x){}navRestore();viewSeq++;$('#login').hidden=true;$('#nav').hidden=false;refreshL();load('dashboard');setTimeout(()=>{if(typeof calPrefetch==='function')calPrefetch()},1200)}
-function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;if(typeof CAL!=='undefined')CAL.win=null;try{sessionStorage.removeItem('calw')}catch(x){}PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');localStorage.removeItem('rt_s');localStorage.removeItem('rb_navu');localStorage.removeItem('rb_roster_v2');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
+function logout(silent){cClear();viewSeq++;listSeq++;pseq++;if(!silent&&token)post({action:'logout'}).catch(()=>{});token=null;NAV.reset();if(typeof CAL!=='undefined')CAL.win=null;try{sessionStorage.removeItem('calw')}catch(x){}PEOPLE=null;LISTE=null;PI=null;PD=null;sessionStorage.removeItem('s');localStorage.removeItem('rt_s');localStorage.removeItem('rb_navu');localStorage.removeItem('rb_roster_v2');$('#out').innerHTML='';$('#who').textContent='';$('#msg').textContent='';code='';keypad()}
 $('#exit').onclick=()=>logout();
 const menu=o=>{$('#nav').classList.toggle('open',o);$('#burger').setAttribute('aria-expanded',o)};
 $('#burger').onclick=()=>menu(!$('#nav').classList.contains('open'));
 $('#nav').addEventListener('click',e=>{if(e.target.closest('button,a'))menu(false)});
 window.onload=()=>token?start():keypad();
 document.querySelectorAll('nav button[data-a]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button[data-a]').forEach(x=>x.classList.toggle('on',x===b));load(b.dataset.a)});
+
+/* ---------- Tasto «indietro» del telefono: torna alla schermata precedente invece di uscire ---------- */
+const NAV=(()=>{
+  const home={a:'dashboard'};
+  let V=[home],H=(history.state&&history.state.rm)||0,attesa=0,uscita=false,sporco=false;
+  const menuAperto=()=>$('#nav').classList.contains('open');
+  // pagine di dettaglio (trasferta, convocazione, referto, sondaggio): hanno il loro pulsante «←»
+  const dettaglio=()=>$('#out .bkp:not(#bk)');
+  const voluto=()=>V.length+(dettaglio()?1:0)+($('#md')?1:0)+(menuAperto()?1:0); // una voce in più: avvisa prima di uscire
+  const vaiA=a=>{const b=document.querySelector('nav button[data-a="'+a+'"]');b?b.click():load(a)};
+  function sync(){
+    if(!token||attesa||uscita)return;
+    const n=voluto();
+    while(H<n)history.pushState({rm:++H},'');
+    if(H>n){attesa=setTimeout(()=>{attesa=0},1000);history.go(n-H)}
+  }
+  const poi=()=>setTimeout(sync,0);
+  function avviso(){
+    const t=document.createElement('div');t.textContent='Premi ancora «indietro» per uscire';
+    t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222d57;color:#fff;padding:10px 16px;border-radius:20px;z-index:999;font-size:14px;white-space:nowrap';
+    document.body.append(t);setTimeout(()=>t.remove(),2500);
+  }
+  function indietro(){
+    const md=$('#md');
+    if(md){
+      if(sporco&&!confirm('Chiudere senza salvare?'))return;
+      const c=md.querySelector('#mc');c?c.click():md.remove();return;
+    }
+    if(menuAperto()){menu(false);return}
+    if(dettaglio()){dettaglio().click();return}
+    if(V.length<2){uscita=true;avviso();return}
+    const ora=V[V.length-1],prima=V[V.length-2];
+    if(ora.id&&prima.id&&SH.length&&$('#bk')){$('#bk').click();return} // da un familiare all'altro
+    V.pop();
+    if(prima.id)scheda(prima.id,'nav');
+    else{
+      if((prima.a==='persone'||prima.a==='staff')&&PV===prima.a&&PEOPLE){
+        document.querySelectorAll('nav button[data-a]').forEach(b=>b.classList.toggle('on',b.dataset.a===prima.a));
+        $('#msg').textContent='';backPersone()}
+      else vaiA(prima.a); // come premere la voce di menu: vale anche per Turni, Sondaggi, Infortuni
+      setTimeout(()=>scrollTo(0,prima.y||0),0);
+    }
+  }
+  window.addEventListener('popstate',e=>{
+    H=(e.state&&e.state.rm)||0;
+    if(attesa){clearTimeout(attesa);attesa=0;sync();return} // ritorno chiesto da noi
+    if(!token)return;
+    indietro();if(!uscita)poi();
+  });
+  window.addEventListener('click',e=>{if(e.isTrusted){uscita=false;poi()}},true);
+  document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#md'))sporco=true},true);
+  new MutationObserver(()=>{if(!$('#md'))sporco=false;poi()}).observe(document.body,{childList:true});
+  new MutationObserver(poi).observe($('#out'),{childList:true});
+  // si annota dove si è, ogni volta che cambia schermata
+  const segna=a=>{
+    if(a==='dashboard')V=[home];
+    else if(V[V.length-1].a!==a||V[V.length-1].id)V=[home,{a}];
+    poi();
+  };
+  $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)segna(b.dataset.a)},true);
+  const _load=load,_scheda=scheda,_persone=renderPersone;
+  load=function(a){segna(a);return _load.apply(this,arguments)};
+  scheda=function(id){
+    const i=V.findIndex(x=>x.id===id);
+    if(i>=0)V.length=i+1;else{V[V.length-1].y=scrollY;V.push({id,a:V[V.length-1].a})}
+    poi();return _scheda.apply(this,arguments);
+  };
+  renderPersone=function(){ // anche il pulsante «← Atleti» riporta all'elenco
+    while(V.length>1&&V[V.length-1].id)V.pop();
+    if(V[V.length-1].a!==PV)V=[home,{a:PV}];
+    poi();return _persone.apply(this,arguments);
+  };
+  return{reset(){V=[home];uscita=false}};
+})();
 
 /* ---------- Persone: gruppi, ricerca, filtri ---------- */
 let PEOPLE=null;const F={q:'',g:'',r:'',m:false};
