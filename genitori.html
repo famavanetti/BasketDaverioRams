@@ -18,6 +18,11 @@ h2{margin:0 0 6px;color:var(--navy);font-size:19px}h3{margin:18px 0 6px;color:va
 input{width:100%;font:inherit;padding:10px;border:1px solid #d5d8e6;border-radius:10px}
 .ev{display:flex;gap:12px;border-top:1px solid #e6e8f0;padding:10px 0}.ev>b{width:52px;flex:none;color:var(--navy)}
 .ko{background:#fde2e2;color:#b00;padding:12px;border-radius:12px;margin-bottom:12px}
+.n{display:inline-block;min-width:20px;padding:0 5px;margin-left:4px;border-radius:10px;background:#b00;color:#fff;font-size:12px;font-weight:700}
+.st{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:700}.st.k{background:#dcf2dc}.st.o{background:#ffefb0}.st.r{background:#fde2e2;color:#8a0000}
+.voce{border-top:1px solid #e6e8f0;padding:10px 0}
+.due{display:flex;gap:8px;margin-top:8px}.due button,.mini{flex:1;min-height:46px;border:1px solid var(--navy);border-radius:23px;background:#fff;font:inherit;font-weight:700;color:var(--navy);cursor:pointer}
+.due button.on{background:var(--navy);color:#fff}button:disabled{opacity:.5}.mini{display:block;width:100%;margin-top:8px}
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Rams famiglie</h1></header>
 <main id="m"><p>Caricamento…</p></main>
@@ -29,7 +34,7 @@ const dmy=s=>s?s.split('-').reverse().join('/'):'';
 const lungo=s=>new Date(s+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
 const invito=t=>(/#i=([0-9a-f]{64})/.exec(t||'')||[])[1]||'';
 const leggi=()=>{try{return localStorage.getItem('rg_k')||''}catch(e){return''}};
-let I=invito(location.hash),D=null,TAB='cal';
+let I=invito(location.hash),D=null,TAB='';
 async function call(b){
   const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'genpub',...b})});
   const j=await r.json();if(j.error)throw new Error(j.error);return j.data;
@@ -62,20 +67,54 @@ async function carica(){
   }
 }
 const row=(k,v)=>v?`<div class="row"><b>${k}</b><span>${esc(v)}</span></div>`:'';
+const daRispondere=()=>D.figli.reduce((n,f)=>n+(f.convocazioni||[]).filter(v=>!v.risposta).length,0);
+const conv=f=>(f.convocazioni||[]).map(v=>`<div class="voce"><b>${esc(lungo(v.data))}</b><div><strong>${esc(v.titolo)}</strong></div>
+  <div class="sub">${[v.ritrovo?'ritrovo '+v.ritrovo:'',v.ora?'inizio '+v.ora:'',v.luogo].filter(Boolean).map(esc).join(' · ')}</div>${v.note?`<div class="sub">${esc(v.note)}</div>`:''}
+  <div class="sub">${v.risposta?'Risposta data: <b>'+(v.risposta==='Sì'?'viene':'non viene')+'</b>'+(v.motivo?' ('+esc(v.motivo)+')':''):'<span class="st r">Da rispondere</span>'}</div>
+  <div class="due">${[['Sì','Viene'],['No','Non viene']].map(([r,t])=>`<button class="${v.risposta===r?'on':''}" data-r="${r}" data-id="${esc(f.id)}" data-c="${esc(v.cid)}">${t}</button>`).join('')}</div></div>`).join('')
+  ||'<p class="sub">Nessuna convocazione in programma.</p>';
+function scheda(f){
+  const docs=f.documenti||[];
+  return`<div class="card"><h2>${esc(f.nome)}</h2>${row('Nato/a il',dmy(f.nascita))}${row('Nato/a a',f.luogo)}${row('Cod. fiscale',f.cf)}${row('Email',f.email)}${row('Cellulare',f.cellulare)}${row('Indirizzo',f.indirizzo)}
+    ${f.tess.map(t=>`<h3>${esc(t.gruppo||'Tesseramento')}</h3>${row('Maglia',t.maglia)}${row('Matricola',t.matricola)}${row('Scadenza',dmy(t.scadenza))}`).join('')}
+    <h3>Certificati medici</h3>${f.certificati.map(c=>row('Scade il',dmy(c.scadenza)+' ('+c.tipo+')')).join('')||'<p class="sub">Nessun certificato registrato.</p>'}
+    <h3>Consensi e documenti ${esc(D.stagione||'')}</h3>${docs.map(d=>`<div class="voce"><strong>${esc(d.nome)}</strong><div><span class="st ${d.cls}">${esc(d.stato)}</span></div></div>`).join('')}
+    ${docs.some(d=>d.firma)?`<button class="mini" data-f="${esc(f.id)}">Firma i documenti</button>`:''}
+    <h3>Iscrizione</h3>${(f.iscrizioni||[]).map(i=>row(esc(i.stagione),[i.stato||'Registrata',i.data?'dal '+dmy(i.data):'',i.rinnovo?'rinnovo '+dmy(i.rinnovo):''].filter(Boolean).join(', '))).join('')||'<p class="sub">Nessuna iscrizione registrata.</p>'}
+    <h3>Materiale</h3>${(f.materiale||[]).map(m=>`<div class="voce"><strong>${esc(m.nome)}</strong>${m.taglia?' · taglia '+esc(m.taglia):''}<div class="sub">${m.restituito?'Restituito '+dmy(m.reso):m.consegnato?'Consegnato '+dmy(m.data):'Da consegnare'}</div></div>`).join('')||'<p class="sub">Nessun materiale registrato.</p>'}
+    <p class="sub">Se un dato è sbagliato, avvisa la segreteria.</p></div>`;
+}
 function draw(){
-  let h=`<div class="tabs"><button data-t="cal" class="${TAB==='cal'?'on':''}">Calendario</button><button data-t="fig" class="${TAB==='fig'?'on':''}">Scheda</button></div>`;
+  const n=daRispondere();if(!TAB)TAB=n?'con':'cal';
+  let h=`<div class="tabs">${[['cal','Calendario'],['con','Convocazioni'+(n?`<span class="n">${n}</span>`:'')],['fig','Scheda']].map(([k,t])=>`<button data-t="${k}" class="${TAB===k?'on':''}">${t}</button>`).join('')}</div><div id="er"></div>`;
   if(TAB==='cal'){
     let g='';
     h+='<div class="card">'+(D.eventi.length?D.eventi.map(e=>{
       const t=e.giorno!==g?`<h3>${esc(lungo(e.giorno))}</h3>`:'';g=e.giorno;
       return t+`<div class="ev"><b>${esc(e.inizio||'Tutto il giorno')}</b><div><strong>${esc(e.titolo)}</strong><div class="sub">${[e.fine?'fino alle '+e.fine:'',e.gruppo,e.luogo].filter(Boolean).map(esc).join(', ')}</div></div></div>`}).join('')
       :'<p>Nessun evento nei prossimi 60 giorni.</p>')+'</div>';
-  }else h+=D.figli.map(f=>`<div class="card"><h2>${esc(f.nome)}</h2>${row('Nato/a il',dmy(f.nascita))}${row('Nato/a a',f.luogo)}${row('Cod. fiscale',f.cf)}${row('Email',f.email)}${row('Cellulare',f.cellulare)}${row('Indirizzo',f.indirizzo)}
-    ${f.tess.map(t=>`<h3>${esc(t.gruppo||'Tesseramento')}</h3>${row('Maglia',t.maglia)}${row('Matricola',t.matricola)}${row('Scadenza',dmy(t.scadenza))}`).join('')}
-    <h3>Certificati medici</h3>${f.certificati.map(c=>row('Scade il',dmy(c.scadenza)+' ('+c.tipo+')')).join('')||'<p class="sub">Nessun certificato registrato.</p>'}
-    <p class="sub">Se un dato è sbagliato, avvisa la segreteria.</p></div>`).join('');
+  }else if(TAB==='con')h+=D.figli.map(f=>`<div class="card"><h2>${esc(f.nome)}</h2>${conv(f)}</div>`).join('');
+  else h+=D.figli.map(scheda).join('');
   $('#m').innerHTML=h;
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;draw()});
+  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>rispondi(b.dataset));
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>firma(b));
+}
+const blocca=v=>document.querySelectorAll('#m button').forEach(b=>b.disabled=v);
+function errore(e){blocca(false);if(e.message==='ACCESSO_NON_VALIDO')return carica();$('#er').innerHTML=`<div class="ko">${esc(e.message)}</div>`;scrollTo(0,0)}
+async function rispondi(d){
+  let motivo='';
+  if(d.r==='No'){motivo=prompt('Motivo (facoltativo):','');if(motivo===null)return}
+  blocca(true);
+  try{
+    await call({op:'rispondi',k:leggi(),id:d.id,cid:d.c,risposta:d.r,motivo});
+    const v=D.figli.find(f=>f.id===d.id).convocazioni.find(x=>x.cid===d.c);v.risposta=d.r;v.motivo=d.r==='No'?motivo.trim():'';draw();
+  }catch(e){errore(e)}
+}
+async function firma(b){
+  blocca(true);
+  try{const r=await call({op:'firma',k:leggi(),id:b.dataset.f,base:new URL('firma.html',location.href).href});blocca(false);location.href=r.url}
+  catch(e){errore(e)}
 }
 addEventListener('hashchange',()=>{I=invito(location.hash);if(!leggi())accesso()});
 carica();
