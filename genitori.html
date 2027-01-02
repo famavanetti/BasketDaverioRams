@@ -76,7 +76,9 @@ const conv=f=>(f.convocazioni||[]).map(v=>`<div class="voce"><b>${esc(lungo(v.da
 // certificati: stessi colori delle Scadenze del gestionale (rosso scaduto, giallo in scadenza, verde valido)
 const giorni=d=>Math.round((Date.parse(d)-Date.parse(D.oggi||new Date().toLocaleDateString('sv-SE')))/864e5);
 const certSt=d=>{const n=giorni(d);return n<0?['r','Scaduto']:n<=(D.soglia||30)?['o',n===0?'Scade oggi':n===1?'Scade domani':'Scade tra '+n+' giorni']:['k','Valido']};
-const certKo=f=>!f.certificati.length||f.certificati.some(c=>giorni(c.scadenza)<0);
+const certKo=f=>f.certificati.length>0&&f.certificati.every(c=>giorni(c.scadenza)<0); // solo se scaduto e senza un altro ancora valido
+// il gestionale registra una riga per ogni pezzo: le righe uguali si contano insieme
+const pezzi=L=>Object.values((L||[]).reduce((o,m)=>{const k=[m.nome,m.taglia,m.consegnato,m.data,m.restituito,m.reso].join('|');(o[k]=o[k]||{...m,q:0}).q++;return o},{}));
 const certHtml=f=>f.certificati.map(c=>{const[k,t]=certSt(c.scadenza);return`<div class="voce"><strong>${esc(c.tipo)}</strong><div><span class="st ${k}">${t}</span> <span class="sub">${k==='r'?'il':'scadenza'} ${dmy(c.scadenza)}</span></div></div>`}).join('')
   ||'<div class="voce"><span class="st r">Mancante</span> <span class="sub">Nessun certificato registrato.</span></div>';
 function scheda(f){
@@ -87,12 +89,12 @@ function scheda(f){
     <h3>Consensi e documenti ${esc(D.stagione||'')}</h3>${docs.map(d=>`<div class="voce"><strong>${esc(d.nome)}</strong><div><span class="st ${d.cls}">${esc(d.stato)}</span></div></div>`).join('')}
     ${docs.some(d=>d.firma)?`<button class="mini" data-f="${esc(f.id)}">Firma i documenti</button>`:''}
     <h3>Iscrizione</h3>${(f.iscrizioni||[]).map(i=>row(esc(i.stagione),[i.stato||'Registrata',i.data?'dal '+dmy(i.data):'',i.rinnovo?'rinnovo '+dmy(i.rinnovo):''].filter(Boolean).join(', '))).join('')||'<p class="sub">Nessuna iscrizione registrata.</p>'}
-    <h3>Materiale</h3>${(f.materiale||[]).map(m=>`<div class="voce"><strong>${esc(m.nome)}</strong>${m.taglia?' · taglia '+esc(m.taglia):''}<div class="sub">${m.restituito?'Restituito '+dmy(m.reso):m.consegnato?'Consegnato '+dmy(m.data):'Da consegnare'}</div></div>`).join('')||'<p class="sub">Nessun materiale registrato.</p>'}
+    <h3>Materiale</h3>${pezzi(f.materiale).map(m=>`<div class="voce"><strong>${esc(m.nome)}</strong>${m.taglia?' · taglia '+esc(m.taglia):''} · quantità <b>${m.q}</b><div class="sub">${m.restituito?'Restituito '+dmy(m.reso):m.consegnato?'Consegnato '+dmy(m.data):'Da consegnare'}</div></div>`).join('')||'<p class="sub">Nessun materiale registrato.</p>'}
     <p class="sub">Se un dato è sbagliato, avvisa la segreteria.</p></div>`;
 }
 function draw(){
   const n=daRispondere();if(!TAB)TAB=n?'con':'cal';
-  let h=`<div class="tabs">${[['cal','Calendario'],['con','Convocazioni'+(n?`<span class="n">${n}</span>`:'')],['fig','Scheda'+(D.figli.some(certKo)?'<span class="n" title="Certificato scaduto o mancante">!</span>':'')]].map(([k,t])=>`<button data-t="${k}" class="${TAB===k?'on':''}">${t}</button>`).join('')}</div><div id="er"></div>`;
+  let h=`<div class="tabs">${[['cal','Calendario'],['con','Convocazioni'+(n?`<span class="n">${n}</span>`:'')],['fig','Scheda'+(D.figli.some(certKo)?'<span class="n" title="Certificato scaduto">!</span>':'')]].map(([k,t])=>`<button data-t="${k}" class="${TAB===k?'on':''}">${t}</button>`).join('')}</div><div id="er"></div>`;
   if(TAB==='cal'){
     let g='';
     h+='<div class="card">'+(D.eventi.length?D.eventi.map(e=>{
