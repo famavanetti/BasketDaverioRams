@@ -462,6 +462,9 @@ async function dashOggi(vivo){
   if(ok)C.blocco.forEach(x=>F.push(riga('r','CERTIF.',esc(x.nome),esc(x.motivo)+' · '+esc(x.gruppo)+', '+esc(x.titolo)+' '+g(x.data),`data-p="${esc(x.pid)}"`)));
   const nuove=Array.isArray(R)?R.filter(x=>x.stato==='Nuova').length:0;
   if(nuove)F.push(riga('o','RICHIESTE',nuove+(nuove===1?' richiesta da approvare':' richieste da approvare'),'moduli inviati dalle famiglie','data-go="richieste"'));
+  const SP=ok&&C.privacy||[]; // una riga sola: l'elenco si apre a richiesta
+  if(SP.length)F.push(riga('r','PRIVACY',SP.length+(SP.length===1?' atleta senza privacy':' atleti senza privacy'),'stagione '+esc(C.stagione),'id="dpriv"')
+    +`<div id="dprivl" hidden>${[...SP].sort((a,b)=>byG(a.gruppo,b.gruppo)||a.nome.localeCompare(b.nome,'it')).map(x=>`<div class="dr"><div><b>${esc(x.nome)}</b><small>${esc(x.gruppo)}</small></div><button data-p="${esc(x.pid)}">Scheda</button></div>`).join('')}</div>`);
   // partite in calendario senza convocazione per quel gruppo e giorno
   const senza=ok&&K&&Array.isArray(K.eventi)?K.eventi.filter(e=>(e.tipo==='Partita'||e.tipo==='Torneo')&&C.gruppi.includes(e.gruppo)&&e.giorno>=oggi&&!C.partite.some(p=>p.gruppo===e.gruppo&&p.data===e.giorno)):[];
   senza.forEach(e=>F.push(riga('o','CONVOCA','Convocazione da fare',esc(e.gruppo)+' · '+esc(e.titolo)+' '+g(e.giorno),'data-go="convocazioni"')));
@@ -471,6 +474,7 @@ async function dashOggi(vivo){
   $('#dpart').innerHTML=!ok?'<p class="hint">Non disponibili.</p>':C.partite.map(p=>{const n=C.blocco.filter(x=>x.data===p.data&&x.gruppo===p.gruppo&&x.titolo===p.titolo).length;
     return riga(n?'r':p.nr?'o':'k',g(p.data),esc(p.titolo),[esc(p.gruppo),esc(p.ora),`✓ ${p.si} · ✗ ${p.no} · in attesa ${p.nr}`,n?n+' senza certificato':''].filter(Boolean).join(' · '),'data-go="convocazioni"')}).join('')
     +senza.map(e=>riga('o',g(e.giorno),esc(e.titolo),esc(e.gruppo)+' · convocazione non ancora fatta','data-go="convocazioni"')).join('')||'<p class="hint">Nessuna partita in programma.</p>';
+  if($('#dpriv'))$('#dpriv').onclick=()=>{const l=$('#dprivl');l.hidden=!l.hidden;$('#dpriv').textContent=l.hidden?'Apri':'Chiudi'};
   if($('#dtutte'))$('#dtutte').onclick=e=>{$('#daltro').hidden=false;e.target.closest('.dr').remove()};
   document.querySelectorAll('.dog [data-p]').forEach(b=>b.onclick=()=>scheda(b.dataset.p));
   document.querySelectorAll('.dog [data-go]').forEach(b=>b.onclick=()=>dashGo(b.dataset.go));
