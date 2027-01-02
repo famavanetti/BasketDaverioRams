@@ -22,6 +22,7 @@ input{width:100%;font:inherit;padding:10px;border:1px solid #d5d8e6;border-radiu
 .st{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:700}.st.k{background:#dcf2dc}.st.o{background:#ffefb0}.st.r{background:#fde2e2;color:#8a0000}
 .voce{border-top:1px solid #e6e8f0;padding:10px 0}
 .due{display:flex;gap:8px;margin-top:8px}.due button,.mini{flex:1;min-height:46px;border:1px solid var(--navy);border-radius:23px;background:#fff;font:inherit;font-weight:700;color:var(--navy);cursor:pointer}
+a.mini{display:block;text-align:center;text-decoration:none;padding:11px;box-sizing:border-box}
 .due button.on{background:var(--navy);color:#fff}button:disabled{opacity:.5}.mini{display:block;width:100%;margin-top:8px}
 </style></head><body>
 <header><img src="logo.png" alt="Rams"><h1>Rams famiglie</h1></header>
@@ -93,8 +94,8 @@ function scheda(f){
     <p class="sub">Se un dato è sbagliato, avvisa la segreteria.</p></div>`;
 }
 function draw(){
-  const n=daRispondere();if(!TAB)TAB=n?'con':'cal';
-  let h=`<div class="tabs">${[['cal','Calendario'],['con','Convocazioni'+(n?`<span class="n">${n}</span>`:'')],['fig','Scheda'+(D.figli.some(certKo)?'<span class="n" title="Certificato scaduto">!</span>':'')]].map(([k,t])=>`<button data-t="${k}" class="${TAB===k?'on':''}">${t}</button>`).join('')}</div><div id="er"></div>`;
+  const n=daRispondere(),soli=!D.figli.length;if(soli)TAB='fig';else if(!TAB)TAB=n?'con':'cal';
+  let h=`<div class="tabs">${[['cal','Calendario'],['con','Convocazioni'+(n?`<span class="n">${n}</span>`:'')],['fig','Scheda'+(D.figli.some(certKo)?'<span class="n" title="Certificato scaduto">!</span>':'')]].filter(x=>!soli||x[0]==='fig').map(([k,t])=>`<button data-t="${k}" class="${TAB===k?'on':''}">${t}</button>`).join('')}</div><div id="er"></div>`+avviso();
   if(TAB==='cal'){
     let g='';
     h+='<div class="card">'+(D.eventi.length?D.eventi.map(e=>{
@@ -102,11 +103,38 @@ function draw(){
       return t+`<div class="ev"><b>${esc(e.inizio||'Tutto il giorno')}</b><div><strong>${esc(e.titolo)}</strong><div class="sub">${[e.fine?'fino alle '+e.fine:'',e.gruppo,e.luogo].filter(Boolean).map(esc).join(', ')}</div></div></div>`}).join('')
       :'<p>Nessun evento nei prossimi 60 giorni.</p>')+'</div>';
   }else if(TAB==='con')h+=D.figli.map(f=>`<div class="card"><h2>${esc(f.nome)}</h2>${conv(f)}</div>`).join('');
-  else h+=D.figli.map(scheda).join('');
+  else h+=D.figli.map(scheda).join('')+ricevute();
   $('#m').innerHTML=h;
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;draw()});
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>rispondi(b.dataset));
   document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>firma(b));
+  if($('#vai'))$('#vai').onclick=()=>{TAB='fig';draw();$('#rc').scrollIntoView()};
+  document.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=()=>scarica(b));
+  document.querySelectorAll('[data-ok]').forEach(a=>a.onclick=()=>{segna(a.dataset.ok);setTimeout(draw,500)});
+  document.querySelectorAll('[data-share]').forEach(b=>b.onclick=async()=>{const k=b.dataset.share;try{await navigator.share({files:[PDF[k].file]});segna(k);draw()}catch(e){}});
+}
+// ricevute 730: avviso per quelle recenti non ancora scaricate da questo telefono
+const PDF={};
+const viste=()=>{try{return JSON.parse(localStorage.getItem('rg_rc')||'[]')}catch(e){return[]}};
+const nuove=()=>(D.ricevute||[]).filter(r=>+r.anno>=new Date().getFullYear()-1&&!viste().includes(r.numero));
+function bottone(r){
+  const f=PDF[r.numero];
+  if(!f)return`<button class="mini" data-pdf="${esc(r.numero)}">Scarica PDF</button>`;
+  return`<a class="mini" href="${f.url}" download="${esc(f.file.name)}" data-ok="${esc(r.numero)}">Salva il PDF</a>${f.condividi?`<button class="mini" data-share="${esc(r.numero)}">Apri o condividi</button>`:''}`;
+}
+const ricevute=()=>(D.ricevute||[]).length?`<div class="card" id="rc"><h2>Ricevute 730</h2>${D.ricevute.map(r=>`<div class="voce"><strong>${esc(r.anno)} · ${esc(r.atleta)}</strong><div class="sub">n. ${esc(r.numero)} · ${esc(Number(r.totale).toLocaleString('it-IT',{style:'currency',currency:'EUR'}))}</div>${bottone(r)}</div>`).join('')}</div>`:'';
+function avviso(){
+  const n=nuove();if(!n.length)return'';
+  return`<div class="card" style="border:2px solid var(--yel)"><strong>${n.length===1?'La ricevuta 730 del '+esc(n[0].anno)+' è pronta':'Ci sono '+n.length+' ricevute 730 pronte'}</strong><button class="mini" id="vai">${n.length===1?'Vai alla ricevuta':'Vai alle ricevute'}</button></div>`;
+}
+const segna=n=>{try{localStorage.setItem('rg_rc',JSON.stringify([...new Set([...viste(),n])]))}catch(e){}};
+async function scarica(b){
+  const n=b.dataset.pdf;blocca(true);b.textContent='Preparo il PDF…';
+  try{
+    const r=await call({op:'ricevuta',k:leggi(),numero:n});
+    const file=new File([Uint8Array.from(atob(r.dati),c=>c.charCodeAt(0))],r.nome,{type:'application/pdf'});
+    PDF[n]={file,url:URL.createObjectURL(file),condividi:!!(navigator.canShare&&navigator.canShare({files:[file]}))};draw();
+  }catch(e){draw();errore(e)}
 }
 const blocca=v=>document.querySelectorAll('#m button').forEach(b=>b.disabled=v);
 function errore(e){blocca(false);if(e.message==='ACCESSO_NON_VALIDO')return carica();$('#er').innerHTML=`<div class="ko">${esc(e.message)}</div>`;scrollTo(0,0)}
